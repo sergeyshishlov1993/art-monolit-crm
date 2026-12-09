@@ -1,5 +1,5 @@
 import { ref, watch } from "vue";
-import debounce from "lodash/debounce";
+import { debounce } from "quasar";
 import { useWarehouse } from "@/stores/Warehouse";
 
 export function useWarehouseSearch() {

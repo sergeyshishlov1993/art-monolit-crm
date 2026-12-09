@@ -1,5 +1,4 @@
-import pdfMake from "pdfmake/build/pdfmake";
-import pdfFonts from "pdfmake/build/vfs_fonts";
+import { downloadPdf } from "@/utils/pdf";
 import { useMaterials } from "@/stores/Materials";
 
 export function useMaterialsPDF() {
@@ -56,9 +55,7 @@ export function useMaterialsPDF() {
       defaultStyle: { fontSize: 12 },
     };
 
-    pdfMake
-      .createPdf(docDefinition)
-      .download(`Заказ ${storeMaterials.getCurrentDate()} .pdf`);
+    downloadPdf(docDefinition, `Заказ ${storeMaterials.getCurrentDate()} .pdf`);
   }
 
   return {

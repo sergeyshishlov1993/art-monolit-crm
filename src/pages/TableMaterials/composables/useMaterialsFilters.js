@@ -1,5 +1,5 @@
 import { ref, watch } from "vue";
-import debounce from "lodash/debounce";
+import { debounce } from "quasar";
 import { useMaterials } from "@/stores/Materials";
 
 export function useMaterialsFilters() {

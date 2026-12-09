@@ -1,5 +1,5 @@
 import { ref, watch } from "vue";
-import debounce from "lodash/debounce";
+import { debounce } from "quasar";
 import { useArrival } from "@/stores/Arrival";
 
 export function useArrivalFilters() {

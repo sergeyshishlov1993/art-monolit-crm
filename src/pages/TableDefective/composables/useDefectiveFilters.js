@@ -1,5 +1,5 @@
 import { ref, watch } from "vue";
-import debounce from "lodash/debounce";
+import { debounce } from "quasar";
 import { useDefective } from "@/stores/Defective";
 
 export function useDefectiveFilters() {

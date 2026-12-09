@@ -1,7 +1,6 @@
 // src/composables/usePDFGenerator.js
 import { ref, computed, reactive } from "vue";
-import pdfMake from "pdfmake/build/pdfmake";
-import pdfFonts from "pdfmake/build/vfs_fonts";
+import { downloadPdf } from "@/utils/pdf";
 
 export function usePDFGenerator(
   accountNumber,
@@ -263,9 +262,7 @@ export function usePDFGenerator(
       },
     };
 
-    pdfMake
-      .createPdf(docDefinition)
-      .download(`${String(orderNumber.value).toUpperCase()}.pdf`);
+    downloadPdf(docDefinition, `${String(orderNumber.value).toUpperCase()}.pdf`);
   };
 
   return { generatePDF };

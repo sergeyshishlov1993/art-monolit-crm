@@ -3,10 +3,44 @@ import { ref } from "vue";
 import { useQuasar } from "quasar";
 import axios from "axios";
 import { ApiUrl } from "@/services/api";
+import type { QTableColumn } from "quasar";
+import type {
+  Material,
+  MaterialCreateResponse,
+  MaterialDeleteResponse,
+  MaterialsClearResponse,
+  MaterialsListQuery,
+  MaterialsListResponse,
+  MaterialsTransferResponse,
+  MaterialUpdateResponse,
+} from "@/types/api";
+
+// Строка таблицы с бэка + пометки из UI
+type MaterialRow = Material & { isChanged?: boolean; isCreated?: boolean };
+// Строка из addRow, ещё не сохранённая; quantity появляется из поля ввода таблицы (v-model.number)
+// расхождение с бэком: колонки count нет (есть quantity), defective в модели — строка
+interface NewMaterialRow {
+  id: string;
+  accountNumber: number;
+  name: string;
+  length: string;
+  width: string;
+  thickness: string;
+  priceM2: string;
+  price: string;
+  weight: string;
+  count: string;
+  quantity?: number | string;
+  defective: number;
+  createdAt: Date;
+  isCreated: boolean;
+  isChanged?: boolean;
+}
+type MaterialTableRow = MaterialRow | NewMaterialRow;
 
 export const useMaterials = defineStore("materials", () => {
   const $q = useQuasar();
-  const columns = ref([
+  const columns = ref<QTableColumn[]>([
     {
       name: "accountNumber",
       required: true,
@@ -62,10 +96,9 @@ export const useMaterials = defineStore("materials", () => {
       name: "createdAt",
       label: "Дата",
       align: "left",
-      field: "createdAt",
-      field: (row) => new Date(row.createdAt).getTime(),
+      field: (row: MaterialTableRow) => new Date(row.createdAt).getTime(),
       sortable: true,
-      format: (val) => formatDate(val),
+      format: (val: number) => formatDate(val),
     },
 
     {
@@ -77,7 +110,7 @@ export const useMaterials = defineStore("materials", () => {
     },
   ]);
 
-  const rows = ref([]);
+  const rows = ref<MaterialTableRow[]>([]);
 
   function addRow() {
     rows.value.push({
@@ -105,7 +138,7 @@ export const useMaterials = defineStore("materials", () => {
 
     return `${day}.${month}.${year}`;
   }
-  function formatDate(dateString) {
+  function formatDate(dateString: string | number | Date) {
     const date = new Date(dateString);
 
     const day = String(date.getDate()).padStart(2, "0");
@@ -116,15 +149,16 @@ export const useMaterials = defineStore("materials", () => {
   }
   function calculateTotalWeight() {
     return rows.value.reduce((total, row) => {
-      const weight = parseFloat(row.weight) || 0;
-      const count = parseInt(row.quantity, 10) || 0;
+      // null и число тоже уходят в parseFloat/parseInt: NaN → 0, как и раньше
+      const weight = parseFloat(row.weight as string) || 0;
+      const count = parseInt(row.quantity as string, 10) || 0;
       return total + weight * count;
     }, 0);
   }
 
   async function clearTableMaterials() {
     try {
-      await axios.delete(`${ApiUrl}/materials/clear`);
+      await axios.delete<MaterialsClearResponse>(`${ApiUrl}/materials/clear`);
 
       $q.notify({
         message: "Успешно очишена таблицы Материалы",
@@ -137,12 +171,12 @@ export const useMaterials = defineStore("materials", () => {
       console.error("ERROR", error);
     }
   }
-  async function fetchMaterialsData(search) {
+  async function fetchMaterialsData(search?: string) {
     try {
-      const params = {
+      const params: MaterialsListQuery = {
         search: search,
       };
-      const response = await axios.get(`${ApiUrl}/materials`, {
+      const response = await axios.get<MaterialsListResponse>(`${ApiUrl}/materials`, {
         params,
       });
 
@@ -151,9 +185,9 @@ export const useMaterials = defineStore("materials", () => {
       console.error("error", error);
     }
   }
-  async function handleAdd(item) {
+  async function handleAdd(item: NewMaterialRow) {
     try {
-      await axios.post(`${ApiUrl}/materials/create`, {
+      await axios.post<MaterialCreateResponse>(`${ApiUrl}/materials/create`, {
         materialsData: item,
       });
 
@@ -168,9 +202,9 @@ export const useMaterials = defineStore("materials", () => {
       console.error("error", error);
     }
   }
-  async function handleUpdate(row) {
+  async function handleUpdate(row: MaterialTableRow) {
     try {
-      await axios.put(`${ApiUrl}/materials/update/${row.id}`, {
+      await axios.put<MaterialUpdateResponse>(`${ApiUrl}/materials/update/${row.id}`, {
         materialsData: row,
       });
 
@@ -187,14 +221,14 @@ export const useMaterials = defineStore("materials", () => {
       console.error("Ошибка обновления строки:", error);
     }
   }
-  async function handleDelete(row) {
+  async function handleDelete(row: MaterialTableRow) {
     const index = rows.value.findIndex((item) => item.id === row.id);
 
     if (index !== -1) {
       rows.value.splice(index, 1);
     }
     try {
-      await axios.delete(
+      await axios.delete<MaterialDeleteResponse>(
         `${ApiUrl}/materials/delete/${row.id}`
       );
 
@@ -211,7 +245,7 @@ export const useMaterials = defineStore("materials", () => {
   }
   async function transferDataToArrival() {
     try {
-      await axios.post(
+      await axios.post<MaterialsTransferResponse>(
         `${ApiUrl}/materials/transfer-to-arrival`
       );
 

@@ -1,16 +1,16 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, vi, type Mock } from "vitest";
 import { setActivePinia, createPinia } from "pinia";
 
 // localStorage без jsdom: хватает Map.
-const store = new Map();
+const store = new Map<string, string>();
 globalThis.localStorage = {
-  getItem: (k) => (store.has(k) ? store.get(k) : null),
-  setItem: (k, v) => store.set(k, String(v)),
-  removeItem: (k) => store.delete(k),
-};
+  getItem: (k: string) => (store.has(k) ? store.get(k) : null),
+  setItem: (k: string, v: string) => store.set(k, String(v)),
+  removeItem: (k: string) => store.delete(k),
+} as unknown as Storage; // заглушка: тестам хватает трёх методов
 
 vi.mock("axios", () => ({ default: { post: vi.fn() } }));
-const axios = (await import("axios")).default;
+const axios = (await import("axios")).default as unknown as { post: Mock }; // axios замокан: post — vi.fn()
 const { login, logout } = await import("./authService");
 const { usePermissionStore } = await import("@/stores/PermissionStore");
 
@@ -20,7 +20,7 @@ beforeEach(() => {
   axios.post.mockReset();
 });
 
-const loginAs = (isOwner) => {
+const loginAs = (isOwner: boolean) => {
   axios.post.mockResolvedValueOnce({
     data: { accessToken: "a", refreshToken: "r", permissions: ["orders"], user: { isOwner } },
   });

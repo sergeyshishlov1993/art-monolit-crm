@@ -5,6 +5,14 @@ import MainLayout from "@/layouts/MainLayout.vue";
 import { usePermissionStore } from "@/stores/PermissionStore";
 import AuthLayout from "@/layouts/AuthLayout.vue";
 
+// Поля meta, которые читает beforeEach
+declare module "vue-router" {
+  interface RouteMeta {
+    requiresPermission?: string;
+    ownerOnly?: boolean;
+  }
+}
+
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL || "/"),
 

@@ -1,5 +1,5 @@
 // Material-имена иконок (в коде и внутри Quasar) → Tabler. Неизвестные рисуются Material Symbols.
-const tabler = {
+const tabler: Record<string, string> = {
   add: "plus",
   add_circle: "circle-plus",
   admin_panel_settings: "shield-cog",
@@ -70,7 +70,7 @@ const tabler = {
   cloud_upload: "cloud-upload",
 };
 
-export const iconMapFn = (name) => {
+export const iconMapFn = (name: string): { cls: string; content?: string } | undefined => {
   if (tabler[name]) return { cls: `ti ti-${tabler[name]}` };
   if (/^[a-z0-9_]+$/.test(name)) return { cls: "material-symbols-rounded", content: name };
 };

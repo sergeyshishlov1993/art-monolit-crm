@@ -1,13 +1,20 @@
 import axios from "axios";
+import type { AxiosError, AxiosResponse, InternalAxiosRequestConfig } from "axios";
 import { Notify } from "quasar";
 import { ApiUrl } from "@/services/api";
 import { logout } from "@/services/authService";
 import router from "@/router";
 import { pending } from "@/services/loading";
+import type { ErrorResponse, MessageResponse, RefreshRequest, RefreshResponse } from "@/types/api";
+
+// Конфиг с пометкой повтора после refresh
+type RetryConfig = InternalAxiosRequestConfig & { _retried?: boolean };
+// Тело ошибки: роуты отвечают { message }, /auth и /owner — { error }
+type ApiErrorBody = Partial<MessageResponse & ErrorResponse>;
 
 // Токен добавляется только к запросам на наш API (не к presigned PUT в S3).
-const isApi = (config) => config.url?.startsWith(ApiUrl);
-const isGet = (config) => isApi(config) && config.method === "get";
+const isApi = (config: InternalAxiosRequestConfig) => config.url?.startsWith(ApiUrl);
+const isGet = (config: InternalAxiosRequestConfig) => isApi(config) && config.method === "get";
 
 axios.interceptors.request.use((config) => {
   if (isGet(config)) pending.value++;
@@ -17,16 +24,17 @@ axios.interceptors.request.use((config) => {
 });
 
 // На 401 — один раз обновить токен и повторить запрос; параллельные запросы ждут один refresh.
-let refreshing = null;
-const done = (config) => isGet(config) && pending.value > 0 && pending.value--;
+let refreshing: Promise<AxiosResponse<RefreshResponse>> | null = null;
+const done = (config: InternalAxiosRequestConfig) => isGet(config) && pending.value > 0 && pending.value--;
 
 axios.interceptors.response.use((response) => {
   done(response.config);
   return response;
-}, async (error) => {
-  const { config, response } = error;
+}, async (error: AxiosError<ApiErrorBody>) => {
+  // config у ошибок axios есть всегда; тип допускает undefined, рантайм не меняем
+  const { config, response } = error as AxiosError<ApiErrorBody> & { config: RetryConfig };
   if (config) done(config);
-  if (!isApi(config) || config.url.includes("/auth/")) throw error;
+  if (!isApi(config) || config.url!.includes("/auth/")) throw error;
   if (response?.status !== 401 || config._retried) {
     // Единый тост для любой ошибки API — в компонентах свои тосты ошибок не нужны.
     Notify.create({ type: "negative", message: response?.data?.message || response?.data?.error || "Сервер недоступен" });
@@ -36,7 +44,7 @@ axios.interceptors.response.use((response) => {
   config._retried = true;
   try {
     refreshing ??= axios
-      .post(`${ApiUrl}/auth/refresh`, { refreshToken: localStorage.getItem("refreshToken") })
+      .post<RefreshResponse>(`${ApiUrl}/auth/refresh`, { refreshToken: localStorage.getItem("refreshToken") } satisfies RefreshRequest)
       .finally(() => (refreshing = null));
     localStorage.setItem("accessToken", (await refreshing).data.accessToken);
     return axios(config);

@@ -1,6 +1,6 @@
 import { Dialog } from "quasar";
 
-export const confirmDelete = (message, onOk) =>
+export const confirmDelete = (message: string, onOk: () => void) =>
   Dialog.create({
     title: "Удаление",
     message,

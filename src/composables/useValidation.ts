@@ -1,4 +1,6 @@
-export function useValidation($q) {
+import type { QVueGlobals } from "quasar";
+
+export function useValidation($q: QVueGlobals) {
   // function validateCustomerData(customer) {
   //   let isValid = true;
 
@@ -22,7 +24,7 @@ export function useValidation($q) {
   //   return isValid;
   // }
 
-  function validateCustomerData(customer) {
+  function validateCustomerData(customer: Record<string, unknown>) {
     for (const value of Object.values(customer)) {
       if (
         value === null ||
@@ -42,7 +44,7 @@ export function useValidation($q) {
     return true;
   }
 
-  function validationTable(tableData, tableName) {
+  function validationTable(tableData: Record<string, unknown>[], tableName: string) {
     let isValid = true;
 
     tableData.forEach((row, index) => {

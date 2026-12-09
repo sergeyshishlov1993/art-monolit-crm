@@ -3,10 +3,21 @@ import { ref } from "vue";
 import { useQuasar } from "quasar";
 import axios from "axios";
 import { ApiUrl } from "@/services/api";
+import type { QTableColumn } from "quasar";
+import type {
+  Defective,
+  DefectiveDeleteResponse,
+  DefectiveListQuery,
+  DefectiveListResponse,
+  DefectiveUpdateQuantityResponse,
+} from "@/types/api";
+
+// Строка таблицы брака: запись с бэка + пометка правки из UI
+type DefectiveRow = Defective & { isChanged?: boolean };
 
 export const useDefective = defineStore("defective", () => {
   const $q = useQuasar();
-  const columns = ref([
+  const columns = ref<QTableColumn[]>([
     {
       name: "accountNumber",
       required: true,
@@ -63,10 +74,9 @@ export const useDefective = defineStore("defective", () => {
       name: "createdAt",
       label: "Дата",
       align: "left",
-      field: "createdAt",
-      field: (row) => new Date(row.createdAt).getTime(),
+      field: (row: DefectiveRow) => new Date(row.createdAt).getTime(),
       sortable: true,
-      format: (val) => formatDate(val),
+      format: (val: number) => formatDate(val),
     },
 
     {
@@ -78,9 +88,9 @@ export const useDefective = defineStore("defective", () => {
     },
   ]);
 
-  const rows = ref([]);
+  const rows = ref<DefectiveRow[]>([]);
 
-  function formatDate(dateString) {
+  function formatDate(dateString: string | number | Date) {
     const date = new Date(dateString);
 
     const day = String(date.getDate()).padStart(2, "0");
@@ -90,12 +100,12 @@ export const useDefective = defineStore("defective", () => {
     return `${day}.${month}.${year}`;
   }
 
-  async function getDefectiveData(search) {
+  async function getDefectiveData(search?: string) {
     try {
-      const params = {
+      const params: DefectiveListQuery = {
         search: search,
       };
-      const response = await axios.get(`${ApiUrl}/defective`, {
+      const response = await axios.get<DefectiveListResponse>(`${ApiUrl}/defective`, {
         params,
       });
 
@@ -104,9 +114,9 @@ export const useDefective = defineStore("defective", () => {
       console.error("error", error);
     }
   }
-  async function handleUpdateQuantity(row) {
+  async function handleUpdateQuantity(row: DefectiveRow) {
     try {
-      const response = await axios.put(
+      const response = await axios.put<DefectiveUpdateQuantityResponse>(
         `${ApiUrl}/defective/update-quantity/${row.id}`,
         {
           quantity: row.quantity,
@@ -128,14 +138,14 @@ export const useDefective = defineStore("defective", () => {
       console.error("Ошибка обновления строки:", error);
     }
   }
-  async function handleDelete(row) {
+  async function handleDelete(row: DefectiveRow) {
     const index = rows.value.findIndex((item) => item.id === row.id);
 
     if (index !== -1) {
       rows.value.splice(index, 1);
     }
     try {
-      await axios.delete(
+      await axios.delete<DefectiveDeleteResponse>(
         `${ApiUrl}/defective/delete/${row.id}`
       );
 

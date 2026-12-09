@@ -4,15 +4,44 @@ import { useQuasar } from "quasar";
 
 import axios from "axios";
 import { ApiUrl } from "@/services/api";
+import type { QTableColumn } from "quasar";
+import type {
+  PreOrder,
+  PreOrderCreateResponse,
+  PreOrderItemInput,
+  PreOrderMaterial,
+  PreOrderRemoveResponse,
+  PreOrderService,
+  PreOrdersListQuery,
+  PreOrdersListResponse,
+  PreOrderUpdateResponse,
+  PreOrderWithRelations,
+  PreOrderWork,
+} from "@/types/api";
+
+// Данные формы просчёта (TableCreatePreOrder/useOrderActions)
+// расхождение с бэком: totalPrice в модели — строка, а уходит число; status, currentData и dataTable в модели нет
+type PreOrderFormData = Omit<Partial<PreOrder>, "totalPrice"> & {
+  totalPrice?: number | string | null;
+  status?: string;
+  currentData?: string;
+  dataTable?: unknown;
+};
+// Позиция просчёта из таблицы формы
+// расхождение с бэком: price в модели — строка, а новая строка формы шлёт число 0; accountNumber в модели нет
+type PreOrderFormItem<T> = Omit<PreOrderItemInput<T>, "price"> & {
+  price?: number | string | null;
+  accountNumber?: number;
+};
 
 export const usePreOrders = defineStore("preOrders", () => {
   const $q = useQuasar();
-  const columns = [
+  const columns: QTableColumn[] = [
     {
       name: "accountNumber",
       required: true,
       label: "Номер Заказа",
-      align: "rigth",
+      align: "rigth" as "right", // опечатка в исходнике, значение не меняем
       field: "accountNumber",
       sortable: true,
     },
@@ -78,15 +107,14 @@ export const usePreOrders = defineStore("preOrders", () => {
       name: "date",
       label: "Дата",
       align: "left",
-      field: "createdAt",
-      field: (row) => new Date(row.createdAt).getTime(),
+      field: (row: PreOrderWithRelations) => new Date(row.createdAt).getTime(),
       sortable: true,
-      format: (val) => formatDate(val),
+      format: (val: number) => formatDate(val),
     },
   ];
-  const movedPreOrders = ref({});
-  const rows = ref([]);
-  const onePreOrder = ref({});
+  const movedPreOrders = ref<Partial<PreOrderWithRelations>>({});
+  const rows = ref<PreOrderWithRelations[]>([]);
+  const onePreOrder = ref<Partial<PreOrderWithRelations>>({});
 
   const pagination = ref({
     page: 1,
@@ -96,7 +124,7 @@ export const usePreOrders = defineStore("preOrders", () => {
     descending: true,
   });
 
-  function formatDate(dateString) {
+  function formatDate(dateString: string | number | Date) {
     const date = new Date(dateString);
 
     const day = String(date.getDate()).padStart(2, "0");
@@ -114,12 +142,17 @@ export const usePreOrders = defineStore("preOrders", () => {
 
     return `${day}.${month}.${year}`;
   }
-  function movingPreOrderToOrder(preOrder) {
+  function movingPreOrderToOrder(preOrder: PreOrderWithRelations) {
     movedPreOrders.value = preOrder;
   }
 
-  async function createPreOrder(order, materials, services, works) {
-    await axios.post(`${ApiUrl}/pre-orders/create-preorder`, {
+  async function createPreOrder(
+    order: PreOrderFormData,
+    materials: PreOrderFormItem<PreOrderMaterial>[],
+    services: PreOrderFormItem<PreOrderService>[],
+    works: PreOrderFormItem<PreOrderWork>[]
+  ) {
+    await axios.post<PreOrderCreateResponse>(`${ApiUrl}/pre-orders/create-preorder`, {
       preOrderData: order,
       preOrderMaterials: materials,
       preOrderServices: services,
@@ -134,9 +167,9 @@ export const usePreOrders = defineStore("preOrders", () => {
       timeout: 2500,
     });
   }
-  async function deletePreOrder(id) {
+  async function deletePreOrder(id: string) {
     try {
-      await axios.delete(
+      await axios.delete<PreOrderRemoveResponse>(
         `${ApiUrl}/pre-orders/remove-order/${id}`
       );
 
@@ -155,16 +188,16 @@ export const usePreOrders = defineStore("preOrders", () => {
   }
 
   async function getPreOrders(
-    status = null,
-    startDate = null,
-    endDate = null,
-    search = null,
-    page = pagination.value.page,
-    per_page = pagination.value.rowsPerPage,
-    storeAddress = null
+    status: PreOrdersListQuery["status"] | null = null,
+    startDate: string | null = null,
+    endDate: string | null = null,
+    search: string | null = null,
+    page: number | null = pagination.value.page,
+    per_page: number | null = pagination.value.rowsPerPage,
+    storeAddress: string | null = null
   ) {
     try {
-      const params = {
+      const params: PreOrdersListQuery = {
         status: status || undefined,
         startDate: startDate || undefined,
         endDate: endDate || undefined,
@@ -174,7 +207,7 @@ export const usePreOrders = defineStore("preOrders", () => {
         storeAddress: storeAddress || undefined,
       };
 
-      const response = await axios.get(`${ApiUrl}/pre-orders`, {
+      const response = await axios.get<PreOrdersListResponse>(`${ApiUrl}/pre-orders`, {
         params,
       });
 
@@ -187,8 +220,14 @@ export const usePreOrders = defineStore("preOrders", () => {
       console.error("❌ Ошибка при получении предзаказов:", error);
     }
   }
-  async function updatePreOrder(id, order, materials, services, works) {
-    await axios.put(
+  async function updatePreOrder(
+    id: string,
+    order: PreOrderFormData,
+    materials: PreOrderFormItem<PreOrderMaterial>[],
+    services: PreOrderFormItem<PreOrderService>[],
+    works: PreOrderFormItem<PreOrderWork>[]
+  ) {
+    await axios.put<PreOrderUpdateResponse>(
       `${ApiUrl}/pre-orders/update-preorder/${id}`,
       {
         preOrderData: order,

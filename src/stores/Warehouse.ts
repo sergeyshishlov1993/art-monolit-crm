@@ -3,10 +3,26 @@ import { ref } from "vue";
 import { useQuasar } from "quasar";
 import axios from "axios";
 import { ApiUrl } from "@/services/api";
+import type { QTableColumn } from "quasar";
+import type {
+  Warehouse,
+  WarehouseCreateResponse,
+  WarehouseDeleteResponse,
+  WarehouseListQuery,
+  WarehouseListResponse,
+  WarehouseUpdateRequest,
+  WarehouseUpdateResponse,
+} from "@/types/api";
+
+// Строка таблицы склада: запись с бэка + пометка правки из UI
+type WarehouseRow = Warehouse & { isChanged?: boolean };
+// Поля окна StockItemDialog (q-input без .number): значения — строки, пустые не передаются
+// расхождение с бэком: earnings/quantity/defective в модели — числа, а уходят строкой
+type WarehouseForm = Partial<Record<keyof Warehouse, string>>;
 
 export const useWarehouse = defineStore("warehouse", () => {
   const $q = useQuasar();
-  const columns = ref([
+  const columns = ref<QTableColumn[]>([
     {
       name: "accountNumber",
       required: true,
@@ -76,10 +92,9 @@ export const useWarehouse = defineStore("warehouse", () => {
       name: "createdAt",
       label: "Дата",
       align: "left",
-      field: "createdAt",
-      field: (row) => new Date(row.createdAt).getTime(),
+      field: (row: WarehouseRow) => new Date(row.createdAt).getTime(),
       sortable: true,
-      format: (val) => formatDate(val),
+      format: (val: number) => formatDate(val),
     },
 
     {
@@ -91,9 +106,9 @@ export const useWarehouse = defineStore("warehouse", () => {
     },
   ]);
 
-  const rows = ref([]);
+  const rows = ref<WarehouseRow[]>([]);
 
-  function formatDate(dateString) {
+  function formatDate(dateString: string | number | Date) {
     const date = new Date(dateString);
 
     const day = String(date.getDate()).padStart(2, "0");
@@ -103,9 +118,9 @@ export const useWarehouse = defineStore("warehouse", () => {
     return `${day}.${month}.${year}`;
   }
 
-  async function createItem(item) {
+  async function createItem(item: WarehouseForm) {
     try {
-      const { data } = await axios.post(`${ApiUrl}/warehouse/create`, { item: { defective: 0, ...item } });
+      const { data } = await axios.post<WarehouseCreateResponse>(`${ApiUrl}/warehouse/create`, { item: { defective: 0, ...item } });
       rows.value.unshift(data.item);
 
       $q.notify({
@@ -121,11 +136,11 @@ export const useWarehouse = defineStore("warehouse", () => {
       return false;
     }
   }
-  async function handleUpdate(row) {
+  async function handleUpdate(row: WarehouseRow) {
     try {
-      const { data } = await axios.put(`${ApiUrl}/warehouse/update/${row.id}`, {
+      const { data } = await axios.put<WarehouseUpdateResponse>(`${ApiUrl}/warehouse/update/${row.id}`, {
         item: row,
-      });
+      } satisfies WarehouseUpdateRequest);
 
       // Брак меняет остаток на сервере — берём актуальные значения, иначе следующее сохранение запишет старое количество.
       Object.assign(row, data.item, { isChanged: false });
@@ -141,9 +156,9 @@ export const useWarehouse = defineStore("warehouse", () => {
       console.error("Ошибка обновления строки:", error);
     }
   }
-  async function handleDelete(row) {
+  async function handleDelete(row: WarehouseRow) {
     try {
-      await axios.delete(`${ApiUrl}/warehouse/delete/${row.id}`);
+      await axios.delete<WarehouseDeleteResponse>(`${ApiUrl}/warehouse/delete/${row.id}`);
       rows.value = rows.value.filter((item) => item.id !== row.id);
 
       $q.notify({
@@ -157,12 +172,12 @@ export const useWarehouse = defineStore("warehouse", () => {
       console.error("Ошибка удаления:", error);
     }
   }
-  async function getWarehouseData(search) {
+  async function getWarehouseData(search?: string) {
     try {
-      const params = {
+      const params: WarehouseListQuery = {
         search: search,
       };
-      const response = await axios.get(`${ApiUrl}/warehouse`, {
+      const response = await axios.get<WarehouseListResponse>(`${ApiUrl}/warehouse`, {
         params,
       });
 

@@ -3,10 +3,74 @@ import { ref, computed } from "vue";
 import { useQuasar } from "quasar";
 import axios from "axios";
 import { ApiUrl } from "@/services/api";
+import type { QTableColumn } from "quasar";
+import type {
+  OwnerCreateRoleResponse,
+  OwnerCreateStoreResponse,
+  OwnerCreateUserResponse,
+  OwnerDeleteRoleResponse,
+  OwnerDeleteStoreResponse,
+  OwnerDeleteUserResponse,
+  OwnerPermission,
+  OwnerRole,
+  OwnerRolesResponse,
+  OwnerStoresResponse,
+  OwnerUpdateRolePermissionsRequest,
+  OwnerUpdateRolePermissionsResponse,
+  OwnerUpdateStoreResponse,
+  OwnerUpdateUserResponse,
+  OwnerUser,
+  OwnerUsersResponse,
+  Store,
+} from "@/types/api";
+
+// Вариант магазина для q-select: «Все магазины» (id: null) + магазины с бэка
+export type StoreOption = { id: string | null; name: string | null };
+
+// Пометки строк, которые ставит UI
+type RowFlags = { accountNumber?: number; isCreated?: boolean; isChanged?: boolean };
+
+// Пользователь с бэка; password вводится в таблице
+type UserRow = OwnerUser & RowFlags & { password?: string };
+// Новая строка из addRowUser, ещё не сохранённая
+interface NewUserRow {
+  id: string;
+  accountNumber: number;
+  name: string;
+  password: string;
+  address: string;
+  role: string;
+  createdAt: Date;
+  isCreated: boolean;
+  isChanged: boolean;
+}
+type UserTableRow = UserRow | NewUserRow;
+// Строка пользователя + роль, выбранная в q-select (не выбрана — undefined)
+type UserRowWithRole = UserTableRow & { selectedRoleId?: string | null };
+
+// Роль: id/name/createdAt + флаги прав по Permission.key (getAllRows, addRowRole)
+type RoleRow = RowFlags & {
+  id: string;
+  name: string | null;
+  createdAt: string | Date;
+  [permissionKey: string]: unknown;
+};
+
+// Магазин с бэка или новая строка из addRowStores
+type StoreRow = Store & RowFlags;
+interface NewStoreRow {
+  id: string;
+  accountNumber: number;
+  name: string;
+  createdAt: Date;
+  isCreated: boolean;
+  isChanged: boolean;
+}
+type StoreTableRow = StoreRow | NewStoreRow;
 
 export const useOwner = defineStore("owner", () => {
   const $q = useQuasar();
-  const columnsUser = ref([
+  const columnsUser = ref<QTableColumn[]>([
     {
       name: "accountNumber",
       required: true,
@@ -53,10 +117,9 @@ export const useOwner = defineStore("owner", () => {
       name: "createdAt",
       label: "Дата",
       align: "left",
-      field: "createdAt",
-      field: (row) => new Date(row.createdAt).getTime(),
+      field: (row: UserTableRow) => new Date(row.createdAt).getTime(),
       sortable: true,
-      format: (val) => formatDate(val),
+      format: (val: number) => formatDate(val),
       style: "width: 100px",
     },
 
@@ -68,7 +131,7 @@ export const useOwner = defineStore("owner", () => {
       style: "width: 50px",
     },
   ]);
-  const columnRols = ref([
+  const columnRols = ref<QTableColumn[]>([
     {
       name: "accountNumber",
       required: true,
@@ -155,10 +218,9 @@ export const useOwner = defineStore("owner", () => {
       name: "createdAt",
       label: "Дата",
       align: "left",
-      field: "createdAt",
-      field: (row) => new Date(row.createdAt).getTime(),
+      field: (row: RoleRow) => new Date(row.createdAt).getTime(),
       sortable: true,
-      format: (val) => formatDate(val),
+      format: (val: number) => formatDate(val),
       style: "width: 100px",
     },
 
@@ -170,7 +232,7 @@ export const useOwner = defineStore("owner", () => {
       style: "width: 50px",
     },
   ]);
-  const columnStores = ref([
+  const columnStores = ref<QTableColumn[]>([
     {
       name: "accountNumber",
       required: true,
@@ -193,10 +255,9 @@ export const useOwner = defineStore("owner", () => {
       name: "createdAt",
       label: "Дата",
       align: "left",
-      field: "createdAt",
-      field: (row) => new Date(row.createdAt).getTime(),
+      field: (row: StoreTableRow) => new Date(row.createdAt).getTime(),
       sortable: true,
-      format: (val) => formatDate(val),
+      format: (val: number) => formatDate(val),
       style: "width: 100px",
     },
 
@@ -208,12 +269,13 @@ export const useOwner = defineStore("owner", () => {
       style: "width: 50px",
     },
   ]);
-  const rowsUser = ref([]);
-  const rowsRole = ref([]);
-  const rowsStores = ref([]);
+  const rowsUser = ref<UserTableRow[]>([]);
+  const rowsRole = ref<RoleRow[]>([]);
+  const rowsStores = ref<StoreTableRow[]>([]);
   const formattedRoles = rowsRole.value.map((role) => {
-    const permissions = role.permissions.reduce((acc, perm) => {
-      acc[perm.key] = true;
+    // rowsRole здесь всегда пуст — колбэк не вызывается; permissions у RoleRow нет
+    const permissions = (role.permissions as OwnerPermission[]).reduce<Record<string, boolean>>((acc, perm) => {
+      acc[perm.key as string] = true; // key: null станет ключом "null", как и раньше
       return acc;
     }, {});
 
@@ -223,9 +285,9 @@ export const useOwner = defineStore("owner", () => {
       ...permissions,
     };
   });
-  const optionsRole = ref([]);
+  const optionsRole = ref<OwnerRole[]>([]);
 
-  const storeOptions = computed(() => [
+  const storeOptions = computed<StoreOption[]>(() => [
     { id: null, name: "Все магазины" },
     ...rowsStores.value.map((store) => ({
       id: store.id,
@@ -274,7 +336,7 @@ export const useOwner = defineStore("owner", () => {
     });
   }
 
-  function formatDate(dateString) {
+  function formatDate(dateString: string | number | Date) {
     const date = new Date(dateString);
 
     const day = String(date.getDate()).padStart(2, "0");
@@ -284,9 +346,9 @@ export const useOwner = defineStore("owner", () => {
     return `${day}.${month}.${year}`;
   }
 
-  async function createUserAssignRole(row) {
+  async function createUserAssignRole(row: UserRowWithRole) {
     try {
-      const response = await axios.post(`${ApiUrl}/owner/create-user`, {
+      const response = await axios.post<OwnerCreateUserResponse>(`${ApiUrl}/owner/create-user`, {
         name: row.name,
         password: row.password,
         roleId: row.selectedRoleId,
@@ -308,13 +370,14 @@ export const useOwner = defineStore("owner", () => {
       return response.data;
     } catch (err) {
       console.error("Error creating role:", err);
+      // @ts-expect-error -- error нигде не объявлен: в рантайме ReferenceError, поведение не меняем
       error.value = err.response?.data?.error || "Unknown error occurred";
 
     }
   }
-  async function createRoleWithPermissions(row, permissionIds) {
+  async function createRoleWithPermissions(row: RoleRow, permissionIds: string[]) {
     try {
-      const response = await axios.post(
+      const response = await axios.post<OwnerCreateRoleResponse>(
         `${ApiUrl}/owner/create-role-with-permissions`,
         {
           name: row.name,
@@ -337,13 +400,14 @@ export const useOwner = defineStore("owner", () => {
       return response.data;
     } catch (err) {
       console.error("Error creating role:", err);
+      // @ts-expect-error -- error нигде не объявлен: в рантайме ReferenceError, поведение не меняем
       error.value = err.response?.data?.error || "Unknown error occurred";
 
     }
   }
-  async function createStore(row) {
+  async function createStore(row: StoreTableRow) {
     try {
-      const response = await axios.post(`${ApiUrl}/owner/create-store`, {
+      const response = await axios.post<OwnerCreateStoreResponse>(`${ApiUrl}/owner/create-store`, {
         name: row.name,
       });
 
@@ -362,13 +426,14 @@ export const useOwner = defineStore("owner", () => {
       return response.data;
     } catch (err) {
       console.error("Error creating role:", err);
+      // @ts-expect-error -- error нигде не объявлен: в рантайме ReferenceError, поведение не меняем
       error.value = err.response?.data?.error || "Unknown error occurred";
 
     }
   }
   async function getAllUsers() {
     try {
-      const response = await axios.get(`${ApiUrl}/owner/users`);
+      const response = await axios.get<OwnerUsersResponse>(`${ApiUrl}/owner/users`);
 
       rowsUser.value = response.data;
     } catch (error) {
@@ -378,11 +443,11 @@ export const useOwner = defineStore("owner", () => {
 
   async function getAllRows() {
     try {
-      const response = await axios.get(`${ApiUrl}/owner/roles`);
+      const response = await axios.get<OwnerRolesResponse>(`${ApiUrl}/owner/roles`);
 
       rowsRole.value = response.data.map((role) => {
-        const permissions = role.permissions.reduce((acc, perm) => {
-          acc[perm.key] = true;
+        const permissions = role.permissions.reduce<Record<string, boolean>>((acc, perm) => {
+          acc[perm.key as string] = true; // key: null станет ключом "null", как и раньше
           return acc;
         }, {});
 
@@ -407,7 +472,7 @@ export const useOwner = defineStore("owner", () => {
 
   async function getAllStores() {
     try {
-      const response = await axios.get(`${ApiUrl}/owner/stores`);
+      const response = await axios.get<OwnerStoresResponse>(`${ApiUrl}/owner/stores`);
 
       rowsStores.value = response.data.stores;
     } catch (error) {
@@ -415,16 +480,17 @@ export const useOwner = defineStore("owner", () => {
     }
   }
 
-  async function handleCheckboxChange(permissionKey, row) {
+  // permissionKey — массив ключей прав (TabRolePermission → getPermissionIds)
+  async function handleCheckboxChange(permissionKey: string[], row: RoleRow) {
     try {
-      const value = row[permissionKey];
+      const value = row[permissionKey as unknown as string]; // массив как ключ: JS приводит его к строке "a,b"
       if (row.isCreated) {
       } else {
-        await axios.put(`${ApiUrl}/owner/update-role-permissions`, {
+        await axios.put<OwnerUpdateRolePermissionsResponse>(`${ApiUrl}/owner/update-role-permissions`, {
           roleId: row.id,
           permissionIds: permissionKey,
-          value,
-        });
+          value, // расхождение с бэком: value бэк не читает
+        } satisfies OwnerUpdateRolePermissionsRequest & { value: unknown });
 
         $q.notify({
           message: "Роль успешно изменина !",
@@ -438,10 +504,10 @@ export const useOwner = defineStore("owner", () => {
       console.error("Error updating permission:", error);
     }
   }
-  async function handleDeleteRole(row) {
+  async function handleDeleteRole(row: RoleRow) {
     if (row.id && !row.isCreated) {
       try {
-        await axios.delete(`${ApiUrl}/owner/delete-role/${row.id}`);
+        await axios.delete<OwnerDeleteRoleResponse>(`${ApiUrl}/owner/delete-role/${row.id}`);
         rowsRole.value = rowsRole.value.filter((r) => r.id !== row.id);
 
         $q.notify({
@@ -458,10 +524,10 @@ export const useOwner = defineStore("owner", () => {
       rowsRole.value = rowsRole.value.filter((r) => r !== row);
     }
   }
-  async function handleDeleteUser(row) {
+  async function handleDeleteUser(row: UserTableRow) {
     if (row.id && !row.isCreated) {
       try {
-        await axios.delete(`${ApiUrl}/owner/delete-user/${row.id}`);
+        await axios.delete<OwnerDeleteUserResponse>(`${ApiUrl}/owner/delete-user/${row.id}`);
         rowsUser.value = rowsUser.value.filter((r) => r.id !== row.id);
         $q.notify({
           message: "Удалено !",
@@ -478,10 +544,10 @@ export const useOwner = defineStore("owner", () => {
     }
   }
 
-  async function handleDeleteStores(row) {
+  async function handleDeleteStores(row: StoreTableRow) {
     if (row.id && !row.isCreated) {
       try {
-        await axios.delete(`${ApiUrl}/owner/delete-store/${row.id}`);
+        await axios.delete<OwnerDeleteStoreResponse>(`${ApiUrl}/owner/delete-store/${row.id}`);
         rowsStores.value = rowsStores.value.filter((r) => r.id !== row.id);
         $q.notify({
           message: "Удалено !",
@@ -497,9 +563,9 @@ export const useOwner = defineStore("owner", () => {
       rowsStores.value = rowsStores.value.filter((r) => r !== row);
     }
   }
-  async function updateUser(row) {
+  async function updateUser(row: UserRowWithRole) {
     try {
-      const response = await axios.put(
+      const response = await axios.put<OwnerUpdateUserResponse>(
         `${ApiUrl}/owner/update-user/${row.id}`,
         {
           name: row.name,
@@ -521,14 +587,15 @@ export const useOwner = defineStore("owner", () => {
       return response.data;
     } catch (err) {
       console.error("Error creating role:", err);
+      // @ts-expect-error -- error нигде не объявлен: в рантайме ReferenceError, поведение не меняем
       error.value = err.response?.data?.error || "Unknown error occurred";
 
     }
   }
 
-  async function updateStore(row) {
+  async function updateStore(row: StoreTableRow) {
     try {
-      const response = await axios.put(
+      const response = await axios.put<OwnerUpdateStoreResponse>(
         `${ApiUrl}/owner/update-store/${row.id}`,
         {
           name: row.name,
@@ -546,6 +613,7 @@ export const useOwner = defineStore("owner", () => {
       return response.data;
     } catch (err) {
       console.error("Error creating role:", err);
+      // @ts-expect-error -- error нигде не объявлен: в рантайме ReferenceError, поведение не меняем
       error.value = err.response?.data?.error || "Unknown error occurred";
 
     }

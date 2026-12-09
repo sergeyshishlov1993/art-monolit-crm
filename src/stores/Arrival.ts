@@ -3,10 +3,28 @@ import { ref, computed } from "vue";
 import { useQuasar } from "quasar";
 import axios from "axios";
 import { ApiUrl } from "@/services/api";
+import type { QTableColumn } from "quasar";
+import type {
+  Arrival,
+  ArrivalClearResponse,
+  ArrivalCreateResponse,
+  ArrivalDeleteResponse,
+  ArrivalListQuery,
+  ArrivalListResponse,
+  ArrivalTransferResponse,
+  ArrivalUpdateRequest,
+  ArrivalUpdateResponse,
+} from "@/types/api";
+
+// Строка таблицы прихода: запись с бэка + пометки из UI
+type ArrivalRow = Arrival & { isChanged?: boolean; isCreated?: boolean };
+// Поля окна StockItemDialog (q-input без .number): значения — строки, пустые не передаются
+// расхождение с бэком: quantity/defective в модели — числа, а уходят строкой
+type ArrivalForm = Partial<Record<keyof Arrival, string>>;
 
 export const useArrival = defineStore("arrival", () => {
   const $q = useQuasar();
-  const columns = ref([
+  const columns = ref<QTableColumn[]>([
     {
       name: "accountNumber",
       required: true,
@@ -70,10 +88,9 @@ export const useArrival = defineStore("arrival", () => {
       name: "createdAt",
       label: "Дата",
       align: "left",
-      field: "createdAt",
-      field: (row) => new Date(row.createdAt).getTime(),
+      field: (row: ArrivalRow) => new Date(row.createdAt).getTime(),
       sortable: true,
-      format: (val) => formatDate(val),
+      format: (val: number) => formatDate(val),
     },
 
     {
@@ -85,7 +102,7 @@ export const useArrival = defineStore("arrival", () => {
     },
   ]);
 
-  const rows = ref([]);
+  const rows = ref<ArrivalRow[]>([]);
   const hasUnsavedChanges = computed(() => {
     return rows.value.some(row => row.isCreated || row.isChanged);
   });
@@ -99,7 +116,7 @@ export const useArrival = defineStore("arrival", () => {
 
     return `${day}.${month}.${year}`;
   }
-  function formatDate(dateString) {
+  function formatDate(dateString: string | number | Date) {
     const date = new Date(dateString);
 
     const day = String(date.getDate()).padStart(2, "0");
@@ -111,7 +128,7 @@ export const useArrival = defineStore("arrival", () => {
 
   async function clearTableArrival() {
     try {
-      await axios.delete(`${ApiUrl}/arrival/clear`);
+      await axios.delete<ArrivalClearResponse>(`${ApiUrl}/arrival/clear`);
 
       $q.notify({
         message: "Успешно очишена таблицы Материалы",
@@ -124,12 +141,12 @@ export const useArrival = defineStore("arrival", () => {
       console.error("ERROR", error);
     }
   }
-  async function fetchMaterialsData(search) {
+  async function fetchMaterialsData(search?: string) {
     try {
-      const params = {
+      const params: ArrivalListQuery = {
         search: search,
       };
-      const response = await axios.get(`${ApiUrl}/arrival`, {
+      const response = await axios.get<ArrivalListResponse>(`${ApiUrl}/arrival`, {
         params,
       });
 
@@ -138,9 +155,9 @@ export const useArrival = defineStore("arrival", () => {
       console.error("error", error);
     }
   }
-  async function createItem(item) {
+  async function createItem(item: ArrivalForm) {
     try {
-      const { data } = await axios.post(`${ApiUrl}/arrival/create`, { arrivalData: { defective: 0, ...item } });
+      const { data } = await axios.post<ArrivalCreateResponse>(`${ApiUrl}/arrival/create`, { arrivalData: { defective: 0, ...item } });
       rows.value.unshift(data.materials);
 
       $q.notify({
@@ -156,11 +173,11 @@ export const useArrival = defineStore("arrival", () => {
       return false;
     }
   }
-  async function handleUpdate(row) {
+  async function handleUpdate(row: ArrivalRow) {
     try {
-      await axios.put(`${ApiUrl}/arrival/update/${row.id}`, {
+      await axios.put<ArrivalUpdateResponse>(`${ApiUrl}/arrival/update/${row.id}`, {
         arrivalData: row,
-      });
+      } satisfies ArrivalUpdateRequest);
       row.isChanged = false;
 
       $q.notify({
@@ -174,10 +191,10 @@ export const useArrival = defineStore("arrival", () => {
       console.error("Ошибка обновления строки:", error);
     }
   }
-  async function handleDelete(row) {
+  async function handleDelete(row: ArrivalRow) {
     if (row.id && !row.isCreated) {
       try {
-        await axios.delete(
+        await axios.delete<ArrivalDeleteResponse>(
           `${ApiUrl}/arrival/delete/${row.id}`
         );
         rows.value = rows.value.filter((r) => r !== row);
@@ -199,7 +216,7 @@ export const useArrival = defineStore("arrival", () => {
 
   async function transferDataToWarehouse() {
     try {
-      await axios.post(`${ApiUrl}/arrival/transfer-to-warehouse`);
+      await axios.post<ArrivalTransferResponse>(`${ApiUrl}/arrival/transfer-to-warehouse`);
       rows.value = []; // бэк очищает приход вместе с переносом
 
       $q.notify({

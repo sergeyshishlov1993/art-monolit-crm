@@ -5,6 +5,7 @@
       :columns="columns"
       row-key="id"
       hide-bottom
+      :pagination="{ rowsPerPage: 0 }"
     >
       <template v-slot:body-cell-accountNumber="props">
         <q-td :props="props">

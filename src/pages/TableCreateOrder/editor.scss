@@ -13,13 +13,13 @@
 }
 
 .section {
-  padding: 20px;
+  padding: 16px;
 }
 
 .section-title {
   margin-bottom: 16px;
-  font-size: 16px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
   line-height: 1.4;
 }
 
@@ -60,16 +60,15 @@
 }
 
 .summary-total {
-  color: var(--gold);
-  font-size: 24px;
-  font-weight: 700;
+  font-size: 20px;
+  font-weight: 600;
 }
 
 .input-price {
   width: 110px;
   padding: 6px 10px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 6px;
   background: var(--surface-2);
   color: var(--text);
   font: inherit;

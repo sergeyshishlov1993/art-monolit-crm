@@ -46,15 +46,15 @@ async function logoutUser() {
       v-model="drawer"
       show-if-above
       :mini="mini && $q.screen.gt.sm"
-      :width="236"
-      :mini-width="72"
+      :width="220"
+      :mini-width="60"
       :breakpoint="1024"
       class="app-drawer"
     >
       <div class="column full-height no-wrap">
         <div class="brand">
           <IconLogo class="brand__logo" />
-          <div v-if="!mini" class="brand__name">ART Monolit<span>CRM</span></div>
+          <div v-if="!mini" class="brand__name">ART Monolit</div>
         </div>
 
         <q-list class="nav q-px-sm">
@@ -67,7 +67,7 @@ async function logoutUser() {
             class="nav__item"
             clickable
           >
-            <q-item-section avatar><q-icon :name="item.icon" size="22px" /></q-item-section>
+            <q-item-section avatar><q-icon :name="item.icon" size="18px" /></q-item-section>
             <q-item-section>{{ item.label }}</q-item-section>
             <q-tooltip v-if="mini" anchor="center right" self="center left">{{ item.label }}</q-tooltip>
           </q-item>
@@ -77,18 +77,18 @@ async function logoutUser() {
 
         <q-list class="nav q-px-sm q-pb-md">
           <q-item v-if="permissionStore.isOwner" to="/owner" class="nav__item" active-class="nav__item--active" clickable>
-            <q-item-section avatar><q-icon name="admin_panel_settings" size="22px" /></q-item-section>
+            <q-item-section avatar><q-icon name="admin_panel_settings" size="18px" /></q-item-section>
             <q-item-section>Владелец</q-item-section>
           </q-item>
           <q-item class="nav__item" clickable @click="toggleTheme">
             <q-item-section avatar>
-              <q-icon :name="$q.dark.isActive ? 'light_mode' : 'dark_mode'" size="22px" />
+              <q-icon :name="$q.dark.isActive ? 'light_mode' : 'dark_mode'" size="18px" />
             </q-item-section>
             <q-item-section>{{ $q.dark.isActive ? "Светлая тема" : "Тёмная тема" }}</q-item-section>
           </q-item>
           <q-item v-if="$q.screen.gt.sm" class="nav__item" clickable @click="toggleMini">
             <q-item-section avatar>
-              <q-icon :name="mini ? 'left_panel_open' : 'left_panel_close'" size="22px" />
+              <q-icon :name="mini ? 'left_panel_open' : 'left_panel_close'" size="18px" />
             </q-item-section>
             <q-item-section>Свернуть меню</q-item-section>
           </q-item>
@@ -97,7 +97,7 @@ async function logoutUser() {
 
           <q-item class="nav__item">
             <q-item-section avatar>
-              <q-avatar size="32px" color="primary" text-color="black" class="text-weight-bold">
+              <q-avatar size="26px" class="avatar">
                 {{ userStore.user?.name?.[0]?.toUpperCase() }}
               </q-avatar>
             </q-item-section>
@@ -127,70 +127,74 @@ async function logoutUser() {
 
 <style scoped lang="scss">
 .app-header {
-  background: var(--surface);
+  background: var(--bg);
   color: var(--text);
 }
 
 :deep(.app-drawer) {
-  background: var(--surface);
+  background: var(--bg);
   border-right: 1px solid var(--border);
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 20px 18px 24px;
+  gap: 10px;
+  padding: 16px 16px 18px;
 
   &__logo {
-    width: 36px;
-    height: 36px;
+    width: 22px;
+    height: 22px;
     flex-shrink: 0;
   }
   &__name {
-    font-weight: 700;
-    font-size: 15px;
+    font-weight: 500;
+    font-size: 13px;
     white-space: nowrap;
-    span {
-      margin-left: 6px;
-      color: var(--gold);
-    }
   }
 }
 
 .nav__item {
-  border-radius: 10px;
-  min-height: 42px;
-  margin-bottom: 2px;
+  border-radius: 6px;
+  min-height: 32px;
+  padding: 4px 8px;
+  margin-bottom: 1px;
   color: var(--muted);
-  font-weight: 500;
+  font-size: 13px;
 
   :deep(.q-item__section--avatar) {
-    min-width: 40px;
+    min-width: 30px;
   }
   &:hover {
     color: var(--text);
   }
   &--active {
-    color: var(--gold);
-    background: var(--gold-soft);
+    color: var(--text);
+    background: var(--hover);
   }
 }
 
+.avatar {
+  background: var(--hover);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+}
+
 .app-page {
-  padding: 28px 32px;
+  padding: 20px 28px;
   max-width: 1600px;
   margin: 0 auto;
 }
 @media (max-width: 600px) {
   .app-page {
-    padding: 16px;
+    padding: 12px;
   }
 }
 
 .fade-enter-active,
 .fade-leave-active {
-  transition: opacity 0.15s ease;
+  transition: opacity 0.12s ease;
 }
 .fade-enter-from,
 .fade-leave-to {

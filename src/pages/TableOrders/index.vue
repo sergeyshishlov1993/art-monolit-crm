@@ -1,7 +1,7 @@
 <template>
   <div class="page">
     <div class="page-header">
-      <h1 class="page-title">Заказы</h1>
+      <h1 class="page-title">Заказы <span class="text-muted">· {{ store.pagination.rowsNumber }}</span></h1>
       <div class="row items-center q-gutter-sm">
         <q-input
           class="search"
@@ -256,21 +256,31 @@ const formattedTotalSum = computed(() => {
   }
 }
 
-// Статусы: полупрозрачный фон + цвет текста — читаются в обеих темах
+// Статусы: цветная точка + цвет текста, без заливки
 @mixin status($color) {
-  background: rgba($color, 0.16) !important;
-  border-radius: 8px;
-  padding: 0 10px;
   :deep(.q-field__native),
-  :deep(.q-field__append),
-  :deep(.q-field__control) {
+  :deep(.q-field__append) {
     color: $color !important;
-    font-weight: 600;
+    font-weight: 500;
+  }
+  :deep(.q-field__native) {
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+  :deep(.q-field__native)::before {
+    content: "";
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 8px;
+    border-radius: 50%;
+    background: $color;
+    flex-shrink: 0;
   }
 }
-.status-new { @include status(#f5a524); }
+.status-new { @include status(#e3a008); }
 .status-layout { @include status(#3e8ef7); }
-.status-layout_accepted { @include status(#2fbf71); }
+.status-layout_accepted { @include status(#3fb97f); }
 .status-engraving_front { @include status(#e8853d); }
 .status-engraving_reverse { @include status(#e0702a); }
 .status-engraving_plate { @include status(#e5603f); }
@@ -280,5 +290,5 @@ const formattedTotalSum = computed(() => {
 .status-laying_tiles { @include status(#e0609a); }
 .status-installation { @include status(#7cbf3f); }
 .status-completed { @include status(#c9a24d); }
-.status-default { @include status(#9b9ba5); }
+.status-default { @include status(#8a8a93); }
 </style>

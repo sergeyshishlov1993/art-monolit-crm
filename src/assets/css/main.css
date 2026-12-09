@@ -78,6 +78,14 @@ body {
     flex-basis: 100%;
     width: 100%;
   }
+  /* Таблицы на телефоне — обычные, со скроллом вбок, плотнее */
+  .q-table th,
+  .q-table td {
+    padding: 6px 8px;
+  }
+  .q-table tbody td {
+    height: 36px;
+  }
 }
 .text-muted {
   color: var(--muted);

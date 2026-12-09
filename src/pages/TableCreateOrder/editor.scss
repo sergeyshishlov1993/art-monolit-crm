@@ -99,4 +99,9 @@
   padding: 12px 0;
   border-top: 1px solid var(--border);
   background: var(--bg);
+
+  // на узком экране иконка не уезжает над подписью
+  :deep(.q-btn__content) {
+    flex-wrap: nowrap;
+  }
 }

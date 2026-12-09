@@ -229,6 +229,7 @@ onMounted(async () => {
     </q-card>
 
     <div class="actions">
+      <q-btn flat no-caps label="Отменить" to="/calculate" />
       <q-btn
         :disable="isProcessing"
         unelevated

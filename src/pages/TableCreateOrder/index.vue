@@ -446,6 +446,7 @@ onUnmounted(() => {
         icon="picture_as_pdf"
         @click="generatePDF"
       />
+      <q-btn flat no-caps label="Отменить" to="/orders" />
       <q-btn
         :disable="isProcessing"
         unelevated

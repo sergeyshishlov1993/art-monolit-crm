@@ -38,6 +38,15 @@
   gap: 4px 16px;
 }
 
+// Примечание — на всю ширину, растёт по тексту
+.note {
+  grid-column: 1 / -1;
+
+  &.q-textarea :deep(.q-field__native) {
+    min-height: 72px;
+  }
+}
+
 .summary {
   width: 100%;
   max-width: 480px;

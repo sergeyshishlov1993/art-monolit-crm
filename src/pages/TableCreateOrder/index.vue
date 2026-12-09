@@ -389,6 +389,9 @@ onUnmounted(() => {
           dense
           v-model="dataTable.customer.comment"
           label="Примечание"
+          type="textarea"
+          autogrow
+          class="note"
           lazy-rules
           :rules="[
             (val) => (val && val.length > 0) || 'Введите комментарий к заказу',

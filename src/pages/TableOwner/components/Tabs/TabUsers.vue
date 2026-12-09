@@ -11,7 +11,7 @@
     </div>
 
     <div class="q-pa-md">
-      <q-table
+      <app-table
         flat
         bordered
         title="Пользователи"
@@ -139,7 +139,7 @@
             </div>
           </q-td>
         </template>
-      </q-table>
+      </app-table>
     </div>
   </div>
 </template>

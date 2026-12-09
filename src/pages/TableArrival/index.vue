@@ -38,7 +38,7 @@ const { searchQuery, fetchSearchResults } = useArrivalFilters();
     </div>
 
     <div class="q-pa-md">
-      <q-table
+      <app-table
         flat
         bordered
         :rows="storeArrival.rows"
@@ -115,7 +115,7 @@ const { searchQuery, fetchSearchResults } = useArrivalFilters();
             </div>
           </q-td>
         </template>
-      </q-table>
+      </app-table>
     </div>
 
     <div class="button-group">

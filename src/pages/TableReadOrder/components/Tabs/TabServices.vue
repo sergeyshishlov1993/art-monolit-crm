@@ -1,6 +1,6 @@
 <template>
   <div class="q-pa-md">
-    <q-table
+    <app-table
       flat
       bordered
       :rows="data"
@@ -29,7 +29,7 @@
       <template v-slot:body-cell-delete="props">
         <q-td :props="props" class="text-left"> </q-td>
       </template>
-    </q-table>
+    </app-table>
   </div>
 </template>
 <script setup>

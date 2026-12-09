@@ -1,59 +1,36 @@
 <template>
-  <div class="table__wrapper">
-    <ui-text-h1>Заказы</ui-text-h1>
-
-    <div class="filter">
-      <div>
-        <q-toolbar>
-          <q-btn
-            dense
-            flat
-            round
-            icon="filter_list"
-            @click="showFilters = true"
-          />
-          <q-toolbar-title>Фильтрация заказов</q-toolbar-title>
-        </q-toolbar>
-      </div>
-
-      <FilterDialog
-        v-model:showFilters="showFilters"
-        :totalOrders="store.totalOrders"
-        :formattedTotalSum="formattedTotalSum"
-        :storeOptions="storeOwner.storeOptions"
-        :sourceOptions="source"
-        :statusOptions="statusOptions"
-        :isAllStores="storeUser.user?.address === 'Все магазины'"
-      />
-    </div>
-
-    <div class="q-pa-md">
-      <div class="header">
-        <q-btn
-          color="green"
-          icon="add"
-          round
-          dense
-          @click="addItem"
-          class="q-mb-lg"
-          v-if="canWrite"
-        ></q-btn>
-
+  <div class="page">
+    <div class="page-header">
+      <h1 class="page-title">Заказы</h1>
+      <div class="row items-center q-gutter-sm">
         <q-input
-          class="input-search"
+          class="search"
           v-model="searchQuery"
           @update:model-value="handlerSearch()"
           outlined
-          placeholder="Введите текст для поиска"
+          dense
+          placeholder="Поиск по заказам"
           clearable
         >
-          <template v-slot:prepend>
-            <q-icon name="search" />
-          </template>
+          <template #prepend><q-icon name="search" /></template>
         </q-input>
+        <q-btn outline color="primary" icon="tune" label="Фильтры" no-caps @click="showFilters = true" />
+        <q-btn v-if="canWrite" unelevated color="primary" text-color="black" icon="add" label="Новый заказ" no-caps @click="addItem" />
       </div>
+    </div>
 
-      <q-table
+    <FilterDialog
+      v-model:showFilters="showFilters"
+      :totalOrders="store.totalOrders"
+      :formattedTotalSum="formattedTotalSum"
+      :storeOptions="storeOwner.storeOptions"
+      :sourceOptions="source"
+      :statusOptions="statusOptions"
+      :isAllStores="storeUser.user?.address === 'Все магазины'"
+    />
+
+    <div>
+      <app-table
         class="my-sticky-header-table"
         flat
         bordered
@@ -77,12 +54,11 @@
           <q-tr :props="props">
             <q-td>
               <q-btn
-                size="sm"
-                color="accent"
+                flat
                 round
                 dense
                 @click.stop="props.expand = !props.expand"
-                :icon="props.expand ? 'remove' : 'add'"
+                :icon="props.expand ? 'expand_less' : 'expand_more'"
               ></q-btn>
             </q-td>
 
@@ -95,25 +71,21 @@
               <template v-if="col.name === 'accountNumber'">
                 <q-td>
                   <div class="account-number">
-                    <q-avatar
-                      v-if="props.row.isDraft"
-                      color="orange"
-                      text-color="white"
-                      size="30px"
-                      class="q-ml-xs"
-                    >
-                      <q-icon name="description" size="18px" />
-                    </q-avatar>
+                    <q-icon v-if="props.row.isDraft" name="edit_note" size="20px" color="warning">
+                      <q-tooltip>Черновик</q-tooltip>
+                    </q-icon>
                     {{ props.pageIndex + 1 }}
                   </div>
                 </q-td>
               </template>
 
               <template v-if="col.name === 'status'">
-                <div @click.stop style="overflow: hidden">
-                  <div class="q-pa-md" style="max-width: 300px">
+                <div @click.stop>
+                  <div style="max-width: 220px">
                     <q-select
-                      filled
+                      dense
+                      borderless
+                      options-dense
                       v-model="props.row.activeStatuses"
                       :options="statusOptions"
                       multiple
@@ -154,7 +126,8 @@
                 <div @click.stop>
                   <q-btn
                     v-if="permissionStore.isOwner || props.row.isDraft"
-                    color="red"
+                    flat
+                    color="negative"
                     icon="delete"
                     round
                     dense
@@ -177,8 +150,8 @@
 
           <q-tr v-show="props.expand" :props="props">
             <q-td :colspan="store.columns.length">
-              <div class="q-px-md">
-                <p><strong>Детали заказа:</strong></p>
+              <div class="details">
+                <p><strong>Детали заказа</strong></p>
                 <p>Название: {{ props.row.name }}</p>
                 <p>
                   Имя: {{ props.row.first_name }} {{ props.row.second_name }}
@@ -205,7 +178,7 @@
             </q-td>
           </q-tr>
         </template>
-      </q-table>
+      </app-table>
     </div>
   </div>
 </template>
@@ -221,7 +194,6 @@ import { useOrdersPagination } from "./composables/useOrdersPagination";
 import { useOrdersStoreInit } from "./composables/useOrdersStoreInit";
 import { useOrdersStatus } from "./composables/useOrdersStatus";
 import { useOwner } from "@/stores/Owner";
-import UiTextH1 from "@/components/Ui/UiTextH1.vue";
 
 import FilterDialog from "./components/FilterDialog.vue";
 
@@ -262,110 +234,51 @@ const formattedTotalSum = computed(() => {
 </script>
 
 <style lang="scss" scoped>
-.table__wrapper {
-  h1 {
-    text-align: center;
-    font-size: 34px;
-    font-weight: 600;
-  }
-  display: flex;
-  flex-direction: column;
-  gap: 50px;
+.search {
+  width: 320px;
 }
 
-.settings {
-  display: flex;
-  flex-direction: column;
-  gap: 30px;
-
-  &-header {
-    display: flex;
-    align-items: center;
-    gap: 20px;
-  }
-
-  .calendar {
-    width: 600px;
-  }
-
-  .select-filter {
-    width: 450px;
-  }
-}
-
-.header {
-  display: flex;
-  align-items: baseline;
-  gap: 40px;
-
-  margin-bottom: 30px;
-
-  .input-search {
-    width: 100%;
-  }
-}
-
-.comment {
-  width: 100%;
-  white-space: normal;
-  overflow: visible;
-}
-
-.filter {
+.account-number {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  gap: 6px;
 }
 
-.status-new {
-  background-color: #ffecb3 !important;
+.details {
+  display: grid;
+  gap: 4px;
+  padding: 8px 12px;
+  color: var(--muted);
+  white-space: normal;
+
+  strong {
+    color: var(--text);
+  }
 }
 
-.status-layout {
-  background-color: #bbdefb !important;
+// Статусы: полупрозрачный фон + цвет текста — читаются в обеих темах
+@mixin status($color) {
+  background: rgba($color, 0.16) !important;
+  border-radius: 8px;
+  padding: 0 10px;
+  :deep(.q-field__native),
+  :deep(.q-field__append),
+  :deep(.q-field__control) {
+    color: $color !important;
+    font-weight: 600;
+  }
 }
-
-.status-layout_accepted {
-  background-color: #c8e6c9 !important;
-}
-
-.status-engraving_front {
-  background-color: #ffe0b2 !important;
-}
-
-.status-engraving_reverse {
-  background-color: #ffcc80 !important;
-}
-
-.status-engraving_plate {
-  background-color: #ffab91 !important;
-}
-
-.status-engraving_stand {
-  background-color: #b39ddb !important;
-}
-
-.status-milling {
-  background-color: #d1c4e9 !important;
-}
-
-.status-concreting {
-  background-color: #b3e5fc !important;
-}
-
-.status-laying_tiles {
-  background-color: #f8bbd0 !important;
-}
-
-.status-installation {
-  background-color: #dcedc8 !important;
-}
-
-.status-completed {
-  background-color: #ffcdd2 !important;
-}
-
-.status-default {
-  background-color: #e0e0e0 !important;
-}
+.status-new { @include status(#f5a524); }
+.status-layout { @include status(#3e8ef7); }
+.status-layout_accepted { @include status(#2fbf71); }
+.status-engraving_front { @include status(#e8853d); }
+.status-engraving_reverse { @include status(#e0702a); }
+.status-engraving_plate { @include status(#e5603f); }
+.status-engraving_stand { @include status(#8b6fe0); }
+.status-milling { @include status(#a084f0); }
+.status-concreting { @include status(#3bb7e0); }
+.status-laying_tiles { @include status(#e0609a); }
+.status-installation { @include status(#7cbf3f); }
+.status-completed { @include status(#c9a24d); }
+.status-default { @include status(#9b9ba5); }
 </style>

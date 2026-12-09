@@ -1,13 +1,124 @@
 @import "./reset.css";
-@import url("https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
 
-* {
-  font-family: "Montserrat", sans-serif;
-  font-style: normal;
+/* Токены дизайна. Тёмная тема — body.body--dark (Quasar Dark). */
+:root {
+  --bg: #f6f6f7;
+  --surface: #ffffff;
+  --surface-2: #f1f1f3;
+  --border: #e4e4e7;
+  --text: #111113;
+  --muted: #6b6b76;
+  --gold: #c9a24d;
+  --gold-soft: rgba(201, 162, 77, 0.12);
+  --radius: 12px;
+}
+body.body--dark {
+  --bg: #0b0b0d;
+  --surface: #141417;
+  --surface-2: #1b1b1f;
+  --border: #26262c;
+  --text: #f4f4f5;
+  --muted: #9b9ba5;
+  --gold-soft: rgba(201, 162, 77, 0.14);
 }
 
+* {
+  font-family: "Inter", system-ui, sans-serif;
+}
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
 #app {
   width: 100%;
-  margin: 0 auto;
-  font-weight: normal;
+}
+
+/* Страница: заголовок слева, действия справа */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.page-title {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.text-muted {
+  color: var(--muted);
+}
+
+/* Карточки и таблицы */
+.q-card,
+.q-table__card {
+  background: var(--surface) !important;
+  border: 1px solid var(--border);
+  border-radius: var(--radius) !important;
+  box-shadow: none !important;
+}
+.q-table thead th {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background: var(--surface-2);
+}
+.q-table tbody td {
+  font-size: 13px;
+}
+.q-table--bordered,
+.q-table th,
+.q-table td {
+  border-color: var(--border) !important;
+}
+.q-table tbody tr:hover > td {
+  background: var(--gold-soft);
+}
+.q-table__top,
+.q-table__bottom {
+  border-color: var(--border) !important;
+}
+
+/* Поля ввода */
+.q-field--outlined .q-field__control {
+  border-radius: 10px;
+}
+.q-field--outlined .q-field__control:before {
+  border-color: var(--border);
+}
+
+/* Кнопки */
+.q-btn {
+  border-radius: 10px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.q-btn--round {
+  border-radius: 50%;
+}
+
+/* Тосты */
+.q-notification {
+  border-radius: 10px;
+}
+
+/* Скроллбар в тёмной теме */
+body.body--dark ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+body.body--dark ::-webkit-scrollbar-thumb {
+  background: #2c2c33;
+  border-radius: 8px;
 }

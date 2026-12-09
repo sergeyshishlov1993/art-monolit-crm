@@ -5,7 +5,6 @@ import { ref } from "vue";
 export const usePermissionStore = defineStore("permissions", () => {
   const permissions = ref(JSON.parse(localStorage.getItem("permissions") || "[]"));
   const isOwner = ref(localStorage.getItem("isOwner") === "true");
-  const isCollapsed = ref(true);
 
   function setAuth(newPermissions, owner) {
     permissions.value = newPermissions;
@@ -22,5 +21,5 @@ export const usePermissionStore = defineStore("permissions", () => {
   // Владелец может всё — как на бэке.
   const hasPermission = (permission) => isOwner.value || permissions.value.includes(permission);
 
-  return { permissions, isOwner, isCollapsed, setAuth, clear, hasPermission };
+  return { permissions, isOwner, setAuth, clear, hasPermission };
 });

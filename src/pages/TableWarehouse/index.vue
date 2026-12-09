@@ -39,7 +39,7 @@ const { searchQuery, pagination, fetchSearchResults } = useWarehouseSearch();
     </div>
 
     <div class="q-pa-md">
-      <q-table
+      <app-table
         flat
         bordered
         :rows="storeWarehouse.rows"
@@ -115,7 +115,7 @@ const { searchQuery, pagination, fetchSearchResults } = useWarehouseSearch();
             </div>
           </q-td>
         </template>
-      </q-table>
+      </app-table>
     </div>
   </div>
 </template>

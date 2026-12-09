@@ -235,7 +235,7 @@ onMounted(() => {
       class="button"
     ></q-btn>
 
-    <q-table
+    <app-table
       :key="tableKey"
       flat
       bordered
@@ -290,7 +290,7 @@ onMounted(() => {
           </q-td>
         </q-tr>
       </template>
-    </q-table>
+    </app-table>
 
     <div class="total">
       <strong>Общая сумма: </strong>{{ formatTotalPrice }} ₴

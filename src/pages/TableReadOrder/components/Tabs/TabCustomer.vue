@@ -1,6 +1,6 @@
 <template>
   <div class="q-pa-md">
-    <q-table
+    <app-table
       flat
       bordered
       :rows="data"
@@ -53,7 +53,7 @@
           </q-td>
         </q-tr>
       </template>
-    </q-table>
+    </app-table>
   </div>
 </template>
 

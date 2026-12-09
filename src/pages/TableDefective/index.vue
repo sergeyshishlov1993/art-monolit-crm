@@ -31,7 +31,7 @@ const { searchQuery, fetchSearchResults } = useDefectiveFilters();
     </div>
 
     <div class="q-pa-md">
-      <q-table
+      <app-table
         flat
         bordered
         :rows="storeDefective.rows"
@@ -97,7 +97,7 @@ const { searchQuery, fetchSearchResults } = useDefectiveFilters();
             </div>
           </q-td>
         </template>
-      </q-table>
+      </app-table>
     </div>
   </div>
 </template>

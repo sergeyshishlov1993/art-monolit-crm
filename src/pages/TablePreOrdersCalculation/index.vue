@@ -98,7 +98,7 @@
         </q-input>
       </div>
 
-      <q-table
+      <app-table
         class="my-sticky-header-table"
         flat
         bordered
@@ -222,7 +222,7 @@
             </q-td>
           </q-tr>
         </template>
-      </q-table>
+      </app-table>
     </div>
   </div>
 </template>

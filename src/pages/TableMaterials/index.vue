@@ -48,7 +48,7 @@ useMaterialsStoreInit();
     </div>
 
     <div class="q-pa-md">
-      <q-table
+      <app-table
         flat
         bordered
         :rows="storeMaterials.rows"
@@ -136,7 +136,7 @@ useMaterialsStoreInit();
             </div>
           </q-td>
         </template>
-      </q-table>
+      </app-table>
     </div>
 
     <UiTextH1 class="total-weight">

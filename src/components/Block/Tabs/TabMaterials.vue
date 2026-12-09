@@ -159,6 +159,8 @@ const { saveState, handleKeyDown } = useTableState(
   emit
 );
 onMounted(() => {
+  // Остатки склада для выбора материала грузим здесь, а не при старте приложения (там 403 у кого нет прав).
+  if (!storeWarehouse.rows.length) storeWarehouse.getWarehouseData();
   calcTotalPrice();
   window.addEventListener("keydown", handleKeyDown);
 });
@@ -185,7 +187,7 @@ onMounted(() => {
       class="button"
     ></q-btn>
 
-    <q-table
+    <app-table
       :key="tableKey"
       flat
       bordered
@@ -255,7 +257,7 @@ onMounted(() => {
           ></q-btn>
         </q-td>
       </template>
-    </q-table>
+    </app-table>
 
     <div class="total">
       <strong>Общая сумма: </strong>{{ formatTotalPrice }} ₴

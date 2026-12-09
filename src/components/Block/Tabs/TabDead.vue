@@ -93,7 +93,7 @@ function removeItem(id) {
       class="button"
     ></q-btn>
 
-    <q-table
+    <app-table
       flat
       bordered
       :rows="data"
@@ -150,7 +150,7 @@ function removeItem(id) {
           ></q-btn>
         </q-td>
       </template>
-    </q-table>
+    </app-table>
   </div>
 </template>
 

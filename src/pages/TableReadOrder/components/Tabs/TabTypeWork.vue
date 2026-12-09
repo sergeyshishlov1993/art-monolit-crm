@@ -43,7 +43,7 @@ const sortedRows = computed(() => {
 
 <template>
   <div class="q-pa-md">
-    <q-table
+    <app-table
       flat
       bordered
       :rows="sortedRows"
@@ -69,7 +69,7 @@ const sortedRows = computed(() => {
           </q-td>
         </q-tr>
       </template>
-    </q-table>
+    </app-table>
   </div>
 </template>
 

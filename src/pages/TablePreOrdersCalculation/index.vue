@@ -14,7 +14,7 @@
         >
           <template #prepend><q-icon name="search" /></template>
         </q-input>
-        <q-btn unelevated color="primary" text-color="black" icon="add" label="Новый просчет" no-caps @click="addItem" />
+        <q-btn unelevated color="primary" icon="add" label="Новый просчет" no-caps @click="addItem" />
       </div>
     </div>
 

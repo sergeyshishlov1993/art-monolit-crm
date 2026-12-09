@@ -25,16 +25,17 @@ const data = ref([
   ...props.rows,
 ]);
 
+const groupCount = (title) => data.value.filter((row) => row.parentTitle === title).length;
+
 const sortedRows = computed(() => {
   const headers = data.value.filter((row) => row.header);
   const result = [];
 
   headers.forEach((header) => {
-    result.push(header);
     const relatedRows = data.value.filter(
       (row) => row.parentTitle === header.header
     );
-    result.push(...relatedRows);
+    if (relatedRows.length) result.push(header, ...relatedRows);
   });
 
   return result;
@@ -54,6 +55,7 @@ const sortedRows = computed(() => {
         <q-tr v-if="props.row.header" class="group-row">
           <q-td :colspan="columns.length">
             {{ props.row.header }}
+            <span class="group-row__count">{{ groupCount(props.row.header) }}</span>
           </q-td>
         </q-tr>
 
@@ -71,9 +73,3 @@ const sortedRows = computed(() => {
   </div>
 </template>
 
-<style lang="scss" scoped>
-.group-row td {
-  background: var(--surface-2);
-  font-weight: 600;
-}
-</style>

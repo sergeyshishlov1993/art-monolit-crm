@@ -230,7 +230,7 @@ onMounted(async () => {
         :disable="isProcessing"
         unelevated
         color="primary"
-        text-color="black"
+       
         no-caps
         label="Сохранить"
         icon="save"

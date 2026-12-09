@@ -15,7 +15,7 @@
           <template #prepend><q-icon name="search" /></template>
         </q-input>
         <q-btn outline color="primary" icon="tune" label="Фильтры" no-caps @click="showFilters = true" />
-        <q-btn v-if="canWrite" unelevated color="primary" text-color="black" icon="add" label="Новый заказ" no-caps @click="addItem" />
+        <q-btn v-if="canWrite" unelevated color="primary" icon="add" label="Новый заказ" no-caps @click="addItem" />
       </div>
     </div>
 

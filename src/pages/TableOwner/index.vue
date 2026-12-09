@@ -5,7 +5,7 @@
       <q-btn
         unelevated
         color="primary"
-        text-color="black"
+       
         icon="add"
         :label="activeTab.addLabel"
         no-caps

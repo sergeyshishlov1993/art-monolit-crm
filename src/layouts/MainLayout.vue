@@ -202,6 +202,11 @@ async function logoutUser() {
   &--active {
     color: var(--text);
     background: var(--hover);
+    box-shadow: inset 2px 0 0 var(--gold);
+
+    :deep(.q-icon) {
+      color: var(--gold);
+    }
   }
 }
 

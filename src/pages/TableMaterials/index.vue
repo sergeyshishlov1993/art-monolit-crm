@@ -36,7 +36,7 @@ useMaterialsStoreInit();
           <template #prepend><q-icon name="search" /></template>
         </q-input>
         <q-btn outline color="primary" icon="picture_as_pdf" label="Сгенерировать PDF" no-caps @click="generatePDF" />
-        <q-btn unelevated color="primary" text-color="black" icon="add" label="Добавить" no-caps @click="storeMaterials.addRow" />
+        <q-btn unelevated color="primary" icon="add" label="Добавить" no-caps @click="storeMaterials.addRow" />
       </div>
     </div>
 
@@ -140,7 +140,7 @@ useMaterialsStoreInit();
           :disable="!storeMaterials.rows.length"
           unelevated
           color="primary"
-          text-color="black"
+         
           icon="add_circle"
           label="Внести в приход"
           no-caps

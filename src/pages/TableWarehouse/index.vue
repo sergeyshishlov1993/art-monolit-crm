@@ -26,7 +26,7 @@ const { searchQuery, pagination, fetchSearchResults } = useWarehouseSearch();
         >
           <template #prepend><q-icon name="search" /></template>
         </q-input>
-        <q-btn unelevated color="primary" text-color="black" icon="add" label="Добавить" no-caps @click="storeWarehouse.addRow" />
+        <q-btn unelevated color="primary" icon="add" label="Добавить" no-caps @click="storeWarehouse.addRow" />
       </div>
     </div>
 

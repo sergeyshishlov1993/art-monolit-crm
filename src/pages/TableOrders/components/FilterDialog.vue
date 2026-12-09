@@ -114,7 +114,7 @@
         <q-btn
           unelevated
           color="primary"
-          text-color="black"
+         
           icon="calculate"
           label="Пересчитать"
           no-caps

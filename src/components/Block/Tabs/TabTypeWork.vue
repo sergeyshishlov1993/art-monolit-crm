@@ -313,22 +313,4 @@ onMounted(() => {
   margin-top: 12px;
   font-size: 15px;
 }
-
-:deep(.group-row td) {
-  height: auto;
-  padding-top: 16px;
-  padding-bottom: 6px;
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  background: transparent !important;
-  border-bottom: 1px solid var(--border-strong) !important;
-}
-
-.group-row__count {
-  margin-left: 6px;
-  font-weight: 400;
-}
 </style>

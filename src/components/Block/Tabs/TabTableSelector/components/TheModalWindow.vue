@@ -219,8 +219,8 @@ const resetForm = () => {
   }
 
   &.is-primary {
-    background: var(--gold);
-    color: #000;
+    background: var(--q-primary);
+    color: #fff;
 
     &:hover,
     &:focus {

@@ -25,7 +25,7 @@ const { searchQuery, fetchSearchResults } = useArrivalFilters();
         >
           <template #prepend><q-icon name="search" /></template>
         </q-input>
-        <q-btn unelevated color="primary" text-color="black" icon="add" label="Добавить" no-caps @click="storeArrival.addRow" />
+        <q-btn unelevated color="primary" icon="add" label="Добавить" no-caps @click="storeArrival.addRow" />
       </div>
     </div>
 
@@ -111,7 +111,7 @@ const { searchQuery, fetchSearchResults } = useArrivalFilters();
         :disable="storeArrival.hasUnsavedChanges || !storeArrival.rows.length"
         unelevated
         color="primary"
-        text-color="black"
+       
         icon="add_circle"
         label="Внести в склад"
         no-caps

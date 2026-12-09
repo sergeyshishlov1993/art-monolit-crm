@@ -42,7 +42,7 @@
               label="Войти"
               unelevated
               color="primary"
-              text-color="black"
+             
               no-caps
               class="full-width"
               :loading="loading"

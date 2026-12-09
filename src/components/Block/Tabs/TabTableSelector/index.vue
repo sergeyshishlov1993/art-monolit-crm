@@ -143,7 +143,7 @@ onBeforeUnmount(() => {
           unelevated
           no-caps
           color="primary"
-          text-color="black"
+         
           @click="openDialog"
           :class=" {'button-toggle': props.tab !== 'rowsMaterials'}"
         />

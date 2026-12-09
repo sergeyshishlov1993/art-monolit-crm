@@ -6,7 +6,7 @@ import { useArrivalFilters } from "./composables/useArrivalFilters";
 const { storeArrival, pagination } = useArrivalTable();
 const { handlerFocusInput, allowOnlyNumbers, clearTableArrival } =
   useArrivalActions();
-const { searchQuery, fetchSearchResults } = useArrivalFilters();
+const { searchQuery } = useArrivalFilters();
 </script>
 
 <template>
@@ -17,7 +17,6 @@ const { searchQuery, fetchSearchResults } = useArrivalFilters();
         <q-input
           class="search"
           v-model="searchQuery"
-          @update:model-value="fetchSearchResults()"
           outlined
           dense
           placeholder="Поиск по приходу"

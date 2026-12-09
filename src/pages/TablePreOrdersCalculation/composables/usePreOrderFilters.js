@@ -1,3 +1,4 @@
+import { debounce } from "quasar";
 import { ref } from "vue";
 import { usePreOrders } from "@/stores/PreOrders";
 import { useOwner } from "@/stores/Owner";
@@ -57,9 +58,9 @@ export function usePreOrderFilters() {
     await store.getPreOrders(status.value);
   };
 
-  const handlerSearch = async () => {
+  const handlerSearch = debounce(async () => {
     await store.getPreOrders(null, null, null, searchQuery.value);
-  };
+  }, 500);
 
   async function resetFilters() {
     selectedDateRange.value = { from: "", to: "" };

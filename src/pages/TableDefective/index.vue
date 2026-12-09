@@ -5,7 +5,7 @@ import { useDefectiveFilters } from "./composables/useDefectiveFilters";
 
 const { storeDefective, pagination } = useDefectiveTable();
 const { handleUpdate, handleDelete, handlerFocusInput } = useDefectiveActions();
-const { searchQuery, fetchSearchResults } = useDefectiveFilters();
+const { searchQuery } = useDefectiveFilters();
 </script>
 
 <template>
@@ -15,7 +15,6 @@ const { searchQuery, fetchSearchResults } = useDefectiveFilters();
       <q-input
         class="search"
         v-model="searchQuery"
-        @update:model-value="fetchSearchResults()"
         outlined
         dense
         placeholder="Поиск по браку"

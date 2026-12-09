@@ -1,3 +1,4 @@
+import { debounce } from "quasar";
 import { ref } from "vue";
 import { useOrders } from "@/stores/Orders";
 import { useOwner } from "@/stores/Owner";
@@ -100,7 +101,7 @@ export function useOrdersFilters() {
     await store.calculateOrders(null, null, storeAdress.value.name);
   };
 
-  const handlerSearch = async () => {
+  const handlerSearch = debounce(async () => {
     await store.getOrders(
       null,
       null,
@@ -110,7 +111,7 @@ export function useOrdersFilters() {
       null,
       storeAdress.value
     );
-  };
+  }, 500);
 
   const resetFilters = async () => {
     selectedDateRange.value = { from: "", to: "" };

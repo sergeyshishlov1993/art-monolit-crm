@@ -7,7 +7,7 @@ import {
 } from "./composables/useWarehouseInputs";
 
 const { storeWarehouse } = useWarehouseLogic();
-const { searchQuery, pagination, fetchSearchResults } = useWarehouseSearch();
+const { searchQuery, pagination } = useWarehouseSearch();
 </script>
 
 <template>
@@ -18,7 +18,6 @@ const { searchQuery, pagination, fetchSearchResults } = useWarehouseSearch();
         <q-input
           class="search"
           v-model="searchQuery"
-          @update:model-value="fetchSearchResults()"
           outlined
           dense
           placeholder="Поиск по складу"

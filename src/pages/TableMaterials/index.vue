@@ -5,7 +5,7 @@ import { useMaterialsPDF } from "./composables/useMaterialsPDF";
 import { useMaterialsTable } from "./composables/useMaterialsTable";
 import { useMaterialsStoreInit } from "./composables/useMaterialsStoreInit";
 
-const { searchQuery, fetchSearchResults } = useMaterialsFilters();
+const { searchQuery } = useMaterialsFilters();
 const {
   handleAdd,
   allowOnlyNumbers,
@@ -27,7 +27,6 @@ useMaterialsStoreInit();
         <q-input
           class="search"
           v-model="searchQuery"
-          @update:model-value="fetchSearchResults()"
           outlined
           dense
           placeholder="Поиск по материалам"

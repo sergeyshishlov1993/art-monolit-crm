@@ -1,11 +1,10 @@
 import { ref } from "vue";
 import { useOrders } from "@/stores/Orders";
-import type { useUserStore } from "@/stores/User";
 
 // Аргумент события @request у q-table (нужна только пагинация)
 type TableRequest = { pagination: { page: number; rowsPerPage: number } };
 
-export function useOrdersPagination(storeUser: ReturnType<typeof useUserStore>) {
+export function useOrdersPagination() {
   const store = useOrders();
   const loading = ref(false);
 
@@ -14,15 +13,8 @@ export function useOrdersPagination(storeUser: ReturnType<typeof useUserStore>) 
 
     try {
       const { page, rowsPerPage } = params.pagination;
-      await store.getOrders(
-        null,
-        null,
-        null,
-        null,
-        page || 1,
-        rowsPerPage || 10,
-        storeUser.user!.address // магазин пользователя; user есть после входа
-      );
+      // фильтры — из последнего запроса (первая загрузка, окно фильтров, поиск)
+      await store.getOrdersPage(page || 1, rowsPerPage || 10);
     } catch (error) {
       console.error("❌ Ошибка загрузки заказов:", error);
     } finally {

@@ -212,7 +212,7 @@ const {
 } = useOrdersFilters();
 
 const { addItem, openOrder, removeOrder } = useOrdersActions(canWrite);
-const { onRequest } = useOrdersPagination(storeUser);
+const { onRequest } = useOrdersPagination();
 const { getStatusClass, lastActiveStatus, updateStatuses } = useOrdersStatus(
   statusOptions,
   store

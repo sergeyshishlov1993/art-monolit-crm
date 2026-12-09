@@ -291,6 +291,16 @@ export const useOrders = defineStore("orders", () => {
     }
   }
 
+  // Фильтры последнего запроса списка: перелистывание страниц идёт с ними же
+  let lastFilters = {
+    status: null as OrdersListQuery["status"] | null,
+    startDate: null as string | null,
+    endDate: null as string | null,
+    search: null as string | null,
+    storeAddress: null as string | null,
+    source: null as string | null,
+  };
+
   async function getOrders(
     status: OrdersListQuery["status"] | null = null,
     startDate: string | null = null,
@@ -301,6 +311,7 @@ export const useOrders = defineStore("orders", () => {
     storeAddress: string | null = null,
     source: string | null = null
   ) {
+    lastFilters = { status, startDate, endDate, search, storeAddress, source };
     try {
       const params: OrdersQueryParams = {
         status: status || undefined,
@@ -329,6 +340,11 @@ export const useOrders = defineStore("orders", () => {
       console.error("❌ Ошибка при получении данных:", error);
     }
   }
+  // Другая страница или размер страницы с текущими фильтрами (q-table @request)
+  const getOrdersPage = (page: number, perPage: number) => {
+    const f = lastFilters;
+    return getOrders(f.status, f.startDate, f.endDate, f.search, page, perPage, f.storeAddress, f.source);
+  };
   async function getOrdersById(orderId: string) {
     try {
       const order = await axios.get<OrderResponse>(`${ApiUrl}/orders/${orderId}`);
@@ -447,6 +463,7 @@ export const useOrders = defineStore("orders", () => {
     updateOrder,
     removeFromS3,
     pagination,
+    getOrdersPage,
     getSavedDraft,
     clearDraft,
     oneOrder,

@@ -90,24 +90,6 @@ export const useArrival = defineStore("arrival", () => {
     return rows.value.some(row => row.isCreated || row.isChanged);
   });
 
-  function addRow() {
-    rows.value.push({
-      id: crypto.randomUUID(),
-      accountNumber: rows.value.length + 1,
-      name: "",
-      length: "",
-      width: "",
-      thickness: "",
-      priceM2: "",
-      price: "",
-      weight: "",
-      count: "",
-      defective: 0,
-      createdAt: new Date(),
-      isCreated: true,
-      isChanged: false,
-    });
-  }
   function getCurrentDate() {
     const date = new Date();
 
@@ -156,9 +138,10 @@ export const useArrival = defineStore("arrival", () => {
       console.error("error", error);
     }
   }
-  async function handleAdd(item) {
+  async function createItem(item) {
     try {
-      await axios.post(`${ApiUrl}/arrival/create`, { arrivalData: item });
+      const { data } = await axios.post(`${ApiUrl}/arrival/create`, { arrivalData: { defective: 0, ...item } });
+      rows.value.unshift(data.materials);
 
       $q.notify({
         message: "Успешно cоздано!",
@@ -167,10 +150,10 @@ export const useArrival = defineStore("arrival", () => {
         position: "top-right",
         timeout: 2500,
       });
-
-      Object.assign(item, { isCreated: false, isChanged: false });
+      return true;
     } catch (error) {
       console.error("error", error);
+      return false;
     }
   }
   async function handleUpdate(row) {
@@ -236,11 +219,10 @@ export const useArrival = defineStore("arrival", () => {
     columns,
     rows,
     hasUnsavedChanges,
-    addRow,
     formatDate,
     getCurrentDate,
     fetchMaterialsData,
-    handleAdd,
+    createItem,
     handleUpdate,
     handleDelete,
     transferDataToWarehouse,

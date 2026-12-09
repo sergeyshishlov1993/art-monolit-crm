@@ -93,23 +93,6 @@ export const useWarehouse = defineStore("warehouse", () => {
 
   const rows = ref([]);
 
-  function addRow() {
-    rows.value.push({
-      id: crypto.randomUUID(),
-      accountNumber: rows.value.length + 1,
-      name: "",
-      length: "",
-      width: "",
-      thickness: "",
-      priceM2: "",
-      price: "",
-      weight: "",
-      count: "",
-      defective: 0,
-      createdAt: new Date(),
-      isCreated: true,
-    });
-  }
   function formatDate(dateString) {
     const date = new Date(dateString);
 
@@ -120,11 +103,10 @@ export const useWarehouse = defineStore("warehouse", () => {
     return `${day}.${month}.${year}`;
   }
 
-  async function handleAdd(item) {
+  async function createItem(item) {
     try {
-      await axios.post(`${ApiUrl}/warehouse/create`, { item });
-      // Флаги снимаем только после успеха — иначе несохранённая строка выглядит сохранённой.
-      Object.assign(item, { isCreated: false, isChanged: false });
+      const { data } = await axios.post(`${ApiUrl}/warehouse/create`, { item: { defective: 0, ...item } });
+      rows.value.unshift(data.item);
 
       $q.notify({
         message: `Успешно добавлен в склад ${item.name} ${item.length}X${item.width}X${item.thickness}!`,
@@ -133,8 +115,10 @@ export const useWarehouse = defineStore("warehouse", () => {
         position: "top-right",
         timeout: 2500,
       });
+      return true;
     } catch (error) {
       console.error("error", error);
+      return false;
     }
   }
   async function handleUpdate(row) {
@@ -191,10 +175,9 @@ export const useWarehouse = defineStore("warehouse", () => {
   return {
     columns,
     rows,
-    addRow,
     getWarehouseData,
     formatDate,
-    handleAdd,
+    createItem,
     handleUpdate,
     handleDelete,
   };

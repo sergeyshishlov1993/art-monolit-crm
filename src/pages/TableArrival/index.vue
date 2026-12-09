@@ -1,4 +1,6 @@
 <script setup>
+import { ref } from "vue";
+import StockItemDialog from "@/components/Block/StockItemDialog.vue";
 import { useArrivalTable } from "./composables/useArrivalTable";
 import { useArrivalActions } from "./composables/useArrivalActions";
 import { useArrivalFilters } from "./composables/useArrivalFilters";
@@ -7,6 +9,9 @@ const { storeArrival, pagination } = useArrivalTable();
 const { handlerFocusInput, allowOnlyNumbers, clearTableArrival } =
   useArrivalActions();
 const { searchQuery } = useArrivalFilters();
+
+const showAdd = ref(false);
+const addFields = storeArrival.columns.filter((c) => !["accountNumber", "createdAt", "delete"].includes(c.name));
 </script>
 
 <template>
@@ -24,7 +29,7 @@ const { searchQuery } = useArrivalFilters();
         >
           <template #prepend><q-icon name="search" /></template>
         </q-input>
-        <q-btn unelevated color="primary" icon="add" label="Добавить" no-caps @click="storeArrival.addRow" />
+        <q-btn unelevated color="primary" icon="add" label="Добавить" no-caps @click="showAdd = true" />
       </div>
     </div>
 
@@ -65,7 +70,6 @@ const { searchQuery } = useArrivalFilters();
       <template v-slot:body-cell-delete="props">
         <q-td :props="props" class="text-center">
           <q-btn
-            v-if="!props.row.isCreated"
             :disable="!props.row.isChanged"
             flat
             round
@@ -75,19 +79,6 @@ const { searchQuery } = useArrivalFilters();
             @click="storeArrival.handleUpdate(props.row)"
           >
             <q-tooltip>Изменить</q-tooltip>
-          </q-btn>
-
-          <q-btn
-            v-if="props.row.isCreated"
-            :disable="!props.row.isChanged"
-            flat
-            round
-            dense
-            color="primary"
-            icon="edit"
-            @click="storeArrival.handleAdd(props.row)"
-          >
-            <q-tooltip>Добавить</q-tooltip>
           </q-btn>
 
           <q-btn
@@ -103,6 +94,14 @@ const { searchQuery } = useArrivalFilters();
         </q-td>
       </template>
     </app-table>
+
+    <stock-item-dialog
+      v-model="showAdd"
+      title="Новый приход"
+      :fields="addFields"
+      :required="['name', 'length', 'width', 'thickness', 'quantity']"
+      :save="storeArrival.createItem"
+    />
 
     <div class="row justify-end q-gutter-sm">
       <q-btn flat color="negative" icon="clear" label="Очистить" no-caps @click="clearTableArrival()" />

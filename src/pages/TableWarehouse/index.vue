@@ -1,4 +1,6 @@
 <script setup>
+import { ref } from "vue";
+import StockItemDialog from "@/components/Block/StockItemDialog.vue";
 import { useWarehouseLogic } from "./composables/useWarehouseLogic";
 import { useWarehouseSearch } from "./composables/useWarehouseSearch";
 import {
@@ -8,6 +10,9 @@ import {
 
 const { storeWarehouse } = useWarehouseLogic();
 const { searchQuery, pagination } = useWarehouseSearch();
+
+const showAdd = ref(false);
+const addFields = storeWarehouse.columns.filter((c) => !["accountNumber", "createdAt", "delete", "defective"].includes(c.name));
 </script>
 
 <template>
@@ -25,7 +30,7 @@ const { searchQuery, pagination } = useWarehouseSearch();
         >
           <template #prepend><q-icon name="search" /></template>
         </q-input>
-        <q-btn unelevated color="primary" icon="add" label="Добавить" no-caps @click="storeWarehouse.addRow" />
+        <q-btn unelevated color="primary" icon="add" label="Добавить" no-caps @click="showAdd = true" />
       </div>
     </div>
 
@@ -65,7 +70,6 @@ const { searchQuery, pagination } = useWarehouseSearch();
       <template v-slot:body-cell-delete="props">
         <q-td :props="props" class="text-center">
           <q-btn
-            v-if="!props.row.isCreated"
             :disable="!props.row.isChanged"
             flat
             round
@@ -75,19 +79,6 @@ const { searchQuery, pagination } = useWarehouseSearch();
             @click="storeWarehouse.handleUpdate(props.row)"
           >
             <q-tooltip>Изменить</q-tooltip>
-          </q-btn>
-
-          <q-btn
-            v-if="props.row.isCreated"
-            :disable="!props.row.isChanged"
-            flat
-            round
-            dense
-            color="primary"
-            icon="edit"
-            @click="storeWarehouse.handleAdd(props.row)"
-          >
-            <q-tooltip>Добавить</q-tooltip>
           </q-btn>
 
           <q-btn
@@ -103,6 +94,14 @@ const { searchQuery, pagination } = useWarehouseSearch();
         </q-td>
       </template>
     </app-table>
+
+    <stock-item-dialog
+      v-model="showAdd"
+      title="Новая позиция на складе"
+      :fields="addFields"
+      :required="['name', 'length', 'width', 'thickness', 'quantity']"
+      :save="storeWarehouse.createItem"
+    />
   </div>
 </template>
 

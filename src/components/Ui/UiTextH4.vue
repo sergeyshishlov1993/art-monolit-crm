@@ -4,15 +4,11 @@
   </h4>
 </template>
 
-<script setup lang="ts"></script>
-
 <style scoped lang="scss">
 .h4 {
   font-size: 15px;
-  font-weight: 300;
+  font-weight: 400;
   line-height: 20px;
-  letter-spacing: 0em;
   margin: 0;
-  padding: 0;
 }
 </style>

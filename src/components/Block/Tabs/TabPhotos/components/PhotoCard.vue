@@ -20,19 +20,23 @@
       label="Описание"
       placeholder="Введите текст для описание тут..."
       autogrow
+      outlined
       maxlength="500"
       :readonly="!props.canWrite"
     />
 
     <div>
       <q-btn
-        color="red"
-        icon="delete"
+        flat
         round
         dense
+        color="negative"
+        icon="delete"
         @click="removeItem(props.url, props.fileKey)"
         v-if="props.canWrite"
-      ></q-btn>
+      >
+        <q-tooltip>Удалить</q-tooltip>
+      </q-btn>
     </div>
 
     <q-dialog v-model="showImage">
@@ -82,10 +86,13 @@ const removeItem = async (id, key) => {
 
 <style lang="scss" scoped>
 .card {
-  padding: 10px;
+  padding: 12px;
   display: flex;
   align-items: stretch;
-  gap: 20px;
+  gap: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
 }
 
 .image-wrapper {
@@ -113,10 +120,6 @@ const removeItem = async (id, key) => {
   justify-content: space-between;
 }
 
-.text-aria .q-field {
-  height: 100%;
-}
-
 .loading-spinner {
   width: 100%;
   height: 100%;
@@ -127,14 +130,6 @@ const removeItem = async (id, key) => {
 
 .img {
   width: 100%;
-}
-
-.image-modal {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  max-width: 90vw;
-  max-height: 90vh;
 }
 
 .full-image {

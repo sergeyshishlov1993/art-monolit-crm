@@ -4,15 +4,11 @@
   </h3>
 </template>
 
-<script setup lang="ts"></script>
-
 <style scoped lang="scss">
 .h3 {
   font-size: 16px;
-  font-weight: 300;
-  line-height: 20px;
-  letter-spacing: 0em;
+  font-weight: 600;
+  line-height: 22px;
   margin: 0;
-  padding: 0;
 }
 </style>

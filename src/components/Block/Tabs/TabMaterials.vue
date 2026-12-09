@@ -174,23 +174,21 @@ onMounted(() => {
     :class="{ showModal: isOpen }"
     @change-state-modal="changeStateModal"
     @create="createCell"
-    style="z-index: 1"
   />
 
-  <div class="q-pa-md" @click.stop="showModal = false">
+  <div @click.stop="showModal = false">
     <q-btn
-      color="green"
+      flat
+      no-caps
+      color="primary"
       icon="add"
-      round
-      dense
+      label="Добавить строку"
+      class="add-row"
       @click="addItem(rowsMaterials)"
-      class="button"
-    ></q-btn>
+    />
 
     <app-table
       :key="tableKey"
-      flat
-      bordered
       :rows="data"
       :columns="columns"
       row-key="id"
@@ -249,10 +247,11 @@ onMounted(() => {
       <template v-slot:body-cell-delete="props">
         <q-td :props="props" class="text-left">
           <q-btn
-            color="red"
-            icon="delete"
+            flat
             round
             dense
+            color="negative"
+            icon="delete"
             @click="removeItem(props.row.id)"
           ></q-btn>
         </q-td>
@@ -260,34 +259,23 @@ onMounted(() => {
     </app-table>
 
     <div class="total">
-      <strong>Общая сумма: </strong>{{ formatTotalPrice }} ₴
+      <span class="text-muted">Общая сумма</span>
+      <strong>{{ formatTotalPrice }} ₴</strong>
     </div>
   </div>
 </template>
 
-<style lang="scss">
-.table__wrapper {
-  padding-top: 50px;
-
-  h1 {
-    text-align: center;
-    font-size: 34px;
-    font-weight: 600;
-  }
-
-  display: flex;
-  flex-direction: column;
-  gap: 30px;
-}
-
-.button {
-  margin-bottom: 15px;
+<style lang="scss" scoped>
+.add-row {
+  margin-bottom: 8px;
 }
 
 .total {
-  margin-top: 15px;
-  font-size: 18px;
-  text-align: right;
-  font-weight: bold;
+  display: flex;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: 12px;
+  margin-top: 12px;
+  font-size: 15px;
 }
 </style>

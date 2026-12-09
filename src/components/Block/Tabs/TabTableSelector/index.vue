@@ -140,7 +140,10 @@ onBeforeUnmount(() => {
         <q-btn
           label="Добавить"
           icon="add"
+          unelevated
+          no-caps
           color="primary"
+          text-color="black"
           @click="openDialog"
           :class=" {'button-toggle': props.tab !== 'rowsMaterials'}"
         />
@@ -191,55 +194,29 @@ onBeforeUnmount(() => {
 
 <style lang="scss" scoped>
 .selector {
-  width: 160px;
+  min-width: 160px;
   cursor: pointer;
 
-  .selected {
-    margin-bottom: 10px;
+  .selected h5 {
+    font-weight: 500;
 
-    h5 {
-      font-weight: 500;
-    }
-  }
-
-  .selector-list {
-    background-color: white;
-    border: 1px solid #ccc;
-    border-radius: 4px;
-    box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1);
-    max-height: 400px;
-    overflow-y: auto;
-    overflow-x: hidden;
-    padding: 10px;
-    z-index: 1000;
-  }
-
-  .input-search {
-    width: 100%;
-    padding: 8px;
-    box-sizing: border-box;
-    border: none;
-    border-bottom: 1px solid #ccc;
-    margin-bottom: 5px;
-  }
-
-  h6 {
-    cursor: pointer !important;
-    padding: 8px !important;
-    font-size: 14px !important;
     &:hover {
-      background-color: #f0f0f0;
+      color: var(--gold);
     }
   }
 }
 
 .title-list {
-  font-size: 16px;
+  padding: 8px 8px 4px;
+  color: var(--muted);
+  font-size: 12px;
   font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 .button-toggle {
-  margin-top: 25px;
+  margin-top: 4px;
 }
 </style>
 
@@ -247,38 +224,44 @@ onBeforeUnmount(() => {
 .list {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  background-color: white;
-  border: 1px solid #ccc;
-  border-radius: 4px;
-  box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1);
+  align-items: stretch;
+  gap: 8px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
   max-height: 400px;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 10px;
+  padding: 8px;
   z-index: 1000;
 }
 
 .input {
   width: 100%;
-  padding: 8px;
+  padding: 8px 10px;
   box-sizing: border-box;
-  border: none;
-  border-bottom: 1px solid #ccc;
-  margin-bottom: 5px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text);
+  outline: none;
+}
+
+.input:focus {
+  border-color: var(--gold);
 }
 
 .options {
   cursor: pointer !important;
   padding: 8px !important;
-  font-size: 16px !important;
-  font-weight: 500 !important
+  border-radius: 8px;
+  font-size: 14px !important;
+  font-weight: 500 !important;
 }
 
 .options:hover {
-  background-color: #f0f0f0;
+  background: var(--gold-soft);
 }
-
-
 </style>

@@ -7,7 +7,8 @@
         label="Выберите файлы"
         multiple
         accept="image/*"
-        filled
+        outlined
+        dense
         clearable
         @update:model-value="onFileChange"
       >
@@ -150,15 +151,10 @@ const removeItem = (id) => {
 </script>
 
 <style lang="scss" scoped>
-.file-preview {
-  display: flex;
-  flex-direction: column;
-  gap: 40px;
-}
-
+.file-preview,
 .preview-container {
   display: flex;
   flex-direction: column;
-  gap: 40px;
+  gap: 16px;
 }
 </style>

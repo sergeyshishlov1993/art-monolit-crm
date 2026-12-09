@@ -11,9 +11,6 @@ import TabMaterials from "@/components/Block/Tabs/TabMaterials.vue";
 import TabTypeWork from "@/components/Block/Tabs/TabTypeWork.vue";
 import TabServices from "@/components/Block/Tabs/TabServices.vue";
 import TabPhotos from "@/components/Block/Tabs/TabPhotos/index.vue";
-import TheTabs from "@/components/Block/TheTabs.vue";
-import UiTextH1 from "@/components/Ui/UiTextH1.vue";
-import UiTextH2 from "@/components/Ui/UiTextH2.vue";
 
 const $q = useQuasar();
 const route = useRoute();
@@ -279,129 +276,136 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <q-breadcrumbs class="text-grey-8 breadcrumbs" align="left">
-    <template #separator>
-      <q-icon name="chevron_right" color="grey" />
-    </template>
-    <q-breadcrumbs-el to="/orders" clickable> Заказы </q-breadcrumbs-el>
-    <q-breadcrumbs-el to="/create" clickable>
-      Заказ {{ accountNumber }} ({{ dataTable.customer.name }})
-    </q-breadcrumbs-el>
-  </q-breadcrumbs>
-
-  <q-form ref="form" greedy class="table__wrapper">
-    <UiTextH1
-      >Заказ №{{
-        orderNumber ? String(orderNumber).toUpperCase() : "Новый"
-      }}</UiTextH1
-    >
-
+  <q-form ref="form" greedy class="page">
     <div>
-      <UiTextH2 class="table__title">Название продукта</UiTextH2>
+      <q-breadcrumbs class="breadcrumbs" align="left">
+        <template #separator>
+          <q-icon name="chevron_right" />
+        </template>
+        <q-breadcrumbs-el to="/orders" clickable> Заказы </q-breadcrumbs-el>
+        <q-breadcrumbs-el to="/create" clickable>
+          Заказ {{ accountNumber }} ({{ dataTable.customer.name }})
+        </q-breadcrumbs-el>
+      </q-breadcrumbs>
+      <h1 class="page-title">
+        Заказ №{{ orderNumber ? String(orderNumber).toUpperCase() : "Новый" }}
+      </h1>
+    </div>
+
+    <q-card flat class="section">
+      <h2 class="section-title">Название продукта</h2>
       <q-input
-        class="input"
-        stack-label
+        class="name-input"
+        outlined
+        dense
         v-model="dataTable.customer.name"
         label="Название"
         lazy-rules
         :rules="[(val) => (val && val.length > 0) || 'Введите название']"
       ></q-input>
-    </div>
+    </q-card>
 
-    <div class="tabs">
-      <TheTabs
-        v-for="tab in tabs"
-        :key="tab.name"
-        @click="changeTab(tab.name)"
-        :selectedTab="currentTab"
-        :name="tab.name"
+    <q-card flat class="section">
+      <q-tabs
+        :model-value="currentTab"
+        @update:model-value="changeTab"
+        dense
+        no-caps
+        align="left"
+        active-color="primary"
+        indicator-color="primary"
+        class="tabs text-muted"
       >
-        {{ tab.name }}
-      </TheTabs>
-    </div>
+        <q-tab v-for="tab in tabs" :key="tab.name" :name="tab.name" :label="tab.name" />
+      </q-tabs>
 
-    <keep-alive>
-      <component
-        :is="activeTabComponent"
-        v-bind="activeTabProps"
-        @addItem="addItem"
-        @selectValue="addSelectedValue"
-        @updateInput="updateInput"
-        @createCell="createCell"
-        @remove="removeItem"
-        @updateParents="addPhoto"
-        @updateRows="saveState"
-      />
-    </keep-alive>
+      <keep-alive>
+        <component
+          :is="activeTabComponent"
+          v-bind="activeTabProps"
+          @addItem="addItem"
+          @selectValue="addSelectedValue"
+          @updateInput="updateInput"
+          @createCell="createCell"
+          @remove="removeItem"
+          @updateParents="addPhoto"
+          @updateRows="saveState"
+        />
+      </keep-alive>
+    </q-card>
 
-    <div class="q-pa-md">
-      <UiTextH2 class="table__title">Заказчик</UiTextH2>
-      <div class="wrapper">
-        <div class="customer">
-          <q-input
-            stack-label
-            v-model="dataTable.customer.first_name"
-            label="Имя заказчика"
-            lazy-rules
-            :rules="[(val) => (val && val.length > 0) || 'Введите имя']"
-          ></q-input>
-          <q-input
-            stack-label
-            v-model="dataTable.customer.second_name"
-            label="Фамилия заказчика"
-            lazy-rules
-            :rules="[(val) => (val && val.length > 0) || 'Введите фамилию']"
-          ></q-input>
-          <q-input
-            stack-label
-            v-model="dataTable.customer.comment"
-            label="Примечание"
-            lazy-rules
-            :rules="[
-              (val) => (val && val.length > 0) || 'Введите комментарий к заказу',
-              (val) => val.length >= 3 || 'Минимум 3 символа',
-            ]"
-          ></q-input>
-        </div>
-        <div class="customer">
-          <q-input
-            stack-label
-            v-model="dataTable.customer.phone"
-            label="Номер телефону *"
-            lazy-rules
-            mask="+380(##)-###-##-##"
-            :rules="[
-              (val) => (val !== null && val !== '') || 'Введите номер телефона',
-              (val) =>
-                /^\+380\(\d{2}\)-\d{3}-\d{2}-\d{2}$/.test(val) ||
-                'Неверный формат номера',
-            ]"
-            type="tel"
-          ></q-input>
-          <q-input
-            stack-label
-            v-model="dataTable.customer.address"
-            label="Aдрес доставки"
-            lazy-rules
-            :rules="[(val) => (val && val.length > 0) || 'Введите адрес']"
-          ></q-input>
-          <q-select
-            v-model="selectedSource"
-            :options="source"
-            label="Источник"
-            @update:model-value="selectSource(selectedSource)"
-          ></q-select>
-        </div>
+    <q-card flat class="section">
+      <h2 class="section-title">Заказчик</h2>
+      <div class="customer-grid">
+        <q-input
+          outlined
+          dense
+          v-model="dataTable.customer.first_name"
+          label="Имя заказчика"
+          lazy-rules
+          :rules="[(val) => (val && val.length > 0) || 'Введите имя']"
+        ></q-input>
+        <q-input
+          outlined
+          dense
+          v-model="dataTable.customer.second_name"
+          label="Фамилия заказчика"
+          lazy-rules
+          :rules="[(val) => (val && val.length > 0) || 'Введите фамилию']"
+        ></q-input>
+        <q-input
+          outlined
+          dense
+          v-model="dataTable.customer.phone"
+          label="Номер телефона *"
+          lazy-rules
+          mask="+380(##)-###-##-##"
+          :rules="[
+            (val) => (val !== null && val !== '') || 'Введите номер телефона',
+            (val) =>
+              /^\+380\(\d{2}\)-\d{3}-\d{2}-\d{2}$/.test(val) ||
+              'Неверный формат номера',
+          ]"
+          type="tel"
+        ></q-input>
+        <q-input
+          outlined
+          dense
+          v-model="dataTable.customer.address"
+          label="Адрес доставки"
+          lazy-rules
+          :rules="[(val) => (val && val.length > 0) || 'Введите адрес']"
+        ></q-input>
+        <q-select
+          outlined
+          dense
+          v-model="selectedSource"
+          :options="source"
+          label="Источник"
+          @update:model-value="selectSource(selectedSource)"
+        ></q-select>
+        <q-input
+          outlined
+          dense
+          v-model="dataTable.customer.comment"
+          label="Примечание"
+          lazy-rules
+          :rules="[
+            (val) => (val && val.length > 0) || 'Введите комментарий к заказу',
+            (val) => val.length >= 3 || 'Минимум 3 символа',
+          ]"
+        ></q-input>
       </div>
-    </div>
+    </q-card>
 
-    <div class="total-summary">
-      <div class="total-summary__row">
-        <span>Общая сумма</span>
+    <q-card flat class="section summary">
+      <h2 class="section-title">Итого</h2>
+      <div class="summary-row">
+        <span class="text-muted">Общая сумма</span>
         <span>{{ formatTotalPrice }} ₴</span>
       </div>
-      <div class="total-summary__row">
-        <span>Скидка</span>
+      <div class="summary-row">
+        <span class="text-muted">Скидка</span>
         <div>
           <input
             placeholder="0"
@@ -412,8 +416,8 @@ onUnmounted(() => {
           ₴
         </div>
       </div>
-      <div class="total-summary__row">
-        <span>Предоплата</span>
+      <div class="summary-row">
+        <span class="text-muted">Предоплата</span>
         <div>
           <input
             placeholder="0"
@@ -424,129 +428,35 @@ onUnmounted(() => {
           ₴
         </div>
       </div>
-      <div class="total-summary__row total-summary__row--final">
+      <div class="summary-row summary-row--final">
         <span>Итоговая сумма</span>
-        <span>{{ formatFinalPrice }} ₴</span>
+        <span class="summary-total">{{ formatFinalPrice }} ₴</span>
       </div>
-    </div>
+    </q-card>
 
-    <div class="button-group">
+    <div class="actions">
       <q-btn
-        :disable="isProcessing"
-        label="Сохранить"
-        icon="save"
+        outline
         color="primary"
-        class="q-mr-sm"
-        @click="onSave"
+        no-caps
+        label="PDF"
+        icon="picture_as_pdf"
+        @click="generatePDF"
       />
       <q-btn
-        @click="generatePDF"
-        label="Сгенерировать PDF"
-        icon="picture_as_pdf"
-        color="red"
-        class="q-mr-sm"
+        :disable="isProcessing"
+        unelevated
+        color="primary"
+        text-color="black"
+        no-caps
+        label="Сохранить"
+        icon="save"
+        @click="onSave"
       />
     </div>
   </q-form>
 </template>
 
 <style lang="scss" scoped>
-.table__wrapper {
-  gap: 30px;
-  display: flex;
-  padding-top: 20px;
-  flex-direction: column;
-  h1 {
-    font-size: 34px;
-    font-weight: 600;
-    text-align: center;
-  }
-}
-.form {
-  display: flex;
-  flex-direction: column;
-}
-.wrapper {
-  gap: 50px;
-  display: flex;
-  .customer {
-    gap: 15px;
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    h2 {
-      font-weight: 500;
-    }
-  }
-  .info-by-order {
-    gap: 30px;
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    h2 {
-      font-weight: 500;
-    }
-  }
-}
-.table__title {
-  font-size: 30px;
-  font-weight: 500;
-  text-align: center;
-  margin-top: 50px;
-  margin-bottom: 100px;
-}
-.button {
-  margin-bottom: 15px;
-}
-.input {
-  width: 300px;
-  margin: 0 auto;
-}
-.q-td {
-  height: 50px;
-  overflow-y: auto;
-  position: relative;
-}
-.tabs {
-  display: flex;
-  position: relative;
-  align-items: center;
-  padding: 64px 0 34px 0;
-  justify-content: space-around;
-  border-bottom: 1px solid rgba(216, 216, 216, 1);
-}
-.total-summary {
-  gap: 10px;
-  display: flex;
-  font-size: 18px;
-  padding: 0 50px;
-  flex-direction: column;
-  &__row {
-    display: flex;
-    padding: 5px 0;
-    align-items: center;
-    justify-content: space-between;
-    border-bottom: 1px solid #e0e0e0;
-    &:last-child {
-      border-bottom: none;
-    }
-    &--final {
-      font-size: 20px;
-      margin-top: 10px;
-      font-weight: bold;
-    }
-  }
-  .input-price {
-    padding: 5px;
-    width: 100px;
-    font-size: 18px;
-    text-align: right;
-  }
-}
-.button-group {
-  display: flex;
-  padding-top: 50px;
-  justify-content: end;
-  border-top: 2px grey solid;
-}
+@import "./editor.scss";
 </style>

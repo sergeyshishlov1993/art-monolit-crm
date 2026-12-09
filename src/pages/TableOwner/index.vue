@@ -1,99 +1,75 @@
 <template>
-  <div class="table__wrapper">
-    <UiTextH1>Владелец</UiTextH1>
-
-    <div class="tabs">
-      <TheTabs
-        v-for="tab in tabs"
-        :key="tab.name"
-        @click="changeTab(tab.name)"
-        :selectedTab="currentTab"
-        :name="tab.name"
-        >{{ tab.name }}</TheTabs
-      >
+  <div class="page">
+    <div class="page-header">
+      <h1 class="page-title">Владелец</h1>
+      <q-btn
+        unelevated
+        color="primary"
+        text-color="black"
+        icon="add"
+        :label="activeTab.addLabel"
+        no-caps
+        @click="activeTab.add"
+      />
     </div>
 
-    <component :is="activeTabComponent" />
+    <q-tabs
+      v-model="currentTab"
+      dense
+      no-caps
+      align="left"
+      active-color="primary"
+      indicator-color="primary"
+      class="tabs text-muted"
+    >
+      <q-tab v-for="tab in tabs" :key="tab.name" :name="tab.name" :label="tab.name" />
+    </q-tabs>
+
+    <component :is="activeTab.component" />
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted } from "vue";
 import { useOwner } from "@/stores/Owner";
-import TheTabs from "@/components/Block/TheTabs.vue";
 import TabRolePermission from "./components/Tabs/TabRolePermission.vue";
 import TabUsers from "./components/Tabs/TabUsers.vue";
 import TabStores from "./components/Tabs/TabStores.vue";
-import UiTextH1 from "@/components/Ui/UiTextH1.vue";
 
 const storeOwner = useOwner();
 
-const activeTabComponent = computed(() => {
-  switch (currentTab.value) {
-    case "Пользователи":
-      return TabUsers;
-
-    case "Роли и разрешения":
-      return TabRolePermission;
-
-    case "Магазины":
-      return TabStores;
-    default:
-      return null;
-  }
-});
-const currentTab = ref("Роли и разрешения");
 const tabs = [
-  { name: "Роли и разрешения" },
-  { name: "Магазины" },
-  { name: "Пользователи" },
+  {
+    name: "Роли и разрешения",
+    component: TabRolePermission,
+    addLabel: "Добавить роль",
+    add: () => storeOwner.addRowRole(),
+  },
+  {
+    name: "Магазины",
+    component: TabStores,
+    addLabel: "Добавить магазин",
+    add: () => storeOwner.addRowStores(),
+  },
+  {
+    name: "Пользователи",
+    component: TabUsers,
+    addLabel: "Добавить пользователя",
+    add: () => storeOwner.addRowUser(),
+  },
 ];
+const currentTab = ref("Роли и разрешения");
+const activeTab = computed(() => tabs.find((tab) => tab.name === currentTab.value));
 
 onMounted(async () => {
   await storeOwner.getAllUsers();
   await storeOwner.getAllRows();
   await storeOwner.getAllStores();
 });
-
-function changeTab(name) {
-  currentTab.value = name;
-}
 </script>
 
 <style lang="scss" scoped>
-.table__wrapper {
-  h1 {
-    text-align: center;
-    font-size: 34px;
-    font-weight: 600;
-  }
-  display: flex;
-  flex-direction: column;
-  gap: 50px;
-}
-
-.settings {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 30px;
-
-  .input-search {
-    width: 400px;
-  }
-}
-
 .tabs {
-  position: relative;
-  padding: 64px 0 34px 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-around;
-  border-bottom: 1px solid rgba(216, 216, 216, 1);
-}
-
-.actions-btn {
-  display: flex;
-  gap: 10px;
+  border-bottom: 1px solid var(--border);
 }
 </style>

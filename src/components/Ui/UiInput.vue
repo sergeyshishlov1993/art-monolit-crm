@@ -15,9 +15,9 @@ const props = defineProps({
 </template>
 
 <style lang="scss" scoped>
-.input {
-  padding: 10px;
-  height: 50px;
-  background: white;
+input {
+  background: transparent;
+  color: inherit;
+  font: inherit;
 }
 </style>

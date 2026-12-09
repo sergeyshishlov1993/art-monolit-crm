@@ -34,7 +34,6 @@
           v-model="newWarehouseItem.length"
           label="Длина"
           outlined
-          class="q-mt-md"
           @click.stop
         />
 
@@ -42,15 +41,13 @@
           v-model="newWarehouseItem.width"
           label="Ширина"
           outlined
-          class="q-mt-md"
           @click.stop
         />
 
         <q-input
           v-model="newWarehouseItem.thickness"
-          label="Толшина"
+          label="Толщина"
           outlined
-          class="q-mt-md"
           @click.stop
         />
 
@@ -68,7 +65,6 @@
           label="Цена"
           type="text"
           outlined
-          class="q-mt-md"
           @click.stop
         />
       </section>
@@ -81,7 +77,6 @@
             :options="['На стелі', 'На плиті']"
             label="Расположение"
             outlined
-            class="q-mt-md"
           />
         </div>
 
@@ -96,7 +91,6 @@
           label="Цена"
           type="text"
           outlined
-          class="q-mt-md"
         />
       </section>
 
@@ -149,75 +143,28 @@ const resetForm = () => {
 </script>
 
 <style lang="scss" scoped>
-@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@100;200;300;400;500;600;700;800;900&display=swap");
-
-*,
-*:before,
-*:after {
-  box-sizing: border-box;
-}
-
-body {
-  line-height: 1.5;
-  min-height: 100vh;
-  font-family: "Outfit", sans-serif;
-  color: #2d232e;
-  background-color: #c8c0bd;
-  position: relative;
-}
-
-button,
-input,
-select,
-textarea {
-  font: inherit;
-}
-
-a {
-  color: inherit;
-}
-
-/* End basic CSS override */
-
-* {
-  scrollbar-width: 0;
-}
-
-*::-webkit-scrollbar {
-  background-color: transparent;
-  width: 12px;
-}
-
-*::-webkit-scrollbar-thumb {
-  border-radius: 99px;
-  background-color: #ddd;
-  border: 4px solid #fff;
-}
-
 .modal {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  inset: 0;
+  z-index: 2000;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.5);
-  background-color: rgba(#000, 0.25);
+  background: rgba(0, 0, 0, 0.55);
 }
 
 .modal-container {
   max-height: 90vh;
-  width: 500px;
-  margin-left: auto;
-  margin-right: auto;
-  background-color: #fff;
-  border-radius: 16px;
+  width: 480px;
+  margin: 0 auto;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 15px 30px 0 rgba(#000, 0.25);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
 
   @media (max-width: 600px) {
     width: 90%;
@@ -225,127 +172,59 @@ a {
 }
 
 .modal-container-header {
-  padding: 16px 32px;
-  border-bottom: 1px solid #ddd;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
   display: flex;
-  place-content: flex-end;
-}
-
-.modal-container-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  line-height: 1;
-  font-weight: 700;
-  font-size: 1.125;
-  svg {
-    width: 32px;
-    height: 32px;
-    color: #750550;
-  }
+  justify-content: flex-end;
 }
 
 .modal-container-body {
-  padding: 24px 32px 51px;
+  padding: 20px 24px;
   overflow-y: auto;
 }
 
 .rtf {
-  h1,
-  h2,
-  h3,
-  h4,
-  h5,
-  h6 {
-    font-weight: 700;
-  }
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 
-  h1 {
-    font-size: 1.5rem;
-    line-height: 1.125;
-  }
-
-  h2 {
-    font-size: 1.25rem;
-    line-height: 1.25;
-  }
-
-  h3 {
-    font-size: 1rem;
-    line-height: 1.5;
-  }
-
-  & > * + * {
-    margin-top: 1em;
-  }
-
-  & > * + :is(h1, h2, h3) {
-    margin-top: 2em;
-  }
-
-  & > :is(h1, h2, h3) + * {
-    margin-top: 0.75em;
-  }
-
-  ul,
-  ol {
-    margin-left: 20px;
-    list-style-position: inside;
-  }
-
-  ol {
-    list-style: numeric;
-  }
-
-  ul {
-    list-style: disc;
+  > :empty {
+    display: none;
   }
 }
 
 .modal-container-footer {
-  padding: 20px 32px;
+  padding: 16px 24px;
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  border-top: 1px solid #ddd;
-  gap: 12px;
-  position: relative;
-  &:after {
-    content: "";
-    display: block;
-    position: absolute;
-    top: -51px;
-    left: 24px;
-    right: 24px;
-    height: 50px;
-    flex-shrink: 0;
-    background-image: linear-gradient(to top, rgba(#fff, 0.75), transparent);
-    pointer-events: none;
-  }
+  border-top: 1px solid var(--border);
+  gap: 8px;
 }
 
 .button {
-  padding: 12px 20px;
-  border-radius: 8px;
-  background-color: transparent;
+  padding: 8px 16px;
   border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
   font-weight: 600;
   cursor: pointer;
-  transition: 0.15s ease;
+  transition: background 0.15s ease;
 
-  &.is-ghost {
-    &:hover,
-    &:focus {
-      background-color: #dfdad7;
-    }
+  &.is-ghost:hover,
+  &.is-ghost:focus {
+    background: var(--surface-2);
   }
 
   &.is-primary {
-    background-color: #750550;
-    color: #fff;
+    background: var(--gold);
+    color: #000;
+
     &:hover,
     &:focus {
-      background-color: #4a0433;
+      filter: brightness(1.08);
     }
   }
 }
@@ -353,24 +232,26 @@ a {
 .icon-button {
   padding: 0;
   border: 0;
-  background-color: transparent;
-  width: 40px;
-  height: 40px;
+  background: transparent;
+  color: var(--muted);
+  width: 36px;
+  height: 36px;
   display: flex;
   align-items: center;
   justify-content: center;
-  line-height: 1;
   cursor: pointer;
-  border-radius: 8px;
-  transition: 0.15s ease;
+  border-radius: 50%;
+  transition: background 0.15s ease;
+
   svg {
-    width: 24px;
-    height: 24px;
+    width: 22px;
+    height: 22px;
   }
 
   &:hover,
   &:focus {
-    background-color: #dfdad7;
+    background: var(--surface-2);
+    color: var(--text);
   }
 }
 </style>

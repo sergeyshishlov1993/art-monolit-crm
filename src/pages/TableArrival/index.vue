@@ -1,5 +1,4 @@
 <script setup>
-import UiTextH1 from "@/components/Ui/UiTextH1.vue";
 import { useArrivalTable } from "./composables/useArrivalTable";
 import { useArrivalActions } from "./composables/useArrivalActions";
 import { useArrivalFilters } from "./composables/useArrivalFilters";
@@ -11,168 +10,119 @@ const { searchQuery, fetchSearchResults } = useArrivalFilters();
 </script>
 
 <template>
-  <div class="table__wrapper">
-    <ui-text-h1>Приход</ui-text-h1>
-
-    <div class="settings">
-      <q-btn
-        color="green"
-        icon="add"
-        round
-        dense
-        @click="storeArrival.addRow"
-      ></q-btn>
-
-      <q-input
-        class="input-search"
-        v-model="searchQuery"
-        @update:model-value="fetchSearchResults()"
-        outlined
-        placeholder="Введите текст для поиска"
-        clearable
-      >
-        <template v-slot:prepend>
-          <q-icon name="search" />
-        </template>
-      </q-input>
+  <div class="page">
+    <div class="page-header">
+      <h1 class="page-title">Приход</h1>
+      <div class="row items-center q-gutter-sm">
+        <q-input
+          class="search"
+          v-model="searchQuery"
+          @update:model-value="fetchSearchResults()"
+          outlined
+          dense
+          placeholder="Поиск по приходу"
+          clearable
+        >
+          <template #prepend><q-icon name="search" /></template>
+        </q-input>
+        <q-btn unelevated color="primary" text-color="black" icon="add" label="Добавить" no-caps @click="storeArrival.addRow" />
+      </div>
     </div>
 
-    <div class="q-pa-md">
-      <app-table
-        flat
-        bordered
-        :rows="storeArrival.rows"
-        :columns="storeArrival.columns"
-        v-model:pagination="pagination"
-        row-key="id"
-        :key="storeArrival.rows.length"
-      >
-        <template v-slot:body-cell-accountNumber="props">
-          <q-td :props="props">
-            {{ props.pageIndex + 1 }}
-          </q-td>
-        </template>
+    <app-table
+      :rows="storeArrival.rows"
+      :columns="storeArrival.columns"
+      v-model:pagination="pagination"
+      row-key="id"
+      :key="storeArrival.rows.length"
+    >
+      <template v-slot:body-cell-accountNumber="props">
+        <q-td :props="props">
+          {{ props.pageIndex + 1 }}
+        </q-td>
+      </template>
 
-        <template v-slot:body-cell-createdAt="props">
-          <q-td :props="props">
-            {{ storeArrival.formatDate(props.row.createdAt) }}
-          </q-td>
-        </template>
+      <template v-slot:body-cell-createdAt="props">
+        <q-td :props="props">
+          {{ storeArrival.formatDate(props.row.createdAt) }}
+        </q-td>
+      </template>
 
-        <template v-slot:body-cell="props">
-          <q-td :props="props">
-            <q-input
-              v-if="props.col.name !== 'createdAt'"
-              v-model.number="props.row[props.col.name]"
-              input-class="text-start"
-              type="string"
-              dense
-              borderless
-              @keypress="allowOnlyNumbers($event, props.col.name)"
-              @focus="handlerFocusInput(props.row)"
-            ></q-input>
-          </q-td>
-        </template>
+      <template v-slot:body-cell="props">
+        <q-td :props="props">
+          <q-input
+            v-if="props.col.name !== 'createdAt'"
+            v-model.number="props.row[props.col.name]"
+            input-class="text-start"
+            type="string"
+            dense
+            borderless
+            @keypress="allowOnlyNumbers($event, props.col.name)"
+            @focus="handlerFocusInput(props.row)"
+          ></q-input>
+        </q-td>
+      </template>
 
-        <template v-slot:body-cell-delete="props">
-          <q-td :props="props" class="text-center">
-            <div class="actions-btn">
-              <q-btn
-                :disable="!props.row.isChanged"
-                icon="sync"
-                round
-                glossy
-                color="teal"
-                dense
-                ripple
-                @click="storeArrival.handleUpdate(props.row)"
-                v-if="!props.row.isCreated"
-              >
-                <q-tooltip>Изменить</q-tooltip>
-              </q-btn>
+      <template v-slot:body-cell-delete="props">
+        <q-td :props="props" class="text-center">
+          <q-btn
+            v-if="!props.row.isCreated"
+            :disable="!props.row.isChanged"
+            flat
+            round
+            dense
+            color="primary"
+            icon="sync"
+            @click="storeArrival.handleUpdate(props.row)"
+          >
+            <q-tooltip>Изменить</q-tooltip>
+          </q-btn>
 
-              <q-btn
-                :disable="!props.row.isChanged"
-                round
-                color="primary"
-                icon="edit"
-                dense
-                @click="storeArrival.handleAdd(props.row)"
-                v-if="props.row.isCreated"
-              >
-                <q-tooltip>Добавить</q-tooltip>
-              </q-btn>
+          <q-btn
+            v-if="props.row.isCreated"
+            :disable="!props.row.isChanged"
+            flat
+            round
+            dense
+            color="primary"
+            icon="edit"
+            @click="storeArrival.handleAdd(props.row)"
+          >
+            <q-tooltip>Добавить</q-tooltip>
+          </q-btn>
 
-              <q-btn
-                color="red"
-                icon="delete"
-                round
-                dense
-                @click="storeArrival.handleDelete(props.row)"
-              >
-                <q-tooltip>Удалить</q-tooltip>
-              </q-btn>
-            </div>
-          </q-td>
-        </template>
-      </app-table>
-    </div>
+          <q-btn
+            flat
+            round
+            dense
+            color="negative"
+            icon="delete"
+            @click="storeArrival.handleDelete(props.row)"
+          >
+            <q-tooltip>Удалить</q-tooltip>
+          </q-btn>
+        </q-td>
+      </template>
+    </app-table>
 
-    <div class="button-group">
-
+    <div class="row justify-end q-gutter-sm">
+      <q-btn flat color="negative" icon="clear" label="Очистить" no-caps @click="clearTableArrival()" />
       <q-btn
-          :disable="storeArrival.hasUnsavedChanges || !storeArrival.rows.length"
-        label="Внести в склад"
+        :disable="storeArrival.hasUnsavedChanges || !storeArrival.rows.length"
+        unelevated
+        color="primary"
+        text-color="black"
         icon="add_circle"
-        color="green"
-        push
+        label="Внести в склад"
+        no-caps
         @click="storeArrival.transferDataToWarehouse()"
-      />
-
-      <q-btn
-        label="Очистить"
-        icon="clear"
-        color="red"
-        class="q-mr-sm"
-        @click="clearTableArrival()"
       />
     </div>
   </div>
 </template>
 
 <style lang="scss" scoped>
-.table__wrapper {
-  gap: 50px;
-  display: flex;
-  flex-direction: column;
-
-  h1 {
-    font-size: 34px;
-    font-weight: 600;
-    text-align: center;
-  }
-}
-
-.settings {
-  gap: 30px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-
-  .input-search {
-    width: 400px;
-  }
-}
-
-.button-group {
-  gap: 10px;
-  padding: 10px;
-  display: flex;
-  justify-content: flex-end;
-}
-
-.actions-btn {
-  gap: 10px;
-  display: flex;
+.search {
+  width: 320px;
 }
 </style>

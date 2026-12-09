@@ -42,10 +42,8 @@ const sortedRows = computed(() => {
 </script>
 
 <template>
-  <div class="q-pa-md">
+  <div>
     <app-table
-      flat
-      bordered
       :rows="sortedRows"
       :columns="columns"
       row-key="id"
@@ -53,7 +51,7 @@ const sortedRows = computed(() => {
       v-model:pagination="pagination"
     >
       <template v-slot:body="props">
-        <q-tr v-if="props.row.header" class="bg-grey-3 text-bold">
+        <q-tr v-if="props.row.header" class="group-row">
           <q-td :colspan="columns.length">
             {{ props.row.header }}
           </q-td>
@@ -74,24 +72,8 @@ const sortedRows = computed(() => {
 </template>
 
 <style lang="scss" scoped>
-.table__wrapper {
-  padding-top: 50px;
-
-  h1 {
-    text-align: center;
-    font-size: 34px;
-    font-weight: 600;
-  }
-
-  display: flex;
-  flex-direction: column;
-  gap: 30px;
-}
-
-.total {
-  margin-top: 15px;
-  font-size: 18px;
-  text-align: right;
-  font-weight: bold;
+.group-row td {
+  background: var(--surface-2);
+  font-weight: 600;
 }
 </style>

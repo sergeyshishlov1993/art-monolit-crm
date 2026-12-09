@@ -1,8 +1,6 @@
 <template>
-  <div class="q-pa-md">
+  <div>
     <app-table
-      flat
-      bordered
       :rows="data"
       :columns="columns"
       row-key="id"
@@ -21,12 +19,11 @@
         <q-tr :props="props">
           <q-td>
             <q-btn
-              size="sm"
-              color="accent"
+              flat
               round
               dense
               @click.stop="props.expand = !props.expand"
-              :icon="props.expand ? 'remove' : 'add'"
+              :icon="props.expand ? 'expand_less' : 'expand_more'"
             ></q-btn>
           </q-td>
 
@@ -42,12 +39,12 @@
 
         <q-tr v-show="props.expand" :props="props">
           <q-td :colspan="columns.length + 1">
-            <div class="q-px-md">
-              <p><strong>Детали заказа:</strong></p>
+            <div class="details">
+              <p><strong>Детали заказа</strong></p>
               <p>Имя: {{ props.row.first_name }} {{ props.row.second_name }}</p>
               <p>Телефон: {{ props.row.phone }}</p>
               <p>Адрес: {{ props.row.address }}</p>
-              <p class="comment">Комментарий: {{ props.row.comment }}</p>
+              <p>Комментарий: {{ props.row.comment }}</p>
               <p>Дата создания: {{ props.row.createdAt }}</p>
             </div>
           </q-td>
@@ -127,8 +124,15 @@ const data = computed(() => {
   white-space: nowrap;
 }
 
-.comment {
+.details {
+  display: grid;
+  gap: 4px;
+  padding: 8px 12px;
+  color: var(--muted);
   white-space: normal;
-  overflow: visible;
+
+  strong {
+    color: var(--text);
+  }
 }
 </style>

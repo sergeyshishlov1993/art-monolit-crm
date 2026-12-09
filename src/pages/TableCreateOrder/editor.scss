@@ -1,0 +1,93 @@
+// Общие стили страниц-редакторов: заказ, просчёт, просмотр заказа.
+.breadcrumbs {
+  margin-bottom: 4px;
+  font-size: 13px;
+
+  :deep(.q-breadcrumbs__el) {
+    color: var(--muted) !important;
+
+    &:hover {
+      color: var(--text) !important;
+    }
+  }
+}
+
+.section {
+  padding: 20px;
+}
+
+.section-title {
+  margin-bottom: 16px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.name-input {
+  max-width: 420px;
+}
+
+.tabs {
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.customer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 4px 16px;
+}
+
+.summary {
+  width: 100%;
+  max-width: 480px;
+  margin-left: auto;
+}
+
+.summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+
+  &--final {
+    margin-top: 4px;
+    border-bottom: none;
+    font-weight: 600;
+  }
+}
+
+.summary-total {
+  color: var(--gold);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.input-price {
+  width: 110px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  text-align: right;
+  outline: none;
+
+  &:focus {
+    border-color: var(--gold);
+  }
+}
+
+.actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+}

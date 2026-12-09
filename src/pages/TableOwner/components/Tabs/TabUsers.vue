@@ -1,147 +1,128 @@
 <template>
-  <div class="table__wrapper">
-    <div class="settings">
-      <q-btn
-        color="green"
-        icon="add"
-        round
-        dense
-        @click="storeOwner.addRowUser"
-      ></q-btn>
-    </div>
+  <app-table
+    flat
+    bordered
+    :rows="storeOwner.rowsUser"
+    :columns="storeOwner.columnsUser"
+    v-model:pagination="pagination"
+    row-key="id"
+  >
+    <template v-slot:body-cell-accountNumber="props">
+      <q-td :props="props">
+        {{ props.pageIndex + 1 }}
+      </q-td>
+    </template>
 
-    <div class="q-pa-md">
-      <app-table
-        flat
-        bordered
-        title="Пользователи"
-        :rows="storeOwner.rowsUser"
-        :columns="storeOwner.columnsUser"
-        v-model:pagination="pagination"
-        row-key="id"
-      >
-        <template v-slot:body-cell-accountNumber="props">
-          <q-td :props="props">
-            {{ props.pageIndex + 1 }}
-          </q-td>
-        </template>
+    <template v-slot:body-cell-role="props">
+      <q-td :props="props">
+        <q-select
+          v-if="props.row.name !== 'Владелец'"
+          v-model="selectedRoles[props.row.id]"
+          :options="storeOwner.optionsRole"
+          outlined
+          dense
+          emit-value
+          map-options
+          option-value="id"
+          option-label="name"
+          @update:model-value="handleRoleChange(props.row.id, props.row)"
+        />
+      </q-td>
+    </template>
 
-        <template v-slot:body-cell-role="props">
-          <q-td :props="props">
-            <q-select
-              v-if="props.row.name !== 'Владелец'"
-              v-model="selectedRoles[props.row.id]"
-              :options="storeOwner.optionsRole"
-              outlined
-              dense
-              emit-value
-              map-options
-              option-value="id"
-              option-label="name"
-              @update:model-value="handleRoleChange(props.row.id, props.row)"
-            />
-          </q-td>
-        </template>
+    <template v-slot:body-cell-address="props">
+      <q-td :props="props">
+        <q-select
+          v-if="props.row.name !== 'Владелец'"
+          v-model="selectedStores[props.row.id]"
+          :options="storeOwner.storeOptions"
+          outlined
+          dense
+          emit-value
+          map-options
+          option-value="id"
+          option-label="name"
+          @update:model-value="handleStoreChange(props.row.id, props.row)"
+        />
+      </q-td>
+    </template>
 
-        <template v-slot:body-cell-address="props">
-          <q-td :props="props">
-            <q-select
-              v-if="props.row.name !== 'Владелец'"
-              v-model="selectedStores[props.row.id]"
-              :options="storeOwner.storeOptions"
-              outlined
-              dense
-              emit-value
-              map-options
-              option-value="id"
-              option-label="name"
-              class="q-mt-sm"
-              @update:model-value="handleStoreChange(props.row.id, props.row)"
-            />
-          </q-td>
-        </template>
+    <template v-slot:body-cell-createdAt="props">
+      <q-td :props="props">
+        {{ storeOwner.formatDate(props.row.createdAt) }}
+      </q-td>
+    </template>
 
-        <template v-slot:body-cell-createdAt="props">
-          <q-td :props="props">
-            {{ storeOwner.formatDate(props.row.createdAt) }}
-          </q-td>
-        </template>
+    <template v-slot:body-cell="props">
+      <q-td :props="props">
+        <q-input
+          v-if="props.col.name !== 'createdAt'"
+          v-model="props.row[props.col.name]"
+          input-class="text-start"
+          type="string"
+          dense
+          borderless
+          :readonly="props.col.name === 'name' && props.row.name === 'Владелец'"
+          @update:model-value="
+            (value) => (props.row[props.col.name] = value.trim())
+          "
+          @focus="touchInput(props.row)"
+        ></q-input>
+      </q-td>
+    </template>
 
-        <template v-slot:body-cell="props">
-          <q-td :props="props">
-            <q-input
-              v-if="props.col.name !== 'createdAt'"
-              v-model="props.row[props.col.name]"
-              input-class="text-start"
-              type="string"
-              dense
-              borderless
-              :readonly="
-                props.col.name === 'name' && props.row.name === 'Владелец'
-              "
-              @update:model-value="
-                (value) => (props.row[props.col.name] = value.trim())
-              "
-              @focus="touchInput(props.row)"
-            ></q-input>
-          </q-td>
-        </template>
+    <template v-slot:body-cell-delete="props">
+      <q-td :props="props">
+        <q-btn
+          flat
+          round
+          dense
+          color="primary"
+          icon="edit"
+          @click="
+            trimAllFields(props.row);
+            storeOwner.createUserAssignRole({
+              ...props.row,
+              selectedRoleId: selectedRoles[props.row.id],
+            });
+          "
+          v-if="props.row.isCreated"
+        >
+          <q-tooltip>Добавить</q-tooltip>
+        </q-btn>
 
-        <template v-slot:body-cell-delete="props">
-          <q-td :props="props" class="text-center">
-            <div class="actions-btn">
-              <q-btn
-                round
-                color="primary"
-                icon="edit"
-                dense
-                @click="
-                  trimAllFields(props.row);
-                  storeOwner.createUserAssignRole({
-                    ...props.row,
-                    selectedRoleId: selectedRoles[props.row.id],
-                  });
-                "
-                v-if="props.row.isCreated"
-              >
-                <q-tooltip>Добавить</q-tooltip>
-              </q-btn>
+        <q-btn
+          :disable="!props.row.isChanged"
+          flat
+          round
+          dense
+          color="primary"
+          icon="sync"
+          @click="
+            storeOwner.updateUser({
+              ...props.row,
+              selectedRoleId: selectedRoles[props.row.id],
+            })
+          "
+          v-if="!props.row.isCreated"
+        >
+          <q-tooltip>Изменить</q-tooltip>
+        </q-btn>
 
-              <q-btn
-                :disable="!props.row.isChanged"
-                icon="sync"
-                round
-                glossy
-                color="teal"
-                dense
-                ripple
-                @click="
-                  storeOwner.updateUser({
-                    ...props.row,
-                    selectedRoleId: selectedRoles[props.row.id],
-                  })
-                "
-                v-if="!props.row.isCreated"
-              >
-                <q-tooltip>Изменить</q-tooltip>
-              </q-btn>
-
-              <q-btn
-                color="red"
-                icon="delete"
-                round
-                dense
-                v-if="props.row.name !== 'Владелец'"
-                @click="storeOwner.handleDeleteUser(props.row)"
-              >
-                <q-tooltip>Удалить</q-tooltip>
-              </q-btn>
-            </div>
-          </q-td>
-        </template>
-      </app-table>
-    </div>
-  </div>
+        <q-btn
+          flat
+          round
+          dense
+          color="negative"
+          icon="delete"
+          v-if="props.row.name !== 'Владелец'"
+          @click="storeOwner.handleDeleteUser(props.row)"
+        >
+          <q-tooltip>Удалить</q-tooltip>
+        </q-btn>
+      </q-td>
+    </template>
+  </app-table>
 </template>
 
 <script setup>
@@ -208,32 +189,3 @@ const touchInput = (row) => {
   row.isChanged = true;
 };
 </script>
-
-<style lang="scss" scoped>
-.table__wrapper {
-  h1 {
-    text-align: center;
-    font-size: 34px;
-    font-weight: 600;
-  }
-  display: flex;
-  flex-direction: column;
-  gap: 50px;
-}
-
-.settings {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 30px;
-
-  .input-search {
-    width: 400px;
-  }
-}
-
-.actions-btn {
-  display: flex;
-  gap: 10px;
-}
-</style>

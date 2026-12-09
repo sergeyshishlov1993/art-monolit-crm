@@ -1,8 +1,6 @@
 <template>
-  <div class="q-pa-md">
+  <div>
     <app-table
-      flat
-      bordered
       :rows="data"
       :columns="columns"
       row-key="id"
@@ -56,4 +54,3 @@ const columns = ref([
 ]);
 const data = props.rows;
 </script>
-<style lang="scss" scoped></style>

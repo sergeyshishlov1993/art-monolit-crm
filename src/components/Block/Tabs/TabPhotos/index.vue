@@ -1,7 +1,6 @@
 <script setup>
 import { ref, computed } from "vue";
 import { usePermissionStore } from "@/stores/PermissionStore";
-import TheTabs from "@/components/Block/TheTabs.vue";
 import TabPhoto from "./components/TabPhoto.vue";
 
 const props = defineProps({
@@ -32,16 +31,18 @@ function addPhoto(item, type) {
 </script>
 
 <template>
-  <div class="tabs">
-    <TheTabs
-      v-for="tab in tabs"
-      :key="tab.name"
-      @click="changeTab(tab.name)"
-      :selectedTab="currentTab"
-      :name="tab.name"
-      >{{ tab.name }}</TheTabs
-    >
-  </div>
+  <q-tabs
+    :model-value="currentTab"
+    @update:model-value="changeTab"
+    dense
+    no-caps
+    align="left"
+    active-color="primary"
+    indicator-color="primary"
+    class="tabs text-muted"
+  >
+    <q-tab v-for="tab in tabs" :key="tab.name" :name="tab.name" :label="tab.name" />
+  </q-tabs>
 
   <keep-alive>
     <TabPhoto :key="activeTabProps.type" v-bind="activeTabProps" @upload="addPhoto" />
@@ -50,11 +51,7 @@ function addPhoto(item, type) {
 
 <style lang="scss" scoped>
 .tabs {
-  position: relative;
-  padding: 64px 0 34px 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-around;
-  border-bottom: 1px solid rgba(216, 216, 216, 1);
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border);
 }
 </style>

@@ -83,19 +83,18 @@ function removeItem(id) {
 </script>
 
 <template>
-  <div class="q-pa-md">
+  <div>
     <q-btn
-      color="green"
+      flat
+      no-caps
+      color="primary"
       icon="add"
-      round
-      dense
+      label="Добавить строку"
+      class="add-row"
       @click="addItem(rowsMaterials)"
-      class="button"
-    ></q-btn>
+    />
 
     <app-table
-      flat
-      bordered
       :rows="data"
       :columns="columns"
       row-key="id"
@@ -142,10 +141,11 @@ function removeItem(id) {
       <template v-slot:body-cell-delete="props">
         <q-td :props="props" class="text-left">
           <q-btn
-            color="red"
-            icon="delete"
+            flat
             round
             dense
+            color="negative"
+            icon="delete"
             @click="removeItem(props.row.id)"
           ></q-btn>
         </q-td>
@@ -154,29 +154,8 @@ function removeItem(id) {
   </div>
 </template>
 
-<style lang="scss">
-.table__wrapper {
-  padding-top: 50px;
-
-  h1 {
-    text-align: center;
-    font-size: 34px;
-    font-weight: 600;
-  }
-
-  display: flex;
-  flex-direction: column;
-  gap: 30px;
-}
-
-.button {
-  margin-bottom: 15px;
-}
-
-.total {
-  margin-top: 15px;
-  font-size: 18px;
-  text-align: right;
-  font-weight: bold;
+<style lang="scss" scoped>
+.add-row {
+  margin-bottom: 8px;
 }
 </style>

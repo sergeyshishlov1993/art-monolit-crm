@@ -222,23 +222,21 @@ onMounted(() => {
     :class="{ showModal: isOpen }"
     @change-state-modal="changeStateModal"
     @create="createCell"
-    style="z-index: 1"
   />
 
-  <div class="q-pa-md">
+  <div>
     <q-btn
-      color="green"
+      flat
+      no-caps
+      color="primary"
       icon="add"
-      round
-      dense
+      label="Добавить строку"
+      class="add-row"
       @click="addItem(rowsWorks)"
-      class="button"
-    ></q-btn>
+    />
 
     <app-table
       :key="tableKey"
-      flat
-      bordered
       :rows="sortedRows"
       :columns="columns"
       row-key="id"
@@ -246,7 +244,7 @@ onMounted(() => {
       v-model:pagination="pagination"
     >
       <template v-slot:body="props">
-        <q-tr v-if="props.row.header" class="bg-grey-3 text-bold">
+        <q-tr v-if="props.row.header" class="group-row">
           <q-td :colspan="columns.length">
             {{ props.row.header }}
           </q-td>
@@ -281,10 +279,11 @@ onMounted(() => {
           </q-td>
           <q-td>
             <q-btn
-              color="red"
-              icon="delete"
+              flat
               round
               dense
+              color="negative"
+              icon="delete"
               @click="removeItem(props.row.id)"
             ></q-btn>
           </q-td>
@@ -293,34 +292,28 @@ onMounted(() => {
     </app-table>
 
     <div class="total">
-      <strong>Общая сумма: </strong>{{ formatTotalPrice }} ₴
+      <span class="text-muted">Общая сумма</span>
+      <strong>{{ formatTotalPrice }} ₴</strong>
     </div>
   </div>
 </template>
 
 <style lang="scss" scoped>
-.table__wrapper {
-  padding-top: 50px;
-
-  h1 {
-    text-align: center;
-    font-size: 34px;
-    font-weight: 600;
-  }
-
-  display: flex;
-  flex-direction: column;
-  gap: 30px;
-}
-
-.button {
-  margin-bottom: 15px;
+.add-row {
+  margin-bottom: 8px;
 }
 
 .total {
-  margin-top: 15px;
-  font-size: 18px;
-  text-align: right;
-  font-weight: bold;
+  display: flex;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: 12px;
+  margin-top: 12px;
+  font-size: 15px;
+}
+
+.group-row td {
+  background: var(--surface-2);
+  font-weight: 600;
 }
 </style>

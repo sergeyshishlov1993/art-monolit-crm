@@ -2,12 +2,10 @@
   <q-dialog
     :model-value="props.showFilters"
     position="right"
-    full-width
     full-height
-    class="dialog"
     @update:model-value="closeDialog"
   >
-    <q-card class="filter-modal">
+    <q-card class="filter-modal column no-wrap">
       <q-card-section class="row justify-between items-center">
         <div class="text-h6">Фильтры</div>
         <q-btn
@@ -21,117 +19,114 @@
 
       <q-separator />
 
-      <q-card-section class="flex-grow">
-        <div style="width: 450px">
-          <div>
-            <q-input
-              class="calendar"
-              v-model="formattedDateRange"
-              outlined
-              label="Выберите период"
-              readonly
-              @click="toggleCalendar"
-            >
-              <template v-slot:prepend>
-                <q-icon
-                  name="event"
-                  class="cursor-pointer"
-                  @click="toggleCalendar"
-                />
-              </template>
-            </q-input>
-
-            <q-popup-proxy
-              v-model="showCalendar"
-              transition-show="scale"
-              transition-hide="scale"
-            >
-              <q-date
-                v-model="selectedDateRange"
-                range
-                mask="YYYY-MM-DD"
-                default-year-month="2025/01"
-                @update:model-value="updateAndCloseCalendar"
+      <q-card-section class="col scroll filters">
+        <div>
+          <q-input
+            v-model="formattedDateRange"
+            outlined
+            dense
+            label="Выберите период"
+            readonly
+            @click="toggleCalendar"
+          >
+            <template v-slot:prepend>
+              <q-icon
+                name="event"
+                class="cursor-pointer"
+                @click="toggleCalendar"
               />
-            </q-popup-proxy>
-          </div>
+            </template>
+          </q-input>
 
-          <q-item>
-            <q-select
-              v-model="selectedStatus"
-              :options="statusOptions"
-              class="select-filter full-width"
-              label="Статус"
-              @update:model-value="filterStatus"
-              @popup-show="closeCalendar"
+          <q-popup-proxy
+            v-model="showCalendar"
+            transition-show="scale"
+            transition-hide="scale"
+          >
+            <q-date
+              v-model="selectedDateRange"
+              range
+              mask="YYYY-MM-DD"
+              default-year-month="2025/01"
+              @update:model-value="updateAndCloseCalendar"
             />
-          </q-item>
-
-          <q-item v-if="props.isAllStores">
-            <q-select
-              v-model="selectedStores"
-              :options="storeOptions"
-              emit-value
-              map-options
-              option-value="id"
-              option-label="name"
-              class="select-filter full-width"
-              label="Магазины"
-              @update:model-value="handleStoreChange"
-              @popup-show="closeCalendar"
-            />
-          </q-item>
-
-          <q-item>
-            <q-select
-              class="select-filter full-width"
-              v-model="selectedSource"
-              :options="sourceOptions"
-              label="Источник"
-              @update:model-value="selectSource"
-              @popup-show="closeCalendar"
-            />
-          </q-item>
-
-          <q-item class="count-order">
-            <div>
-              <UiTextH3>
-                - Количество заказов:
-                <span class="bold-text">{{ props.totalOrders }} шт</span> -
-              </UiTextH3>
-              <UiTextH3 style="margin-top: 15px">
-                - Общая сума заказов:
-                <span class="bold-text">{{ props.formattedTotalSum }}</span> -
-              </UiTextH3>
-            </div>
-          </q-item>
+          </q-popup-proxy>
         </div>
+
+        <q-select
+          v-model="selectedStatus"
+          :options="statusOptions"
+          outlined
+          dense
+          label="Статус"
+          @update:model-value="filterStatus"
+          @popup-show="closeCalendar"
+        />
+
+        <q-select
+          v-if="props.isAllStores"
+          v-model="selectedStores"
+          :options="storeOptions"
+          emit-value
+          map-options
+          option-value="id"
+          option-label="name"
+          outlined
+          dense
+          label="Магазины"
+          @update:model-value="handleStoreChange"
+          @popup-show="closeCalendar"
+        />
+
+        <q-select
+          v-model="selectedSource"
+          :options="sourceOptions"
+          outlined
+          dense
+          label="Источник"
+          @update:model-value="selectSource"
+          @popup-show="closeCalendar"
+        />
+
+        <q-card flat class="q-pa-md totals">
+          <div class="row justify-between">
+            <span class="text-muted">Количество заказов</span>
+            <span class="total">{{ props.totalOrders }} шт</span>
+          </div>
+          <div class="row justify-between">
+            <span class="text-muted">Общая сумма заказов</span>
+            <span class="total">{{ props.formattedTotalSum }}</span>
+          </div>
+        </q-card>
       </q-card-section>
 
       <q-separator />
 
-      <div align="right" class="action-btn">
-        <q-btn
-          color="primary"
-          icon="calculate"
-          label="Пересчитать"
-          @click="handlerCalculationOrder"
-        />
+      <q-card-actions align="right" class="q-pa-md">
         <q-btn
           flat
-          color="red"
+          color="negative"
           icon="clear"
           label="Сбросить"
+          no-caps
           @click="resetFilters"
         />
-      </div>
+        <q-btn
+          unelevated
+          color="primary"
+          text-color="black"
+          icon="calculate"
+          label="Пересчитать"
+          no-caps
+          @click="handlerCalculationOrder"
+        />
+      </q-card-actions>
     </q-card>
   </q-dialog>
 </template>
 
 <script setup>
 import { ref } from "vue";
-import UiTextH3 from "@/components/Ui/UiTextH3.vue";
 import { useOrdersFilters } from "../composables/useOrdersFilters";
 
 const props = defineProps({
@@ -181,30 +176,22 @@ const closeDialog = (value) => {
 
 <style lang="scss" scoped>
 .filter-modal {
-  height: 100vh;
+  width: 420px;
+  max-width: 100vw;
+}
+
+.filters {
   display: flex;
   flex-direction: column;
+  gap: 16px;
 }
 
-.flex-grow {
-  flex: 1;
-  overflow-y: auto;
+.totals {
+  display: grid;
+  gap: 8px;
 }
 
-.action-btn {
-  padding: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 50px;
-}
-
-.count-order {
-  margin-top: 50px;
-}
-
-.bold-text {
-  font-weight: 500;
-  font-size: 20px;
+.total {
+  font-weight: 600;
 }
 </style>

@@ -1,4 +1,4 @@
-import { reactive, onMounted } from "vue";
+import { onMounted } from "vue";
 import { useRoute } from "vue-router";
 import { useOrders } from "@/stores/Orders";
 import { useOrderHelpers } from "./useOrderHelpers";
@@ -6,7 +6,7 @@ import { useOrderHelpers } from "./useOrderHelpers";
 export function useOrderData(dataTable) {
   const route = useRoute();
   const store = useOrders();
-  const { sortPhotos, sortDataOrder } = useOrderHelpers();
+  const { sortDataOrder } = useOrderHelpers();
 
   onMounted(async () => {
     await store.getOrdersById(route.query.id);

@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "lint": "eslint src"
   },
   "dependencies": {
     "@quasar/extras": "^1.16.13",
@@ -21,6 +22,9 @@
   "devDependencies": {
     "@quasar/vite-plugin": "^1.8.1",
     "@vitejs/plugin-vue": "^5.1.4",
+    "eslint": "^9.39.5",
+    "eslint-plugin-vue": "^9.33.0",
+    "globals": "^17.15.0",
     "sass-embedded": "^1.80.7",
     "vite": "^5.4.10",
     "vitest": "^2.1.9"

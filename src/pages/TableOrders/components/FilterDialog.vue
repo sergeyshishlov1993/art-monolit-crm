@@ -1,6 +1,6 @@
 <template>
   <q-dialog
-    v-model="props.showFilters"
+    :model-value="props.showFilters"
     position="right"
     full-width
     full-height

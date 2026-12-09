@@ -1,6 +1,5 @@
 import { ref } from "vue";
 import { useRouter, useRoute } from "vue-router";
-import { useQuasar } from "quasar";
 import { usePreOrders } from "@/stores/PreOrders";
 
 export function useOrderActions(
@@ -15,7 +14,6 @@ export function useOrderActions(
   const isProcessing = ref(false);
   const router = useRouter();
   const route = useRoute();
-  const $q = useQuasar();
   const storePreOrder = usePreOrders();
 
   async function saveOrder() {

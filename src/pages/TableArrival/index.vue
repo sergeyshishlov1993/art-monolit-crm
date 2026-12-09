@@ -5,7 +5,7 @@ import { useArrivalActions } from "./composables/useArrivalActions";
 import { useArrivalFilters } from "./composables/useArrivalFilters";
 
 const { storeArrival, pagination } = useArrivalTable();
-const { handleUpdate, handlerFocusInput, allowOnlyNumbers, clearTableArrival } =
+const { handlerFocusInput, allowOnlyNumbers, clearTableArrival } =
   useArrivalActions();
 const { searchQuery, fetchSearchResults } = useArrivalFilters();
 </script>

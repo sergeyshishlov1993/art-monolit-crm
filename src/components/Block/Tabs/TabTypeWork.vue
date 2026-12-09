@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted, reactive, watchEffect, toRefs } from "vue";
+import { ref, computed, onMounted, reactive, watchEffect } from "vue";
 import TabTableSelector from "@/components/Block/Tabs/TabTableSelector/index.vue";
 import TheModalWindow from "@/components/Block/Tabs/TabTableSelector/components/TheModalWindow.vue";
 import { useTableState } from "./composables/useTableState";

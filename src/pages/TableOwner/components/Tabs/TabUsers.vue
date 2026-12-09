@@ -145,7 +145,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, computed } from "vue";
+import { ref, reactive, onMounted } from "vue";
 import { useOwner } from "@/stores/Owner";
 
 const storeOwner = useOwner();
@@ -184,8 +184,6 @@ const initializeStores = () => {
 };
 
 const handleRoleChange = (userId, row) => {
-  const newRoleId = selectedRoles[userId];
-
   touchInput(row);
 };
 

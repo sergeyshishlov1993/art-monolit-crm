@@ -114,7 +114,7 @@ export const useOrders = defineStore("orders", () => {
     photo
   ) {
     const serializablePhoto = JSON.parse(JSON.stringify(photo));
-    const response = await axios.post(`${ApiUrl}/orders/create`, {
+    await axios.post(`${ApiUrl}/orders/create`, {
       orderData: orderData,
       orderDeads: deads,
       orderMaterials: materials,
@@ -139,7 +139,7 @@ export const useOrders = defineStore("orders", () => {
 
         clearDraft();
       } else {
-        const response = await axios.delete(
+        await axios.delete(
           `${ApiUrl}/orders/remove-order/${id}`
         );
 
@@ -185,7 +185,7 @@ export const useOrders = defineStore("orders", () => {
 
   async function changeStatusOrder(id, statuses, name) {
     try {
-      const response = await axios.put(`${ApiUrl}/orders/change-status-order`, {
+      await axios.put(`${ApiUrl}/orders/change-status-order`, {
         orderId: id,
         statuses,
         name: name,

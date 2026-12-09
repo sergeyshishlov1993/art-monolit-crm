@@ -1,5 +1,5 @@
 import { defineStore } from "pinia";
-import { ref, computed } from "vue";
+import { ref } from "vue";
 import { useQuasar } from "quasar";
 import axios from "axios";
 import { ApiUrl } from "@/services/api";
@@ -124,7 +124,7 @@ export const useMaterials = defineStore("materials", () => {
 
   async function clearTableMaterials() {
     try {
-      const response = await axios.delete(`${ApiUrl}/materials/clear`);
+      await axios.delete(`${ApiUrl}/materials/clear`);
 
       $q.notify({
         message: "Успешно очишена таблицы Материалы",
@@ -153,7 +153,7 @@ export const useMaterials = defineStore("materials", () => {
   }
   async function handleAdd(item) {
     try {
-      const response = await axios.post(`${ApiUrl}/materials/create`, {
+      await axios.post(`${ApiUrl}/materials/create`, {
         materialsData: item,
       });
 
@@ -170,7 +170,7 @@ export const useMaterials = defineStore("materials", () => {
   }
   async function handleUpdate(row) {
     try {
-      const response = await axios.put(`${ApiUrl}/materials/update/${row.id}`, {
+      await axios.put(`${ApiUrl}/materials/update/${row.id}`, {
         materialsData: row,
       });
 
@@ -194,7 +194,7 @@ export const useMaterials = defineStore("materials", () => {
       rows.value.splice(index, 1);
     }
     try {
-      const response = await axios.delete(
+      await axios.delete(
         `${ApiUrl}/materials/delete/${row.id}`
       );
 
@@ -211,7 +211,7 @@ export const useMaterials = defineStore("materials", () => {
   }
   async function transferDataToArrival() {
     try {
-      const response = await axios.post(
+      await axios.post(
         `${ApiUrl}/materials/transfer-to-arrival`
       );
 

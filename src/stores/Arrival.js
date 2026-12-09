@@ -129,7 +129,7 @@ export const useArrival = defineStore("arrival", () => {
 
   async function clearTableArrival() {
     try {
-      const response = await axios.delete(`${ApiUrl}/arrival/clear`);
+      await axios.delete(`${ApiUrl}/arrival/clear`);
 
       $q.notify({
         message: "Успешно очишена таблицы Материалы",
@@ -175,7 +175,7 @@ export const useArrival = defineStore("arrival", () => {
   }
   async function handleUpdate(row) {
     try {
-      const response = await axios.put(`${ApiUrl}/arrival/update/${row.id}`, {
+      await axios.put(`${ApiUrl}/arrival/update/${row.id}`, {
         arrivalData: row,
       });
       row.isChanged = false;
@@ -194,7 +194,7 @@ export const useArrival = defineStore("arrival", () => {
   async function handleDelete(row) {
     if (row.id && !row.isCreated) {
       try {
-        const response = await axios.delete(
+        await axios.delete(
           `${ApiUrl}/arrival/delete/${row.id}`
         );
         rows.value = rows.value.filter((r) => r !== row);

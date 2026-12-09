@@ -7,7 +7,7 @@ import {
   handlerFocusInput,
 } from "./composables/useWarehouseInputs";
 
-const { storeWarehouse, permissionStore } = useWarehouseLogic();
+const { storeWarehouse } = useWarehouseLogic();
 const { searchQuery, pagination, fetchSearchResults } = useWarehouseSearch();
 </script>
 

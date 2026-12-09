@@ -50,7 +50,7 @@ export function useOrderManagement(
   const saveDraftToLocalStorage = () => {
     if (dataTable.customer.isPublic) {
       return;
-    } else {
+    } 
       localStorage.setItem(
         "orderDraft",
         JSON.stringify({
@@ -64,7 +64,7 @@ export function useOrderManagement(
           prepayment: prepayment.value,
         })
       );
-    }
+    
   };
   function sortPhotos(orderPhotoLinks) {
     const sorted = orderPhotoLinks.map((photo) => {

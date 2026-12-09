@@ -38,6 +38,8 @@ const activeTabComponent = computed(() => {
 
     case "Магазины":
       return TabStores;
+    default:
+      return null;
   }
 });
 const currentTab = ref("Роли и разрешения");

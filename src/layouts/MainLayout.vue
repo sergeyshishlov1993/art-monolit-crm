@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, onUnmounted } from "vue";
+import { ref } from "vue";
 import TheSidebar from "@/components/Block/TheSidebar.vue";
 import { usePermissionStore } from "@/stores/PermissionStore";
 

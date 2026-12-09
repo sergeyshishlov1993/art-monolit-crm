@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, watch } from "vue";
+
 import UiTextH1 from "@/components/Ui/UiTextH1.vue";
 
 import { useDefectiveTable } from "./composables/useDefectiveTable";

@@ -1,4 +1,4 @@
-import { ref, onUnmounted } from "vue";
+import { onUnmounted } from "vue";
 
 export function useTableState(history, data, tableName, calcTotalPrice, emit) {
   const saveState = () => {

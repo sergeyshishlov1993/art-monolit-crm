@@ -1,6 +1,6 @@
 <script setup>
-import { ref, computed, onMounted } from "vue";
-import { useTableState } from "./composables/useTableState";
+import { ref, computed } from "vue";
+
 
 const props = defineProps({
   rows: Array,

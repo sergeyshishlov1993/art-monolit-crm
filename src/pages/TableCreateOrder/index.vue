@@ -169,6 +169,8 @@ const activeTabComponent = computed(() => {
       return TabServices;
     case "Фото":
       return TabPhotos;
+    default:
+      return null;
   }
 });
 const activeTabProps = computed(() => {

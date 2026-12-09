@@ -139,7 +139,7 @@ export const useWarehouse = defineStore("warehouse", () => {
   }
   async function handleUpdate(row) {
     try {
-      const response = await axios.put(`${ApiUrl}/warehouse/update/${row.id}`, {
+      await axios.put(`${ApiUrl}/warehouse/update/${row.id}`, {
         item: row,
       });
 

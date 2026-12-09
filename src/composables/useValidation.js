@@ -23,7 +23,7 @@ export function useValidation($q) {
   // }
 
   function validateCustomerData(customer) {
-    for (const [key, value] of Object.entries(customer)) {
+    for (const value of Object.values(customer)) {
       if (
         value === null ||
         value === undefined ||
@@ -46,7 +46,7 @@ export function useValidation($q) {
     let isValid = true;
 
     tableData.forEach((row, index) => {
-      for (let key in row) {
+      for (const key in row) {
         if (row.hasOwnProperty(key)) {
           const value = row[key];
           if (

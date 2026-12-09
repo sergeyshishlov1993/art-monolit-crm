@@ -135,7 +135,7 @@ export const useDefective = defineStore("defective", () => {
       rows.value.splice(index, 1);
     }
     try {
-      const response = await axios.delete(
+      await axios.delete(
         `${ApiUrl}/defective/delete/${row.id}`
       );
 

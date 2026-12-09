@@ -236,7 +236,6 @@ import UiTextH1 from "@/components/Ui/UiTextH1.vue";
 import { usePreOrderFilters } from "./composables/usePreOrderFilters";
 import { usePreOrderActions } from "./composables/usePreOrderActions";
 import { usePreOrderPagination } from "./composables/usePreOrderPagination";
-import { usePreOrderStatus } from "./composables/usePreOrderStatus";
 import { usePreOrderStoreInit } from "./composables/usePreOrderStoreInit";
 
 const {
@@ -258,8 +257,6 @@ const { addItem, openOrder, moveItem, removeItem } =
   usePreOrderActions();
 
 const { onRequest } = usePreOrderPagination();
-
-const { getStatusColor, getStatusText } = usePreOrderStatus();
 
 usePreOrderStoreInit();
 

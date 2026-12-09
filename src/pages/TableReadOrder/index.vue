@@ -2,7 +2,7 @@
 import { useOrderTabs } from "./composables/useOrderTabs";
 import { useOrderData } from "./composables/useOrderData";
 import { reactive, ref } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { useRoute } from "vue-router";
 
 import UiTextH1 from "@/components/Ui/UiTextH1.vue";
 import UiTextH2 from "@/components/Ui/UiTextH2.vue";

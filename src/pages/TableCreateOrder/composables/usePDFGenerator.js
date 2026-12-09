@@ -175,14 +175,14 @@ export function usePDFGenerator(
                       {},
                     ],
                   ];
-                } else {
+                } 
                   const rowIndex = array
                     .slice(0, index)
                     .filter((item) => !item.header).length;
                   return [
                     [rowIndex + 1, row.name || "Не вказано", row.price || "0"],
                   ];
-                }
+                
               }),
             ],
           },

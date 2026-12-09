@@ -139,11 +139,12 @@ export const useWarehouse = defineStore("warehouse", () => {
   }
   async function handleUpdate(row) {
     try {
-      await axios.put(`${ApiUrl}/warehouse/update/${row.id}`, {
+      const { data } = await axios.put(`${ApiUrl}/warehouse/update/${row.id}`, {
         item: row,
       });
 
-      row.isChanged = false;
+      // Брак меняет остаток на сервере — берём актуальные значения, иначе следующее сохранение запишет старое количество.
+      Object.assign(row, data.item, { isChanged: false });
 
       $q.notify({
         message: "Успешно изменено!",

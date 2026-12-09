@@ -154,7 +154,7 @@ async function logoutUser() {
 }
 
 :deep(.app-drawer) {
-  background: var(--bg);
+  background: var(--sidebar);
   border-right: 1px solid var(--border);
 }
 

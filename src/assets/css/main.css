@@ -3,20 +3,23 @@
 
 /* Минимализм в духе Linear: один фон, тонкие линии, монохром. Золото — только главное действие. */
 :root {
-  --bg: #fbfbfb;
-  --surface: #ffffff;
-  --surface-2: #f4f4f5;
-  --hover: #f1f1f3;
-  --border: #ebebee;
-  --border-strong: #d9d9de;
-  --text: #18181b;
-  --muted: #71717a;
-  --gold: #b8913e;
-  --gold-soft: rgba(184, 145, 62, 0.12);
+  /* Светлая тема: тёплый серо-бежевый фон, белые только поверхности */
+  --bg: #f1f0ec;
+  --sidebar: #e8e6e0;
+  --surface: #fbfaf8;
+  --surface-2: #f6f5f2;
+  --hover: #e4e2db;
+  --border: #dedbd3;
+  --border-strong: #ccc8be;
+  --text: #1c1b18;
+  --muted: #6b675f;
+  --gold: #a8812f;
+  --gold-soft: rgba(168, 129, 47, 0.14);
   --radius: 8px;
 }
 body.body--dark {
   --bg: #0e0e10;
+  --sidebar: #0e0e10;
   --surface: #121214;
   --surface-2: #17171a;
   --hover: #1a1a1d;

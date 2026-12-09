@@ -49,6 +49,8 @@ const sortedRows = computed(() => {
   return result;
 });
 
+const groupCount = (title) => data.value.filter((row) => row.parentTitle === title).length;
+
 const selected = ref("Выбрать");
 const columns = ref([
   {
@@ -247,6 +249,7 @@ onMounted(() => {
         <q-tr v-if="props.row.header" class="group-row">
           <q-td :colspan="columns.length">
             {{ props.row.header }}
+            <span class="group-row__count">{{ groupCount(props.row.header) }}</span>
           </q-td>
         </q-tr>
 
@@ -312,8 +315,21 @@ onMounted(() => {
   font-size: 15px;
 }
 
-.group-row td {
-  background: var(--surface-2);
+:deep(.group-row td) {
+  height: auto;
+  padding-top: 16px;
+  padding-bottom: 6px;
+  color: var(--muted);
+  font-size: 11px;
   font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: transparent !important;
+  border-bottom: 1px solid var(--border-strong) !important;
+}
+
+.group-row__count {
+  margin-left: 6px;
+  font-weight: 400;
 }
 </style>

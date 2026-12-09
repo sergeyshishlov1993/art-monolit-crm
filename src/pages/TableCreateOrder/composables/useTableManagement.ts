@@ -13,8 +13,18 @@ export function useTableManagement(
     if (tableName === "rowsWorks") {
       dataTable.rowsWorks.push(item);
     } else if (tableName === "rowsDead") {
-      // поля умершего заполняются в TabDead
-      dataTable.rowsDead.push(reactive({ id: crypto.randomUUID(), accountNumber: dataTable.rowsDead.length + 1 }));
+      // все поля обязательны: пустые не пропустит validationTable при сохранении
+      dataTable.rowsDead.push(
+        reactive({
+          id: crypto.randomUUID(),
+          accountNumber: dataTable.rowsDead.length + 1,
+          deadName: "",
+          deadSecondName: "",
+          deadSurName: "",
+          deadDateBirth: "",
+          deadDateDeath: "",
+        })
+      );
     } else {
       dataTable[tableName].push(
         reactive({

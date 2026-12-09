@@ -120,6 +120,8 @@ export const useDefective = defineStore("defective", () => {
         }
       );
 
+      // Бэк не даёт взять в брак больше остатка — показываем фактическое значение.
+      row.quantity = response.data.warehouseItem.defective;
       row.isChanged = false;
 
       $q.notify({

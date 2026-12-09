@@ -249,10 +249,8 @@ export const useArrival = defineStore("arrival", () => {
 
   async function transferDataToWarehouse() {
     try {
-      const response = await axios.post(
-        `${ApiUrl}/arrival/transfer-to-warehouse`
-      );
-
+      await axios.post(`${ApiUrl}/arrival/transfer-to-warehouse`);
+      rows.value = []; // бэк очищает приход вместе с переносом
 
       $q.notify({
         message: "Успешно внесено в склад",

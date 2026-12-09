@@ -136,9 +136,8 @@ const closeModal = () => {
   emit("changeStateModal", false);
 };
 const resetForm = () => {
-  props.tab === "rowsMaterials"
-    ? (newWarehouseItem.value = {})
-    : (newItem.value = {});
+  if (props.tab === "rowsMaterials") newWarehouseItem.value = {};
+  else newItem.value = {};
 };
 </script>
 

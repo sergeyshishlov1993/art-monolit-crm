@@ -22,7 +22,7 @@ export function usePreOrderActions() {
 
   const openOrder = (order: PreOrderWithRelations) => {
     router.push(
-      `/order-estimation?id=${order.id}&accountNumber=${store.rows.length}&isCreated=${isCreated.value}&isPublic=${order.isDraft}`
+      `/order-estimation?id=${order.id}&accountNumber=${store.rows.length}&isCreated=${isCreated.value}`
     );
   };
 

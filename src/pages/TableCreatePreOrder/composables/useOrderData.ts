@@ -24,7 +24,6 @@ export interface CreatePreOrderDataTable {
 export function useOrderData(dataTable: CreatePreOrderDataTable, totalPrice?: unknown) {
   const route = useRoute();
   const isOrderCreated = ref(route.query.isCreated === "false");
-  const isPublic = ref(route.query.isPublic === "true");
   const order = ref<PreOrderWithRelations | Record<string, never>>({});
   const selectedSource = ref("Магазин");
   const source = ["Google", "Facebook", "Instagram", "Рекомендация", "Магазин"];
@@ -32,11 +31,6 @@ export function useOrderData(dataTable: CreatePreOrderDataTable, totalPrice?: un
 
   // с бэка totalPrice просчёта приходит строкой (getOrder)
   const finalPrice = ref<number | string | null>(0);
-
-  function selectSource(select: string) {
-    // баг: пишет в саму функцию, а не в selectedSource — рантайм не меняем
-    (selectSource as typeof selectSource & { value?: string }).value = select;
-  }
 
   async function getOrder() {
     const response = await axios.get<PreOrderResponse>(`${ApiUrl}/pre-orders/${route.query.id}`);
@@ -51,6 +45,7 @@ export function useOrderData(dataTable: CreatePreOrderDataTable, totalPrice?: un
       name,
       phone,
       totalPrice,
+      source: savedSource,
     } = order.value;
 
     dataTable.customer = {
@@ -66,18 +61,17 @@ export function useOrderData(dataTable: CreatePreOrderDataTable, totalPrice?: un
     dataTable.rowsWorks = order.value.PreOrderWorks;
 
     finalPrice.value = totalPrice;
+    if (savedSource) selectedSource.value = savedSource;
   }
 
   return {
     isOrderCreated,
     order,
     selectedSource,
-    selectSource,
     source,
     accountNumber,
     dataTable,
     getOrder,
     finalPrice,
-    isPublic,
   };
 }

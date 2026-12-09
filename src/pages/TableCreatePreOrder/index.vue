@@ -57,9 +57,7 @@ const {
   selectedSource,
   source,
   isOrderCreated,
-  selectSource,
   finalPrice,
-  isPublic,
 } = useOrderData(dataTable);
 
 const { totalPrice, formatFinalPrice, calcTotalPrice, formatCurrency } =
@@ -81,12 +79,12 @@ const { isProcessing, saveOrder } = useOrderActions(
   selectedSource,
   totalPrice,
   isOrderCreated,
-  isValid,
-  isPublic
+  isValid
 );
 
 onMounted(async () => {
-  if (isOrderCreated.value && isPublic.value) {
+  // открыт существующий просчёт (черновик или уже перенесённый в заказ)
+  if (isOrderCreated.value) {
     await getOrder();
   }
 });
@@ -201,7 +199,6 @@ onMounted(async () => {
           v-model="selectedSource"
           :options="source"
           label="Источник"
-          @update:model-value="selectSource(selectedSource)"
         ></q-select>
 
         <q-input

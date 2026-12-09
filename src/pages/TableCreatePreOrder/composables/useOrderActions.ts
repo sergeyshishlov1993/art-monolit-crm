@@ -11,8 +11,7 @@ export function useOrderActions(
   selectedSource: Ref<string>,
   totalPrice: Ref<number>,
   isOrderCreated: Ref<boolean>,
-  isValid: ComputedRef<boolean>,
-  isPublic: Ref<boolean>
+  isValid: ComputedRef<boolean>
 ) {
   const isProcessing = ref(false);
   const router = useRouter();
@@ -29,10 +28,7 @@ export function useOrderActions(
     }
 
     const order = {
-      id: crypto.randomUUID(),
       ...dataTable.customer,
-      isDraft: true,
-      isPublic: false,
       storeAddress: userStore.user!.address, // user есть после входа
       source: selectedSource.value,
       totalPrice: totalPrice.value,
@@ -47,14 +43,15 @@ export function useOrderActions(
 
     try {
       isProcessing.value = true;
-      if (!isOrderCreated.value || !isPublic.value) {
+      if (!isOrderCreated.value) {
         await storePreOrder.createPreOrder(
-          order,
+          { id: crypto.randomUUID(), ...order, isDraft: true, isPublic: false },
           dataTable.rowsMaterials,
           dataTable.rowsServices,
           dataTable.rowsWorks
         );
       } else {
+        // id и статус (черновик / в заказах) при правке не трогаем
         await storePreOrder.updatePreOrder(
           route.query.id as string, // id в URL — одна строка
           order,

@@ -251,6 +251,13 @@ const storeUser = useUserStore();
   .filter {
     width: 240px;
   }
+
+  @media (max-width: 600px) {
+    > *,
+    .filter {
+      width: 100%;
+    }
+  }
 }
 
 .details {

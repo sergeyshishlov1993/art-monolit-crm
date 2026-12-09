@@ -25,6 +25,7 @@ const nav = [
 ];
 const items = computed(() => nav.filter((item) => permissionStore.hasPermission(item.can)));
 
+const isMini = computed(() => mini.value && $q.screen.gt.sm);
 const toggleMini = () => localStorage.setItem("drawerMini", (mini.value = !mini.value));
 
 async function logoutUser() {
@@ -38,23 +39,35 @@ async function logoutUser() {
     <q-header v-if="$q.screen.lt.md" class="app-header" bordered>
       <q-toolbar>
         <q-btn flat round icon="menu" @click="drawer = !drawer" />
-        <q-toolbar-title class="text-weight-semibold">ART Monolit</q-toolbar-title>
+        <q-toolbar-title class="app-header__title">ART Monolit</q-toolbar-title>
       </q-toolbar>
     </q-header>
 
     <q-drawer
       v-model="drawer"
       show-if-above
-      :mini="mini && $q.screen.gt.sm"
+      :mini="isMini"
       :width="220"
       :mini-width="60"
       :breakpoint="1024"
       class="app-drawer"
     >
       <div class="column full-height no-wrap">
-        <div class="brand">
-          <IconLogo class="brand__logo" />
-          <div v-if="!mini" class="brand__name">ART Monolit</div>
+        <div class="brand" :class="{ 'brand--mini': isMini }">
+          <IconLogo v-if="!isMini" class="brand__logo" />
+          <div v-if="!isMini" class="brand__name">ART Monolit</div>
+          <q-btn
+            v-if="$q.screen.gt.sm"
+            flat
+            round
+            dense
+            size="sm"
+            class="brand__toggle"
+            :icon="mini ? 'left_panel_open' : 'left_panel_close'"
+            @click="toggleMini"
+          >
+            <q-tooltip anchor="center right" self="center left">{{ mini ? "Развернуть меню" : "Свернуть меню" }}</q-tooltip>
+          </q-btn>
         </div>
 
         <q-list class="nav q-px-sm">
@@ -67,9 +80,9 @@ async function logoutUser() {
             class="nav__item"
             clickable
           >
-            <q-item-section avatar><q-icon :name="item.icon" size="18px" /></q-item-section>
+            <q-item-section avatar><q-icon :name="item.icon" size="20px" /></q-item-section>
             <q-item-section>{{ item.label }}</q-item-section>
-            <q-tooltip v-if="mini" anchor="center right" self="center left">{{ item.label }}</q-tooltip>
+            <q-tooltip v-if="isMini" anchor="center right" self="center left">{{ item.label }}</q-tooltip>
           </q-item>
         </q-list>
 
@@ -77,27 +90,31 @@ async function logoutUser() {
 
         <q-list class="nav q-px-sm q-pb-md">
           <q-item v-if="permissionStore.isOwner" to="/owner" class="nav__item" active-class="nav__item--active" clickable>
-            <q-item-section avatar><q-icon name="admin_panel_settings" size="18px" /></q-item-section>
+            <q-item-section avatar><q-icon name="admin_panel_settings" size="20px" /></q-item-section>
             <q-item-section>Владелец</q-item-section>
+            <q-tooltip v-if="isMini" anchor="center right" self="center left">Владелец</q-tooltip>
           </q-item>
           <q-item class="nav__item" clickable @click="toggleTheme">
             <q-item-section avatar>
-              <q-icon :name="$q.dark.isActive ? 'light_mode' : 'dark_mode'" size="18px" />
+              <q-icon :name="$q.dark.isActive ? 'light_mode' : 'dark_mode'" size="20px" />
             </q-item-section>
             <q-item-section>{{ $q.dark.isActive ? "Светлая тема" : "Тёмная тема" }}</q-item-section>
-          </q-item>
-          <q-item v-if="$q.screen.gt.sm" class="nav__item" clickable @click="toggleMini">
-            <q-item-section avatar>
-              <q-icon :name="mini ? 'left_panel_open' : 'left_panel_close'" size="18px" />
-            </q-item-section>
-            <q-item-section>Свернуть меню</q-item-section>
           </q-item>
 
           <q-separator class="q-my-sm" />
 
-          <q-item class="nav__item">
+          <q-item class="nav__item" :clickable="isMini">
+            <q-menu v-if="isMini" anchor="top right" self="bottom left">
+              <q-list>
+                <q-item-label header>{{ userStore.user?.name }}</q-item-label>
+                <q-item v-close-popup clickable @click="logoutUser">
+                  <q-item-section avatar><q-icon name="logout" /></q-item-section>
+                  <q-item-section>Выйти</q-item-section>
+                </q-item>
+              </q-list>
+            </q-menu>
             <q-item-section avatar>
-              <q-avatar size="26px" class="avatar">
+              <q-avatar size="28px" class="avatar">
                 {{ userStore.user?.name?.[0]?.toUpperCase() }}
               </q-avatar>
             </q-item-section>
@@ -129,6 +146,11 @@ async function logoutUser() {
 .app-header {
   background: var(--bg);
   color: var(--text);
+
+  &__title {
+    font-size: 15px;
+    font-weight: 500;
+  }
 }
 
 :deep(.app-drawer) {
@@ -140,8 +162,17 @@ async function logoutUser() {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 16px 16px 18px;
+  min-height: 60px;
+  padding: 14px 12px 14px 16px;
 
+  &--mini {
+    justify-content: center;
+    padding: 14px 0;
+  }
+  &__toggle {
+    margin-left: auto;
+    color: var(--muted);
+  }
   &__logo {
     width: 22px;
     height: 22px;
@@ -149,21 +180,21 @@ async function logoutUser() {
   }
   &__name {
     font-weight: 500;
-    font-size: 13px;
+    font-size: 15px;
     white-space: nowrap;
   }
 }
 
 .nav__item {
   border-radius: 6px;
-  min-height: 32px;
-  padding: 4px 8px;
-  margin-bottom: 1px;
+  min-height: 38px;
+  padding: 6px 10px;
+  margin-bottom: 2px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
 
   :deep(.q-item__section--avatar) {
-    min-width: 30px;
+    min-width: 34px;
   }
   &:hover {
     color: var(--text);

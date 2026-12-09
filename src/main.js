@@ -4,6 +4,7 @@ import { Quasar, Notify } from "quasar";
 
 import "quasar/src/css/index.sass";
 import "@quasar/extras/material-symbols-rounded/material-symbols-rounded.css";
+import "@tabler/icons-webfont/dist/tabler-icons-300.min.css";
 
 import "./assets/css/main.css";
 import langRu from "quasar/lang/ru";
@@ -12,6 +13,7 @@ import App from "./App.vue";
 import router from "./router";
 import AppTable from "@/components/Ui/AppTable.vue";
 import { initTheme } from "@/services/theme";
+import { iconMapFn } from "@/services/icons";
 
 const app = createApp(App);
 
@@ -23,9 +25,8 @@ app.use(Quasar, {
   },
 });
 
-// Все иконки — Material Symbols Rounded по обычным именам ("add", "search", ...).
-app.config.globalProperties.$q.iconMapFn = (name) =>
-  /^[a-z0-9_]+$/.test(name) && !name.startsWith("sym_") ? { cls: "material-symbols-rounded", content: name } : undefined;
+// Иконки по обычным Material-именам ("add", "search", ...) рисуются Tabler.
+app.config.globalProperties.$q.iconMapFn = iconMapFn;
 
 initTheme();
 app.use(createPinia());

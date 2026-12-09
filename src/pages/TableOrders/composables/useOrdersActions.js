@@ -1,6 +1,7 @@
 import { ref } from "vue";
 import { useRouter } from "vue-router";
 import { useOrders } from "@/stores/Orders";
+import { confirmDelete } from "@/services/confirm";
 
 export function useOrdersActions(canWrite) {
   const router = useRouter();
@@ -25,9 +26,10 @@ export function useOrdersActions(canWrite) {
     );
   };
 
-  const removeOrder = async (id, name, isDraft, isPublic) => {
-    await store.deleteOrder(id, name, isDraft, isPublic);
-  };
+  const removeOrder = (id, name, isDraft, isPublic) =>
+    confirmDelete(`Удалить заказ «${name}»?`, () =>
+      store.deleteOrder(id, name, isDraft, isPublic)
+    );
 
   return {
     addItem,

@@ -1,6 +1,6 @@
 import { createApp } from "vue";
 import { createPinia } from "pinia";
-import { Quasar, Notify } from "quasar";
+import { Quasar, Notify, Dialog } from "quasar";
 
 import "quasar/src/css/index.sass";
 import "@quasar/extras/material-symbols-rounded/material-symbols-rounded.css";
@@ -18,7 +18,7 @@ import { iconMapFn } from "@/services/icons";
 const app = createApp(App);
 
 app.use(Quasar, {
-  plugins: { Notify },
+  plugins: { Notify, Dialog },
   lang: langRu,
   config: {
     notify: { position: "top-right", timeout: 2500, progress: true },

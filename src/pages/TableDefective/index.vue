@@ -4,7 +4,7 @@ import { useDefectiveActions } from "./composables/useDefectiveActions";
 import { useDefectiveFilters } from "./composables/useDefectiveFilters";
 
 const { storeDefective, pagination } = useDefectiveTable();
-const { handleUpdate, handlerFocusInput } = useDefectiveActions();
+const { handleUpdate, handleDelete, handlerFocusInput } = useDefectiveActions();
 const { searchQuery, fetchSearchResults } = useDefectiveFilters();
 </script>
 
@@ -81,7 +81,7 @@ const { searchQuery, fetchSearchResults } = useDefectiveFilters();
             dense
             color="negative"
             icon="delete"
-            @click="storeDefective.handleDelete(props.row)"
+            @click="handleDelete(props.row)"
           >
             <q-tooltip>Удалить</q-tooltip>
           </q-btn>

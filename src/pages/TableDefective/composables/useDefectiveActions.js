@@ -1,4 +1,5 @@
 import { useDefective } from "@/stores/Defective";
+import { confirmDelete } from "@/services/confirm";
 
 export function useDefectiveActions() {
   const storeDefective = useDefective();
@@ -12,12 +13,19 @@ export function useDefectiveActions() {
     }
   }
 
+  const handleDelete = (row) =>
+    confirmDelete(
+      `Удалить брак «${row.name} ${row.length}X${row.width}X${row.thickness}»?`,
+      () => storeDefective.handleDelete(row)
+    );
+
   function handlerFocusInput(row) {
     row.isChanged = true;
   }
 
   return {
     handleUpdate,
+    handleDelete,
     handlerFocusInput,
   };
 }

@@ -1,0 +1,33 @@
+import axios from "axios";
+import { ApiUrl } from "@/services/api";
+import { logout } from "@/services/authService";
+import router from "@/router";
+
+// Токен добавляется только к запросам на наш API (не к presigned PUT в S3).
+const isApi = (config) => config.url?.startsWith(ApiUrl);
+
+axios.interceptors.request.use((config) => {
+  const token = localStorage.getItem("accessToken");
+  if (token && isApi(config)) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
+
+// На 401 — один раз обновить токен и повторить запрос; параллельные запросы ждут один refresh.
+let refreshing = null;
+axios.interceptors.response.use(null, async (error) => {
+  const { config, response } = error;
+  if (response?.status !== 401 || !isApi(config) || config.url.includes("/auth/") || config._retried) throw error;
+
+  config._retried = true;
+  try {
+    refreshing ??= axios
+      .post(`${ApiUrl}/auth/refresh`, { refreshToken: localStorage.getItem("refreshToken") })
+      .finally(() => (refreshing = null));
+    localStorage.setItem("accessToken", (await refreshing).data.accessToken);
+    return axios(config);
+  } catch {
+    await logout();
+    router.push("/login");
+    throw error;
+  }
+});

@@ -153,7 +153,7 @@
               <template v-else-if="col.name === 'action'">
                 <div @click.stop>
                   <q-btn
-                    v-if="permissionStore.isOwner == 'true' || props.row.isDraft"
+                    v-if="permissionStore.isOwner || props.row.isDraft"
                     color="red"
                     icon="delete"
                     round

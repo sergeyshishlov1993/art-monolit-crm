@@ -1,45 +1,26 @@
 import { defineStore } from "pinia";
-import { ref, computed } from "vue";
+import { ref } from "vue";
 
+// Единственный источник прав в UI. isOwner — всегда boolean.
 export const usePermissionStore = defineStore("permissions", () => {
-  const permissions = ref([]);
-  const isOwner = ref(false);
+  const permissions = ref(JSON.parse(localStorage.getItem("permissions") || "[]"));
+  const isOwner = ref(localStorage.getItem("isOwner") === "true");
   const isCollapsed = ref(true);
 
-  function initializeStore() {
-    const storedPermissions = localStorage.getItem("permissions");
-    const storedIsOwner = localStorage.getItem("isOwner");
-
-    if (storedPermissions) {
-      permissions.value = JSON.parse(storedPermissions);
-    }
-
-    if (storedIsOwner) {
-      isOwner.value = localStorage.getItem("isOwner");
-    }
-  }
-
-  function setPermissions(newPermissions) {
+  function setAuth(newPermissions, owner) {
     permissions.value = newPermissions;
+    isOwner.value = !!owner;
     localStorage.setItem("permissions", JSON.stringify(newPermissions));
+    localStorage.setItem("isOwner", String(!!owner));
   }
 
-  function clearPermissions() {
+  function clear() {
     permissions.value = [];
-    localStorage.removeItem("permissions");
+    isOwner.value = false;
   }
 
-  const hasPermission = computed(
-    () => (permission) => permissions.value.includes(permission)
-  );
+  // Владелец может всё — как на бэке.
+  const hasPermission = (permission) => isOwner.value || permissions.value.includes(permission);
 
-  return {
-    permissions,
-    initializeStore,
-    setPermissions,
-    clearPermissions,
-    hasPermission,
-    isOwner,
-    isCollapsed,
-  };
+  return { permissions, isOwner, isCollapsed, setAuth, clear, hasPermission };
 });

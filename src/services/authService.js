@@ -3,75 +3,28 @@ import { usePermissionStore } from "@/stores/PermissionStore";
 import { useUserStore } from "@/stores/User";
 import { ApiUrl } from "@/services/api";
 
+const AUTH_KEYS = ["accessToken", "refreshToken", "permissions", "isOwner", "user"];
+
 export async function login(name, password) {
-  try {
-    const response = await axios.post(`${ApiUrl}/auth/login`, {
-      name,
-      password,
-    });
+  const { data } = await axios.post(`${ApiUrl}/auth/login`, { name, password });
 
-    const { accessToken, permissions, refreshToken, user } = response.data;
+  localStorage.setItem("accessToken", data.accessToken);
+  localStorage.setItem("refreshToken", data.refreshToken);
+  useUserStore().setUser(data.user);
+  usePermissionStore().setAuth(data.permissions, data.user.isOwner);
 
-    localStorage.setItem("accessToken", accessToken);
-    localStorage.setItem("refreshToken", refreshToken);
-    localStorage.setItem("permissions", JSON.stringify(permissions));
-    localStorage.setItem("isOwner", user.isOwner);
-    localStorage.setItem("user", JSON.stringify(user));
-
-    const userStore = useUserStore();
-    userStore.user = user;
-
-    const permissionStore = usePermissionStore();
-    permissionStore.setPermissions(permissions);
-    permissionStore.isOwner = user.isOwner;
-
-    return response.data;
-  } catch (error) {
-    console.error("Login error:", error);
-    throw error;
-  }
+  return data;
 }
 
-export function getAccessToken() {
-  return localStorage.getItem("accessToken");
-}
-
-export function getRefreshToken() {
-  return localStorage.getItem("refreshToken");
-}
-
+// Локальное состояние чистится всегда, даже если сервер недоступен.
 export async function logout() {
-  const accessToken = getAccessToken();
-  const refreshToken = getRefreshToken();
   try {
-    const response = await axios.post(`${ApiUrl}/auth/logout`, {
-      accessToken,
-      refreshToken,
-    });
-
-    localStorage.removeItem("accessToken");
-    localStorage.removeItem("refreshToken", refreshToken);
-    localStorage.removeItem("permissions");
-    localStorage.removeItem("isOwner");
-    localStorage.removeItem("user");
+    await axios.post(`${ApiUrl}/auth/logout`, { refreshToken: localStorage.getItem("refreshToken") });
   } catch (error) {
-    console.error("ERROR LOGOUT", error);
-  }
-}
-
-export async function refreshToken() {
-  try {
-    const refreshToken = localStorage.getItem("refreshToken");
-    if (!refreshToken) throw new Error("No refresh token found");
-
-    const response = await axios.post("/api/refresh", { refreshToken });
-    const { accessToken } = response.data;
-
-    localStorage.setItem("accessToken", accessToken);
-
-    return accessToken;
-  } catch (error) {
-    console.error("Error refreshing token:", error);
-    throw error;
+    console.error("Logout error:", error);
+  } finally {
+    AUTH_KEYS.forEach((key) => localStorage.removeItem(key));
+    usePermissionStore().clear();
+    useUserStore().user = null;
   }
 }

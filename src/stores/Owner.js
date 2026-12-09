@@ -569,7 +569,8 @@ export const useOwner = defineStore("owner", () => {
         `${ApiUrl}/owner/update-user/${row.id}`,
         {
           name: row.name,
-          password: row.password + "",
+          // Пустой пароль не отправляем — бэк оставит старый.
+          password: row.password || undefined,
           roleId: row.selectedRoleId,
           address: row.address,
         }

@@ -1,23 +1,13 @@
 import { defineStore } from "pinia";
-import { ref, onMounted } from "vue";
+import { ref } from "vue";
 
 export const useUserStore = defineStore("user", () => {
-  const user = ref(null);
+  const user = ref(JSON.parse(localStorage.getItem("user") || "null"));
 
-  function loadUserFromStorage() {
-    const storedUser = localStorage.getItem("user");
-    if (storedUser) {
-      try {
-        user.value = JSON.parse(storedUser);
-      } catch (error) {
-        console.error("Ошибка при загрузке пользователя:", error);
-      }
-    }
+  function setUser(newUser) {
+    user.value = newUser;
+    localStorage.setItem("user", JSON.stringify(newUser));
   }
 
-  onMounted(() => {
-    loadUserFromStorage();
-  });
-
-  return { user, loadUserFromStorage };
+  return { user, setUser };
 });

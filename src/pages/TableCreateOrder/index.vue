@@ -199,7 +199,6 @@ const handleSaveShortcut = (event) => {
 
 onMounted(async () => {
   window.addEventListener("keydown", handleSaveShortcut);
-  userStore.loadUserFromStorage();
 
   if (isOrderCreated.value) {
     await distributeData();

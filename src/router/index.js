@@ -30,19 +30,21 @@ const router = createRouter({
           path: "/create",
           name: "orders-create",
           component: () => import("../pages/TableCreateOrder/index.vue"),
-          meta: { requiresPermission: "can_write_order" },
+          meta: { requiresPermission: "can_write_orders" },
         },
 
         {
           path: "/read-order",
           name: "readOrder",
           component: () => import("../pages/TableReadOrder/index.vue"),
+          meta: { requiresPermission: "orders" },
         },
 
         {
           path: "/owner",
           name: "owner",
           component: () => import("../pages/TableOwner/index.vue"),
+          meta: { ownerOnly: true },
         },
 
         {
@@ -104,51 +106,19 @@ const router = createRouter({
   ],
 });
 
-router.beforeEach((to, from, next) => {
+router.beforeEach((to) => {
   const permissionStore = usePermissionStore();
 
-  if (to.name === "Hello") {
-    if (permissionStore.isOwner == "true") {
-      next("/owner");
-    } else if (permissionStore.permissions.length > 0) {
-      next();
-    } else {
-      next("/login");
-    }
-    return;
+  if (to.name === "login") return true;
+  if (!localStorage.getItem("accessToken")) return "/login";
+  if (to.name === "Hello" && permissionStore.isOwner) return "/owner";
+  if (to.meta.ownerOnly && !permissionStore.isOwner) return "/";
+  // Без права записи заказ открывается на просмотр (с тем же id в query).
+  if (to.name === "orders-create" && !permissionStore.hasPermission("can_write_orders")) {
+    return { name: "readOrder", query: to.query };
   }
-
-  if (to.path === "/owner") {
-    if (permissionStore.isOwner == "true") {
-      next();
-    } else {
-      next("/");
-    }
-    return;
-  }
-
-  if (to.path === "/create") {
-    if (permissionStore.hasPermission("can_write_orders")) {
-      next();
-    } else {
-      next(`/read-order`);
-    }
-    return;
-  }
-
-  if (to.meta.requiresPermission) {
-    const hasPermission = permissionStore.hasPermission(
-      to.meta.requiresPermission
-    );
-
-    if (hasPermission) {
-      next();
-    } else {
-      next("/login");
-    }
-  } else {
-    next();
-  }
+  if (to.meta.requiresPermission && !permissionStore.hasPermission(to.meta.requiresPermission)) return "/";
+  return true;
 });
 
 export default router;

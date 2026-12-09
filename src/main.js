@@ -36,8 +36,6 @@ app.use(Quasar, {
 const pinia = createPinia();
 app.use(pinia);
 
-import { usePermissionStore } from "@/stores/PermissionStore";
-const permissionStore = usePermissionStore();
-permissionStore.initializeStore();
+import "@/services/http";
 
 app.use(BootstrapVue3).use(router).mount("#app");

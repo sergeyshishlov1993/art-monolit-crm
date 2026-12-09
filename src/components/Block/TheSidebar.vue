@@ -42,9 +42,6 @@ function selectedPage(name) {
 
 async function logoutUser() {
   await logout();
-
-  permissionStore.clearPermissions();
-
   router.push("/login");
 }
 </script>

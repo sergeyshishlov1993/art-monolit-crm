@@ -42,9 +42,11 @@
 <script setup>
 import { ref } from "vue";
 import { useRouter } from "vue-router";
+import { useQuasar } from "quasar";
 import { login } from "@/services/authService";
 
 const router = useRouter();
+const $q = useQuasar();
 const name = ref("");
 const password = ref("");
 
@@ -58,12 +60,13 @@ async function loginUser() {
     await login(name.value, password.value.toString());
     router.push("/");
   } catch (error) {
-    console.error("error login", error);
+    const message = error.response?.data?.error || "Сервер недоступен";
+    $q.notify({ message, color: "negative", icon: "error", position: "top-right" });
   }
 }
 
 const onReset = () => {
-  email.value = "";
+  name.value = "";
   password.value = "";
 };
 </script>

@@ -39,11 +39,10 @@ const sortedRows = computed(() => {
   const result = reactive([]);
 
   headers.forEach((header) => {
-    result.push(header);
     const relatedRows = data.value.filter(
       (row) => row.parentTitle === header.header
     );
-    result.push(...relatedRows);
+    if (relatedRows.length) result.push(header, ...relatedRows);
   });
 
   return result;

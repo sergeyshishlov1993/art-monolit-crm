@@ -37,18 +37,6 @@
     <template v-slot:body-cell-delete="props">
       <q-td :props="props">
         <q-btn
-          flat
-          round
-          dense
-          color="primary"
-          icon="edit"
-          @click="storeOwner.createStore(props.row)"
-          v-if="props.row.isCreated"
-        >
-          <q-tooltip>Добавить</q-tooltip>
-        </q-btn>
-
-        <q-btn
           :disable="!props.row.isChanged"
           flat
           round
@@ -56,7 +44,6 @@
           color="primary"
           icon="sync"
           @click="storeOwner.updateStore(props.row)"
-          v-if="!props.row.isCreated"
         >
           <q-tooltip>Изменить</q-tooltip>
         </q-btn>

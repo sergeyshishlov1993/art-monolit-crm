@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import StockItemDialog from "@/components/Block/StockItemDialog.vue";
+import AddItemDialog from "@/components/Block/AddItemDialog.vue";
 import { useArrivalTable } from "./composables/useArrivalTable";
 import { useArrivalActions } from "./composables/useArrivalActions";
 import { useArrivalFilters } from "./composables/useArrivalFilters";
@@ -96,7 +96,7 @@ const addFields = storeArrival.columns.filter((c) => !["accountNumber", "created
       </template>
     </app-table>
 
-    <stock-item-dialog
+    <add-item-dialog
       v-model="showAdd"
       title="Новый приход"
       :fields="addFields"

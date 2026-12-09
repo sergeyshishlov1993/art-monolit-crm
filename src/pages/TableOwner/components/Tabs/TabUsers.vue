@@ -75,24 +75,6 @@
     <template v-slot:body-cell-delete="props">
       <q-td :props="props">
         <q-btn
-          flat
-          round
-          dense
-          color="primary"
-          icon="edit"
-          @click="
-            trimAllFields(props.row);
-            storeOwner.createUserAssignRole({
-              ...props.row,
-              selectedRoleId: selectedRoles[props.row.id],
-            });
-          "
-          v-if="props.row.isCreated"
-        >
-          <q-tooltip>Добавить</q-tooltip>
-        </q-btn>
-
-        <q-btn
           :disable="!props.row.isChanged"
           flat
           round
@@ -105,7 +87,6 @@
               selectedRoleId: selectedRoles[props.row.id],
             })
           "
-          v-if="!props.row.isCreated"
         >
           <q-tooltip>Изменить</q-tooltip>
         </q-btn>
@@ -127,7 +108,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from "vue";
+import { ref, reactive, onMounted, watch } from "vue";
 import { useOwner } from "@/stores/Owner";
 import type { UserTableRow } from "@/stores/Owner";
 
@@ -171,13 +152,14 @@ const handleRoleChange = (userId: string, row: UserTableRow) => {
   touchInput(row);
 };
 
-const trimAllFields = (row: Record<string, unknown>) => {
-  Object.keys(row).forEach((key) => {
-    if (typeof row[key] === "string") {
-      row[key] = row[key].trim();
-    }
-  });
-};
+// список перечитан (например, после создания из окна) — проставить роль и магазин новым строкам
+watch(
+  () => storeOwner.rowsUser,
+  () => {
+    initializeRoles();
+    initializeStores();
+  }
+);
 
 onMounted(() => {
   storeOwner.getAllUsers().then(() => {

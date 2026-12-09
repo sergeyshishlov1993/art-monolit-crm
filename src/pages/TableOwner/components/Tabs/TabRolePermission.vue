@@ -45,24 +45,6 @@
     <template v-slot:body-cell-delete="props">
       <q-td :props="props">
         <q-btn
-          v-if="props.row.isCreated"
-          flat
-          round
-          dense
-          color="primary"
-          icon="edit"
-          @click="
-            storeOwner.createRoleWithPermissions(
-              props.row,
-              getPermissionIds(props.row)
-            )
-          "
-        >
-          <q-tooltip>Добавить</q-tooltip>
-        </q-btn>
-
-        <q-btn
-          v-if="!props.row.isCreated"
           :disable="!props.row.isChanged"
           flat
           round

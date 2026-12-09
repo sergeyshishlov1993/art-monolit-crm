@@ -5,8 +5,11 @@ import axios from "axios";
 import { ApiUrl } from "@/services/api";
 import type { QTableColumn } from "quasar";
 import type {
+  OwnerCreateRoleRequest,
   OwnerCreateRoleResponse,
+  OwnerCreateStoreRequest,
   OwnerCreateStoreResponse,
+  OwnerCreateUserRequest,
   OwnerCreateUserResponse,
   OwnerDeleteRoleResponse,
   OwnerDeleteStoreResponse,
@@ -296,47 +299,6 @@ export const useOwner = defineStore("owner", () => {
     })),
   ]);
 
-  function addRowRole() {
-    rowsRole.value.push({
-      id: crypto.randomUUID(),
-      accountNumber: rowsRole.value.length + 1,
-      name: "",
-      arrival: false,
-      calculation: false,
-      orders: false,
-      can_write_orders: false,
-      defective: false,
-      materials: false,
-      warehouse: false,
-      createdAt: new Date(),
-      isCreated: true,
-      isChanged: false,
-    });
-  }
-  function addRowUser() {
-    rowsUser.value.push({
-      id: crypto.randomUUID(),
-      accountNumber: rowsUser.value.length + 1,
-      name: "",
-      password: "",
-      address: "",
-      role: "",
-      createdAt: new Date(),
-      isCreated: true,
-      isChanged: false,
-    });
-  }
-  function addRowStores() {
-    rowsStores.value.push({
-      id: crypto.randomUUID(),
-      accountNumber: rowsStores.value.length + 1,
-      name: "",
-      createdAt: new Date(),
-      isCreated: true,
-      isChanged: false,
-    });
-  }
-
   function formatDate(dateString: string | number | Date) {
     const date = new Date(dateString);
 
@@ -347,89 +309,41 @@ export const useOwner = defineStore("owner", () => {
     return `${day}.${month}.${year}`;
   }
 
-  async function createUserAssignRole(row: UserRowWithRole) {
+  const notifyCreated = (message: string) =>
+    $q.notify({ message, color: "positive", icon: "check_circle", position: "top-right", timeout: 2500 });
+
+  // Создание из окна: после успеха перечитываем список, ошибку показывает общий перехватчик axios.
+  async function createUser(data: OwnerCreateUserRequest) {
     try {
-      const response = await axios.post<OwnerCreateUserResponse>(`${ApiUrl}/owner/create-user`, {
-        name: row.name,
-        password: row.password,
-        roleId: row.selectedRoleId,
-        address: row.address,
-      });
-
-      $q.notify({
-        message: "Пользователь создан !",
-        color: "positive",
-        icon: "check_circle",
-        position: "top-right",
-        timeout: 2500,
-      });
-
-      const idx = rowsUser.value.findIndex((el) => el.id === row.id);
-      rowsUser.value[idx].isCreated = false;
-      rowsUser.value[idx].isChanged = false;
-
-      return response.data;
+      await axios.post<OwnerCreateUserResponse>(`${ApiUrl}/owner/create-user`, data);
+      notifyCreated("Пользователь создан !");
+      await getAllUsers();
+      return true;
     } catch (err) {
-      console.error("Error creating role:", err);
-      // @ts-expect-error -- error нигде не объявлен: в рантайме ReferenceError, поведение не меняем
-      error.value = err.response?.data?.error || "Unknown error occurred";
-
+      console.error("Error creating user:", err);
+      return false;
     }
   }
-  async function createRoleWithPermissions(row: RoleRow, permissionIds: string[]) {
+  async function createRole(data: OwnerCreateRoleRequest) {
     try {
-      const response = await axios.post<OwnerCreateRoleResponse>(
-        `${ApiUrl}/owner/create-role-with-permissions`,
-        {
-          name: row.name,
-          permissionIds,
-        }
-      );
-
-      $q.notify({
-        message: "Роль успешно создана !",
-        color: "positive",
-        icon: "check_circle",
-        position: "top-right",
-        timeout: 2500,
-      });
-
-      const idx = rowsRole.value.findIndex((el) => el.id === row.id);
-      rowsRole.value[idx].isCreated = false;
-      rowsRole.value[idx].isChanged = false;
-
-      return response.data;
+      await axios.post<OwnerCreateRoleResponse>(`${ApiUrl}/owner/create-role-with-permissions`, data);
+      notifyCreated("Роль успешно создана !");
+      await getAllRows();
+      return true;
     } catch (err) {
       console.error("Error creating role:", err);
-      // @ts-expect-error -- error нигде не объявлен: в рантайме ReferenceError, поведение не меняем
-      error.value = err.response?.data?.error || "Unknown error occurred";
-
+      return false;
     }
   }
-  async function createStore(row: StoreTableRow) {
+  async function createStore(data: OwnerCreateStoreRequest) {
     try {
-      const response = await axios.post<OwnerCreateStoreResponse>(`${ApiUrl}/owner/create-store`, {
-        name: row.name,
-      });
-
-      $q.notify({
-        message: "Магазин добавлен!",
-        color: "positive",
-        icon: "check_circle",
-        position: "top-right",
-        timeout: 2500,
-      });
-
-      const idx = rowsStores.value.findIndex((el) => el.id === row.id);
-      rowsStores.value[idx].isCreated = false;
-      rowsStores.value[idx].isChanged = false;
-
-      return response.data;
+      await axios.post<OwnerCreateStoreResponse>(`${ApiUrl}/owner/create-store`, data);
+      notifyCreated("Магазин добавлен!");
+      await getAllStores();
+      return true;
     } catch (err) {
-      console.error("Error creating role:", err);
-      // @ts-expect-error -- error нигде не объявлен: в рантайме ReferenceError, поведение не меняем
-      error.value = err.response?.data?.error || "Unknown error occurred";
-
+      console.error("Error creating store:", err);
+      return false;
     }
   }
   async function getAllUsers() {
@@ -621,14 +535,11 @@ export const useOwner = defineStore("owner", () => {
   }
 
   return {
-    addRowUser,
-    addRowRole,
-    addRowStores,
     columnsUser,
     columnRols,
     columnStores,
-    createRoleWithPermissions,
-    createUserAssignRole,
+    createRole,
+    createUser,
     createStore,
     formatDate,
     formattedRoles,

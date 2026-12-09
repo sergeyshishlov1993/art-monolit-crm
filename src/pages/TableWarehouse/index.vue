@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import StockItemDialog from "@/components/Block/StockItemDialog.vue";
+import AddItemDialog from "@/components/Block/AddItemDialog.vue";
 import { useWarehouseLogic } from "./composables/useWarehouseLogic";
 import { useWarehouseSearch } from "./composables/useWarehouseSearch";
 import {
@@ -96,7 +96,7 @@ const addFields = storeWarehouse.columns.filter((c) => !["accountNumber", "creat
       </template>
     </app-table>
 
-    <stock-item-dialog
+    <add-item-dialog
       v-model="showAdd"
       title="Новая позиция на складе"
       :fields="addFields"

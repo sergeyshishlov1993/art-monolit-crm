@@ -16,7 +16,6 @@ export function usePreOrderActions() {
         store.rows.length + 1
       }&isCreated=true`
     );
-    store.addRow();
     isCreated.value = true;
   };
 
@@ -33,7 +32,6 @@ export function usePreOrderActions() {
         storeOrders.rows.length + 1
       }&isCreated=true&isMoved=true&preOrderId=${item.id}`
     );
-    storeOrders.addRow();
   };
 
   const removeItem = async (id) => {

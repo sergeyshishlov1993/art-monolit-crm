@@ -11,7 +11,6 @@ export function useOrdersActions(canWrite) {
     router.push(
       `/create?id=id&accountNumber=${store.rows.length + 1}&isCreated=true`
     );
-    store.addRow();
     store.clearDraft();
     isCreated.value = true;
   };

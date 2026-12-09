@@ -279,25 +279,6 @@ export const useOrders = defineStore("orders", () => {
     });
   }
 
-  function addRow() {
-    rows.value.push({
-      id: crypto.randomUUID(),
-      firs_name: "",
-      second_name: "",
-      phone: "",
-      name: "",
-      prepayment: 0,
-      pay: 0,
-      totalPrice: 0,
-      status: "new",
-      source: "fb",
-      store: "КС",
-      action: "",
-      isDraft: false,
-      isPublic: false,
-      date: getCurrentDate(),
-    });
-  }
   function formatDate(dateString) {
     const date = new Date(dateString);
 
@@ -364,7 +345,6 @@ export const useOrders = defineStore("orders", () => {
   }
 
   return {
-    addRow,
     calculateOrders,
     columns,
     createOrder,

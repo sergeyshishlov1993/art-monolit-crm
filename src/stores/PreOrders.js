@@ -96,22 +96,6 @@ export const usePreOrders = defineStore("preOrders", () => {
     descending: true,
   });
 
-  function addRow() {
-    rows.value.push({
-      id: crypto.randomUUID(),
-      firs_name: "",
-      second_name: "",
-      phone: "",
-      name: "",
-      prepayment: 0,
-      pay: 0,
-      totalPrice: 0,
-      source: "fb",
-      store: "КС",
-      action: "",
-      date: getCurrentDate(),
-    });
-  }
   function formatDate(dateString) {
     const date = new Date(dateString);
 
@@ -224,7 +208,6 @@ export const usePreOrders = defineStore("preOrders", () => {
   }
 
   return {
-    addRow,
     columns,
     createPreOrder,
     deletePreOrder,

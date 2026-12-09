@@ -31,7 +31,7 @@ export function useOrderActions(
       id: crypto.randomUUID(),
       ...dataTable.customer,
       isDraft: true,
-      isPublick: false,
+      isPublic: false,
       storeAddress: userStore.user.address,
       source: selectedSource.value,
       totalPrice: totalPrice.value,
@@ -53,12 +53,8 @@ export function useOrderActions(
           dataTable.rowsServices,
           dataTable.rowsWorks
         );
-
-        router.push("/calculate");
       } else {
-        isProcessing.value = true;
-
-        storePreOrder.updatePreOrder(
+        await storePreOrder.updatePreOrder(
           route.query.id,
           order,
           order.dataTable.rowsMaterials,
@@ -68,8 +64,6 @@ export function useOrderActions(
       }
 
       isOrderCreated.value = false;
-      isProcessing.value = false;
-
       router.push("/calculate");
     } catch (error) {
       $q.notify({

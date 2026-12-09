@@ -121,10 +121,6 @@ export const useOrders = defineStore("orders", () => {
       orderServices: services,
       orderWorks: works,
       rowsPhotos: serializablePhoto,
-
-      headers: {
-        "Content-Type": "multipart/form-data",
-      },
     });
 
     $q.notify({
@@ -239,11 +235,6 @@ export const useOrders = defineStore("orders", () => {
         params,
       });
 
-      if (!response.data.orders || response.data.orders.length === 0) {
-        console.warn("⚠️ Нет данных для текущей страницы!");
-        return;
-      }
-
       rows.value = response.data.orders.map((order) => ({
         ...order,
         activeStatuses: getActiveStatuses(order.OrderStatuses[0] || {}),
@@ -273,15 +264,8 @@ export const useOrders = defineStore("orders", () => {
     } finally {
     }
   }
-  async function movePreOrderToOrder(id) {
-    try {
-      const response = axios.put(
-        `${ApiUrl}/pre-orders/update-preorder-status/${id.value}`
-      );
-    } catch (error) {
-      console.error("error", error);
-    }
-  }
+  // Ошибка уходит вызывающему — он покажет её и не уйдёт со страницы.
+  const movePreOrderToOrder = (id) => axios.put(`${ApiUrl}/pre-orders/update-preorder-status/${id.value}`);
   async function updateOrder(
     id,
     order,
@@ -291,24 +275,22 @@ export const useOrders = defineStore("orders", () => {
     works,
     photo
   ) {
-    try {
-      const response = await axios.put(`${ApiUrl}/orders/update/${id}`, {
-        orderData: order,
-        orderDeads: deads,
-        orderMaterials: materials,
-        orderServices: services,
-        orderWorks: works,
-        rowsPhotos: photo,
-      });
+    await axios.put(`${ApiUrl}/orders/update/${id}`, {
+      orderData: order,
+      orderDeads: deads,
+      orderMaterials: materials,
+      orderServices: services,
+      orderWorks: works,
+      rowsPhotos: photo,
+    });
 
-      $q.notify({
-        message: `${order.name} успешно был обновлен!`,
-        color: "positive",
-        icon: "check_circle",
-        position: "top-right",
-        timeout: 2500,
-      });
-    } catch (error) {}
+    $q.notify({
+      message: `${order.name} успешно был обновлен!`,
+      color: "positive",
+      icon: "check_circle",
+      position: "top-right",
+      timeout: 2500,
+    });
   }
 
   function addRow() {
@@ -389,10 +371,10 @@ export const useOrders = defineStore("orders", () => {
 
   async function removeFromS3(fileKey) {
     try {
-      const response = await axios.delete(
-        `${ApiUrl}/orders/delete-from-s3?fileKey=${fileKey}`
-      );
-    } catch (error) {}
+      await axios.delete(`${ApiUrl}/orders/delete-from-s3`, { params: { fileKey } });
+    } catch (error) {
+      console.error("Не удалось удалить файл из S3:", error);
+    }
   }
 
   return {

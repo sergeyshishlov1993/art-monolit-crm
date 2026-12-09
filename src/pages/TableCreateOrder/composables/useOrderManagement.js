@@ -88,6 +88,12 @@ export function useOrderManagement(
   async function saveOrder() {
     isProcessing.value = true;
 
+    if (finalPrice.value < 0) {
+      $q.notify({ message: "Скидка и предоплата больше суммы заказа", color: "negative", icon: "error", position: "top-right" });
+      isProcessing.value = false;
+      return;
+    }
+
     if (!validateCustomerData(dataTable.customer)) {
       isProcessing.value = false;
       console.warn("❌ Валидация не пройдена!");
@@ -133,13 +139,9 @@ export function useOrderManagement(
           order.dataTable.rowsPhotos
         );
 
-        store.clearDraft();
-
         if (isMoved.value) {
           await store.movePreOrderToOrder(movedId);
         }
-
-        router.push("/orders");
       } else {
         await store.updateOrder(
           route.query.id,
@@ -150,16 +152,12 @@ export function useOrderManagement(
           order.dataTable.rowsWorks,
           order.dataTable.rowsPhotos
         );
-
-        store.clearDraft();
       }
 
-      isOrderCreated.value = false;
-      isProcessing.value = false;
-
-      router.push("/orders");
-
+      // Черновик чистим и уходим только после успешного сохранения.
       store.clearDraft();
+      isOrderCreated.value = false;
+      router.push("/orders");
     } catch (error) {
       $q.notify({
         message: `Ошибка: ${error.response?.data?.message || error.message}`,

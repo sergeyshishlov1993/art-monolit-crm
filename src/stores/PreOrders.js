@@ -149,8 +149,6 @@ export const usePreOrders = defineStore("preOrders", () => {
       position: "top-right",
       timeout: 2500,
     });
-    try {
-    } catch (error) {}
   }
   async function deletePreOrder(id) {
     try {
@@ -202,11 +200,6 @@ export const usePreOrders = defineStore("preOrders", () => {
       const response = await axios.get(`${ApiUrl}/pre-orders`, {
         params,
       });
-
-      if (!response.data.orders || response.data.orders.length === 0) {
-        console.warn("⚠️ Нет данных для текущей страницы!");
-        return;
-      }
 
       rows.value = response.data.orders;
 

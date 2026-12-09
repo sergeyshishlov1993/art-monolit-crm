@@ -165,10 +165,7 @@ export const useArrival = defineStore("arrival", () => {
   }
   async function handleAdd(item) {
     try {
-      const response = await axios.post(`${ApiUrl}/arrival/create`, {
-        arrivalData: item,
-      });
-
+      await axios.post(`${ApiUrl}/arrival/create`, { arrivalData: item });
 
       $q.notify({
         message: "Успешно cоздано!",
@@ -178,9 +175,7 @@ export const useArrival = defineStore("arrival", () => {
         timeout: 2500,
       });
 
-      const idx = rows.value.findIndex((el) => el.id === item.id);
-      rows.value[idx].isCreated = false;
-      rows.value[idx].isChanged = false;
+      Object.assign(item, { isCreated: false, isChanged: false });
     } catch (error) {
       console.error("error", error);
 

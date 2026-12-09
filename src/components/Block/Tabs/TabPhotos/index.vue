@@ -2,8 +2,7 @@
 import { ref, computed } from "vue";
 import { usePermissionStore } from "@/stores/PermissionStore";
 import TheTabs from "@/components/Block/TheTabs.vue";
-import TabPhotoCarvings from "./components/TabPhotoCarvings.vue";
-import TabPhotoArtistic from "./components/TabPhotoArtistic.vue";
+import TabPhoto from "./components/TabPhoto.vue";
 
 const props = defineProps({
   rows: Array,
@@ -14,27 +13,10 @@ const permissionStore = usePermissionStore();
 
 const canWrite = permissionStore.hasPermission("can_write_orders");
 
-const activeTabComponent = computed(() => {
-  switch (currentTab.value) {
-    case "Резные работы":
-      return TabPhotoCarvings;
-
-    case "Художественые работы":
-      return TabPhotoArtistic;
-  }
-});
-
+const tabTypes = { "Резные работы": "carvings", "Художественые работы": "artistic" };
 const activeTabProps = computed(() => {
-  switch (currentTab.value) {
-    case "Резные работы":
-      return { rows: props.rows.carvings, canWrite: canWrite };
-
-    case "Художественые работы":
-      return { rows: props.rows.artistic, canWrite: canWrite };
-
-    default:
-      return {};
-  }
+  const type = tabTypes[currentTab.value];
+  return { type, rows: props.rows[type], canWrite };
 });
 
 const currentTab = ref("Резные работы");
@@ -62,11 +44,7 @@ function addPhoto(item, type) {
   </div>
 
   <keep-alive>
-    <component
-      :is="activeTabComponent"
-      v-bind="activeTabProps"
-      @upload="addPhoto"
-    />
+    <TabPhoto :key="activeTabProps.type" v-bind="activeTabProps" @upload="addPhoto" />
   </keep-alive>
 </template>
 

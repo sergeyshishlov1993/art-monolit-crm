@@ -121,14 +121,10 @@ export const useWarehouse = defineStore("warehouse", () => {
   }
 
   async function handleAdd(item) {
-    const idx = rows.value.findIndex((el) => el.id === item.id);
-    rows.value[idx].isCreated = false;
-    rows.value[idx].isChanged = false;
-
     try {
-      const response = await axios.post(`${ApiUrl}/warehouse/create`, {
-        item,
-      });
+      await axios.post(`${ApiUrl}/warehouse/create`, { item });
+      // Флаги снимаем только после успеха — иначе несохранённая строка выглядит сохранённой.
+      Object.assign(item, { isCreated: false, isChanged: false });
 
       $q.notify({
         message: `Успешно добавлен в склад ${item.name} ${item.length}X${item.width}X${item.thickness}!`,
@@ -175,15 +171,9 @@ export const useWarehouse = defineStore("warehouse", () => {
     }
   }
   async function handleDelete(row) {
-    const index = rows.value.findIndex((item) => item.id === row.id);
-
-    if (index !== -1) {
-      rows.value.splice(index, 1);
-    }
     try {
-      const response = await axios.delete(
-        `${ApiUrl}/warehouse/delete/${row.id}`
-      );
+      await axios.delete(`${ApiUrl}/warehouse/delete/${row.id}`);
+      rows.value = rows.value.filter((item) => item.id !== row.id);
 
       $q.notify({
         message: `Позиция ${row.name} ${row.length}X${row.width}X${row.thickness} удалена!`,

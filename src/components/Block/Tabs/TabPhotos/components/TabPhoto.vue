@@ -1,5 +1,5 @@
 <template>
-  <div class="artistic">
+  <div :class="props.type">
     <div class="file-preview">
       <q-file
         v-if="props.canWrite"
@@ -51,6 +51,7 @@ import { ApiUrl } from "@/services/api";
 const props = defineProps({
   rows: Array,
   canWrite: Boolean,
+  type: String, // "carvings" | "artistic"
 });
 
 const emit = defineEmits(["upload"]);
@@ -99,13 +100,13 @@ const onFileChange = async (newFiles) => {
           url: fileUrl,
           key: fileKey,
           description: "",
-          type: "artistic",
+          type: props.type,
           isLoading: isLoading.value,
         };
 
         previewUrls.value.push(item);
 
-        emit("upload", previewUrls.value, "artistic");
+        emit("upload", previewUrls.value, props.type);
 
         setTimeout(() => {
           const uploadedFile = previewUrls.value.find((f) => f.id === item.id);
@@ -138,13 +139,13 @@ const enterDescription = (value, id) => {
   const idx = previewUrls.value.findIndex((el) => el.id === id);
   previewUrls.value[idx].description = value;
 
-  emit("upload", previewUrls.value, "artistic");
+  emit("upload", previewUrls.value, props.type);
 };
 
 const removeItem = (id) => {
   previewUrls.value = previewUrls.value.filter((file) => file.id !== id);
 
-  emit("upload", previewUrls.value, "artistic");
+  emit("upload", previewUrls.value, props.type);
 };
 </script>
 

@@ -16,3 +16,25 @@ describe("useCalcTotalPrice", () => {
     expect(calc.finalPrice.value).toBe(250);
   });
 });
+
+describe("useCalcTotalPrice — ввод денег", () => {
+  const calc = () => {
+    const c = useCalcTotalPrice({ rowsMaterials: [{ price: "100.50", quantity: "" }], rowsServices: [], rowsWorks: [] });
+    c.calcTotalPrice();
+    return c;
+  };
+
+  it("скидка с копейками не превращается в 15050", () => {
+    const c = calc();
+    c.calcFinalPrice({ target: { value: "50.25" } }, "sale");
+    expect(c.sale.value).toBe(50.25);
+    expect(c.finalPrice.value).toBe(50.25);
+  });
+
+  it("пустое количество = 1, ноль = 0", () => {
+    expect(calc().totalPrice.value).toBe(100.5);
+    const c = useCalcTotalPrice({ rowsMaterials: [{ price: "100", quantity: "0" }], rowsServices: [], rowsWorks: [] });
+    c.calcTotalPrice();
+    expect(c.totalPrice.value).toBe(0);
+  });
+});

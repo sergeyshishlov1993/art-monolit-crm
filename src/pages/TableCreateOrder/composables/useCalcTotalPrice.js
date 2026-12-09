@@ -1,4 +1,5 @@
 import { ref, computed } from "vue";
+import { toNumber, round2, quantity, formatMoney } from "@/utils/money";
 
 export function useCalcTotalPrice(dataTable) {
   const totalPrice = ref(0);
@@ -6,53 +7,28 @@ export function useCalcTotalPrice(dataTable) {
   const sale = ref(0);
   const prepayment = ref(0);
 
-  const formatFinalPrice = computed(() => formatCurrency(finalPrice.value));
-  const formattedPrepayment = computed(() => formatCurrency(prepayment.value));
-  const formatSale = computed(() => formatCurrency(sale.value));
-  const formatTotalPrice = computed(() => formatCurrency(totalPrice.value));
+  const formatFinalPrice = computed(() => formatMoney(finalPrice.value));
+  const formattedPrepayment = computed(() => formatMoney(prepayment.value));
+  const formatSale = computed(() => formatMoney(sale.value));
+  const formatTotalPrice = computed(() => formatMoney(totalPrice.value));
+
+  const sum = (rows, withQuantity) =>
+    rows.reduce((acc, row) => acc + toNumber(row.price) * (withQuantity ? quantity(row.quantity) : 1), 0);
+
+  const updateFinalPrice = () => (finalPrice.value = round2(totalPrice.value - sale.value - prepayment.value));
 
   function calcTotalPrice() {
-    const materials = dataTable.rowsMaterials.reduce((acc, row) => {
-      const price = parseFloat(row.price) || 0;
-      const qty = parseFloat(row.quantity) || 1;
-      return acc + price * qty;
-    }, 0);
-
-    const services = dataTable.rowsServices.reduce((acc, row) => {
-      const price = parseFloat(row.price) || 0;
-      return acc + price;
-    }, 0);
-
-    const works = dataTable.rowsWorks.reduce((acc, row) => {
-      const price = parseFloat(row.price) || 0;
-      return acc + price;
-    }, 0);
-
-    totalPrice.value = materials + services + works;
-    finalPrice.value = totalPrice.value - sale.value - prepayment.value;
+    // Материалы — цена × количество; услуги и работы — по цене (как было).
+    totalPrice.value = round2(
+      sum(dataTable.rowsMaterials, true) + sum(dataTable.rowsServices) + sum(dataTable.rowsWorks)
+    );
+    updateFinalPrice();
   }
 
   const calcFinalPrice = (event, name) => {
-    if (event && event.target) {
-      const value = Number(event.target.value.replace(/\D/g, "")) || 0;
-
-      switch (name) {
-        case "sale":
-          sale.value = value;
-          break;
-        case "prepayment":
-          prepayment.value = value;
-          break;
-      }
-    }
-
-    const priceAfterDiscount = totalPrice.value - sale.value;
-    finalPrice.value = priceAfterDiscount - prepayment.value;
-    return finalPrice.value;
-  };
-
-  const formatCurrency = (value) => {
-    return parseFloat(value || 0).toLocaleString("ru-RU");
+    if (name === "sale") sale.value = toNumber(event?.target?.value);
+    if (name === "prepayment") prepayment.value = toNumber(event?.target?.value);
+    return updateFinalPrice();
   };
 
   return {

@@ -191,6 +191,15 @@ const activeTabProps = computed(() => {
 const form = ref(null);
 const onSave = () => form.value.validate().then(saveOrder);
 
+// «Отменить» у нового заказа выбрасывает черновик (у сохранённого заказа черновика нет).
+const onCancel = () => {
+  if (!dataTable.customer.isPublic) {
+    store.clearDraft();
+    store.rows = store.rows.filter((row) => !row.isDraft);
+  }
+  router.push("/orders");
+};
+
 const handleSaveShortcut = (event) => {
   if ((event.ctrlKey || event.metaKey) && event.key === "s") {
     event.preventDefault();
@@ -446,7 +455,7 @@ onUnmounted(() => {
         icon="picture_as_pdf"
         @click="generatePDF"
       />
-      <q-btn flat no-caps label="Отменить" to="/orders" />
+      <q-btn flat no-caps label="Отменить" @click="onCancel" />
       <q-btn
         :disable="isProcessing"
         unelevated

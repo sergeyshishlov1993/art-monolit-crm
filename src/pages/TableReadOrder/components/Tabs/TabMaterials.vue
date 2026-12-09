@@ -36,13 +36,15 @@
     </app-table>
   </div>
 </template>
-<script setup>
+<script setup lang="ts">
 import { ref } from "vue";
-const props = defineProps({
-  rows: Array,
-});
+import type { QTableColumn } from "quasar";
+import type { OrderFormMaterial } from "@/stores/Orders";
+const props = defineProps<{
+  rows?: OrderFormMaterial[];
+}>();
 
-const columns = ref([
+const columns = ref<QTableColumn[]>([
   {
     name: "accountNumber",
     required: true,

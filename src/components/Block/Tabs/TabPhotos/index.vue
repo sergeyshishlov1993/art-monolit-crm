@@ -1,31 +1,35 @@
-<script setup>
+<script setup lang="ts">
 import { ref, computed } from "vue";
+import type { PropType } from "vue";
 import { usePermissionStore } from "@/stores/PermissionStore";
 import TabPhoto from "./components/TabPhoto.vue";
+import type { OrderFormPhoto, OrderFormPhotos } from "@/stores/Orders";
+import type { PhotoType } from "@/pages/TableCreateOrder/composables/useOrderManagement";
 
 const props = defineProps({
-  rows: Array,
+  // баг, рантайм не меняем: объявлен Array, а приходит объект { carvings, artistic } (dataTable.rowsPhotos)
+  rows: Array as unknown as PropType<OrderFormPhotos>,
 });
-const emit = defineEmits(["updateParents"]);
+const emit = defineEmits<{ updateParents: [item: OrderFormPhoto[], type: PhotoType | undefined] }>();
 
 const permissionStore = usePermissionStore();
 
 const canWrite = permissionStore.hasPermission("can_write_orders");
 
-const tabTypes = { "Резные работы": "carvings", "Художественые работы": "artistic" };
+const tabTypes: Record<string, PhotoType> = { "Резные работы": "carvings", "Художественые работы": "artistic" };
 const activeTabProps = computed(() => {
   const type = tabTypes[currentTab.value];
-  return { type, rows: props.rows[type], canWrite };
+  return { type, rows: props.rows![type], canWrite }; // rows не обязательный, как и раньше — родители передают его всегда
 });
 
 const currentTab = ref("Резные работы");
 const tabs = [{ name: "Резные работы" }, { name: "Художественые работы" }];
 
-function changeTab(name) {
+function changeTab(name: string) {
   currentTab.value = name;
 }
 
-function addPhoto(item, type) {
+function addPhoto(item: OrderFormPhoto[], type: PhotoType | undefined) {
   emit("updateParents", item, type);
 }
 </script>

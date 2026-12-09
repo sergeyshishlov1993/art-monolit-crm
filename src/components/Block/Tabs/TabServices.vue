@@ -1,22 +1,28 @@
-<script setup>
+<script setup lang="ts">
 import { ref, computed, onMounted, watchEffect } from "vue";
+import type { QTableColumn } from "quasar";
 import TabTableSelector from "@/components/Block/Tabs/TabTableSelector/index.vue";
 import TheModalWindow from "@/components/Block/Tabs/TabTableSelector/components/TheModalWindow.vue";
 import { useTableState } from "./composables/useTableState";
+import type { TabRow } from "./composables/useTableState";
+import type { OrderFormService } from "@/stores/Orders";
+import type { PreOrderFormItem } from "@/stores/PreOrders";
+import type { PreOrderService } from "@/types/api";
 
-const emit = defineEmits([
-  "addItem",
-  "selectValue",
-  "updateInput",
-  "createCell",
-  "remove",
-  "updateRows",
-]);
-const props = defineProps({
-  rows: Array,
-});
+const emit = defineEmits<{
+  addItem: [tableName: "rowsServices"];
+  selectValue: [value: TabRow, tableName: "rowsServices"];
+  updateInput: [tableName: "rowsServices", id: string, row: TabRow, fieldName: string];
+  createCell: [tableName: "rowsServices", rows: TabRow[], id: string | undefined];
+  remove: [tableName: "rowsServices", id: string];
+  updateRows: [tableName: string, rows: TabRow[]];
+}>();
+// rows — услуги заказа (TableCreateOrder) или просчёта (TableCreatePreOrder); не обязательный, как и раньше — родители передают его всегда
+const props = defineProps<{
+  rows?: (OrderFormService | PreOrderFormItem<PreOrderService>)[];
+}>();
 
-const columns = ref([
+const columns = ref<QTableColumn[]>([
   {
     name: "accountNumber",
     required: true,
@@ -44,9 +50,10 @@ const columns = ref([
     field: "delete",
   },
 ]);
-const data = ref([...props.rows]);
-const idItems = ref(0);
-const history = ref([]);
+const data = ref<TabRow[]>([...props.rows!]);
+// id строки для окна; до первого openWindol — 0
+const idItems = ref<number | string | undefined>(0);
+const history = ref<string[]>([]);
 
 const options = [
   { name: "Доставка", price: "0" },
@@ -71,14 +78,14 @@ const formatTotalPrice = computed(() => {
 
 const calcTotalPrice = () => {
   totalPrice.value = data.value.reduce((sum, row) => {
-    const price = parseFloat(row.price) || 0;
+    const price = parseFloat(row.price as string) || 0; // число и null тоже уходят в parseFloat, как и раньше
     return sum + price;
   }, 0);
 };
-const changeStateModal = (val) => {
+const changeStateModal = (val: boolean) => {
   showModal.value = val;
 };
-const openWindol = (val, id) => {
+const openWindol = (val: boolean, id: string | undefined) => {
   idItems.value = id;
   showModal.value = val;
 };
@@ -86,17 +93,17 @@ const openWindol = (val, id) => {
 function addItem() {
   emit("addItem", "rowsServices");
 
-  data.value = props.rows;
+  data.value = props.rows!;
   saveState();
 }
-function addSelectedValue(val) {
+function addSelectedValue(val: TabRow) {
   emit("selectValue", val, "rowsServices");
 
   calcTotalPrice();
-  data.value = props.rows;
+  data.value = props.rows!;
   saveState();
 }
-function allowOnlyNumbers(event) {
+function allowOnlyNumbers(event: KeyboardEvent) {
   const charCode = event.which ? event.which : event.keyCode;
 
   if (
@@ -108,26 +115,27 @@ function allowOnlyNumbers(event) {
     event.preventDefault();
   }
 }
-function createCell(val, state, id) {
+// val — поля TheModalWindow (событие create)
+function createCell(val: TabRow, state: boolean, id: string | undefined) {
   const idx = data.value.findIndex((el) => el.id === id);
   data.value[idx] = { ...val, id: id };
 
   showModal.value = state;
 
-  data.value = props.rows;
+  data.value = props.rows!;
 
   emit("createCell", "rowsServices", data.value, id);
   calcTotalPrice();
   saveState();
 }
-function emitValue(row, fieldName, id) {
+function emitValue(row: TabRow, fieldName: string, id: string) {
   emit("updateInput", "rowsServices", id, row, fieldName);
 
   calcTotalPrice();
-  data.value = props.rows;
+  data.value = props.rows!;
   saveState();
 }
-function removeItem(id) {
+function removeItem(id: string) {
   saveState();
   const idx = data.value.findIndex((el) => el.id === id);
 
@@ -137,7 +145,7 @@ function removeItem(id) {
   emit("remove", "rowsServices", id);
 
   calcTotalPrice();
-  data.value = props.rows;
+  data.value = props.rows!;
 }
 
 watchEffect(() => {
@@ -148,6 +156,7 @@ watchEffect(() => {
   }
 });
 
+// @ts-expect-error -- баг, рантайм не меняем: useTableState не возвращает handleKeyDown, здесь undefined
 const { saveState, handleKeyDown } = useTableState(
   history,
   data,
@@ -162,6 +171,7 @@ onMounted(() => {
 </script>
 
 <template>
+  <!-- @vue-expect-error баг, рантайм не меняем: isOpen в компоненте нет; idItems до первого openWindol — число 0, а id ждёт строку -->
   <TheModalWindow
     v-if="showModal"
     tab="rowsServices"
@@ -172,6 +182,7 @@ onMounted(() => {
   />
 
   <div>
+    <!-- @vue-expect-error баг, рантайм не меняем: rowsServices в компоненте нет, addItem аргументов не принимает -->
     <q-btn
       flat
       no-caps
@@ -197,6 +208,7 @@ onMounted(() => {
 
       <template v-slot:body-cell="props">
         <q-td :props="props">
+          <!-- @vue-expect-error баг, рантайм не меняем: type="string" нет среди типов q-input -->
           <q-input
             v-model.number="props.row[props.col.name]"
             input-class="text-left"

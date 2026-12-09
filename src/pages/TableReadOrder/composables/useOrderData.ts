@@ -11,7 +11,7 @@ import type {
 import { useOrderHelpers } from "./useOrderHelpers";
 
 // Заказчик для TabCustomer (собирает sortDataOrder)
-type ReadOrderCustomer = {
+export type ReadOrderCustomer = {
   id?: string;
   firstName?: string | null;
   secondName?: string | null;

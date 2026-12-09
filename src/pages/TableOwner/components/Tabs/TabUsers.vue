@@ -55,6 +55,7 @@
 
     <template v-slot:body-cell="props">
       <q-td :props="props">
+        <!-- @vue-expect-error баг, рантайм не меняем: type="string" нет среди типов q-input (по типам q-input value ещё и не только строка, а .trim() — строковый) -->
         <q-input
           v-if="props.col.name !== 'createdAt'"
           v-model="props.row[props.col.name]"
@@ -125,9 +126,10 @@
   </app-table>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, reactive, onMounted } from "vue";
 import { useOwner } from "@/stores/Owner";
+import type { UserTableRow } from "@/stores/Owner";
 
 const storeOwner = useOwner();
 const pagination = ref({
@@ -136,10 +138,11 @@ const pagination = ref({
   rowsPerPage: 10,
 });
 
-const selectedRoles = reactive({});
-const selectedStores = reactive({});
+// id пользователя → id выбранной роли / магазина
+const selectedRoles = reactive<Record<string, string | null>>({});
+const selectedStores = reactive<Record<string, string | null>>({});
 
-const handleStoreChange = (userId, row) => {
+const handleStoreChange = (userId: string, row: UserTableRow) => {
   const storeId = selectedStores[userId];
   const store = storeOwner.storeOptions.find((s) => s.id === storeId);
 
@@ -164,11 +167,11 @@ const initializeStores = () => {
   });
 };
 
-const handleRoleChange = (userId, row) => {
+const handleRoleChange = (userId: string, row: UserTableRow) => {
   touchInput(row);
 };
 
-const trimAllFields = (row) => {
+const trimAllFields = (row: Record<string, unknown>) => {
   Object.keys(row).forEach((key) => {
     if (typeof row[key] === "string") {
       row[key] = row[key].trim();
@@ -185,7 +188,7 @@ onMounted(() => {
   storeOwner.getAllRows();
 });
 
-const touchInput = (row) => {
+const touchInput = (row: UserTableRow) => {
   row.isChanged = true;
 };
 </script>

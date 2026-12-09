@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { ref } from "vue";
 import StockItemDialog from "@/components/Block/StockItemDialog.vue";
 import { useWarehouseLogic } from "./composables/useWarehouseLogic";
@@ -54,6 +54,7 @@ const addFields = storeWarehouse.columns.filter((c) => !["accountNumber", "creat
 
       <template v-slot:body-cell="props">
         <q-td :props="props">
+          <!-- @vue-expect-error баг, рантайм не меняем: type="string" нет среди типов q-input -->
           <q-input
             v-if="props.col.name !== 'createdAt'"
             v-model.number="props.row[props.col.name]"

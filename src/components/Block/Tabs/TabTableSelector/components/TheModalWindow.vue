@@ -102,19 +102,32 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref } from "vue";
-const emit = defineEmits(["changeStateModal"]);
-const props = defineProps({
-  tab: String,
-  id: String,
-});
 
-const newItem = ref({
+// Поля окна (q-input: clearable даёт null, v-model.number на нечисле — строку); после «Отмена» объект сбрасывается в {}
+type ModalItem = { name?: string | null; price?: number | string | null; parentTitle?: string };
+type ModalWarehouseItem = {
+  name?: string | null;
+  length?: string;
+  width?: string;
+  thickness?: string;
+  quantity?: number | string | null;
+  isCreatedMenedger?: boolean;
+  price?: number | string | null;
+};
+
+const emit = defineEmits<{ changeStateModal: [value: boolean] }>();
+const props = defineProps<{
+  tab?: string;
+  id?: string;
+}>();
+
+const newItem = ref<ModalItem>({
   name: "",
   price: 0,
 });
-const newWarehouseItem = ref({
+const newWarehouseItem = ref<ModalWarehouseItem>({
   name: "",
   length: "",
   width: "",
@@ -128,6 +141,7 @@ const createCell = () => {
   emit(
     "create",
     props.tab === "rowsMaterials" ? newWarehouseItem.value : newItem.value,
+    // @ts-expect-error -- баг, рантайм не меняем: create нет в defineEmits, TS видит только changeStateModal (слушатель @create родителя всё равно вызывается)
     false,
     props.id
   );

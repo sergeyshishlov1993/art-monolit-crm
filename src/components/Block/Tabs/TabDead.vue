@@ -1,14 +1,22 @@
-<script setup>
+<script setup lang="ts">
 import { ref, computed } from "vue";
+import type { QTableColumn } from "quasar";
+import type { OrderFormDead } from "@/stores/Orders";
+import type { TabRow } from "./composables/useTableState";
 
 
-const props = defineProps({
-  rows: Array,
-});
+const props = defineProps<{
+  rows?: OrderFormDead[];
+}>();
 
 const data = computed(() => props.rows);
-const emit = defineEmits(["addItem", "updateInput", "remove", "updateRows"]);
-const columns = ref([
+const emit = defineEmits<{
+  addItem: [tableName: "rowsDead"];
+  updateInput: [tableName: "rowsDead", id: string, row: OrderFormDead, fieldName: string];
+  remove: [tableName: "rowsDead", id: string];
+  updateRows: [tableName: string, rows: TabRow[]];
+}>();
+const columns = ref<QTableColumn[]>([
   {
     name: "accountNumber",
     required: true,
@@ -73,17 +81,18 @@ function addItem() {
   emit("addItem", "rowsDead");
 }
 
-function emitValue(row, fieldName, id) {
+function emitValue(row: OrderFormDead, fieldName: string, id: string) {
   emit("updateInput", "rowsDead", id, row, fieldName);
 }
 
-function removeItem(id) {
+function removeItem(id: string) {
   emit("remove", "rowsDead", id);
 }
 </script>
 
 <template>
   <div>
+    <!-- @vue-expect-error баг, рантайм не меняем: rowsMaterials в компоненте нет, addItem аргументов не принимает -->
     <q-btn
       flat
       no-caps
@@ -123,6 +132,7 @@ function removeItem(id) {
             "
           ></q-input>
 
+          <!-- @vue-expect-error баг, рантайм не меняем: type="string" нет среди типов q-input -->
           <q-input
             v-else
             v-model="props.row[props.col.name]"

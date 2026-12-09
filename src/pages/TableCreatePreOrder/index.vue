@@ -1,6 +1,8 @@
-<script setup>
+<script setup lang="ts">
 import { ref, reactive, onMounted } from "vue";
+import type { QInput } from "quasar";
 import { useOrderData } from "./composables/useOrderData";
+import type { CreatePreOrderDataTable } from "./composables/useOrderData";
 import { usePriceCalculation } from "./composables/usePriceCalculation";
 import { useTabsManagement } from "./composables/useTabsManagement";
 import { useTableManagement } from "./composables/useTableManagement";
@@ -9,7 +11,7 @@ import { useUserStore } from "@/stores/User";
 import { useValidationOrder } from "./composables/useValidationOrder";
 
 const userStore = useUserStore();
-const dataTable = reactive({
+const dataTable = reactive<CreatePreOrderDataTable>({
   customer: {
     name: "",
     first_name: "",
@@ -61,6 +63,7 @@ const {
 } = useOrderData(dataTable);
 
 const { totalPrice, formatFinalPrice, calcTotalPrice, formatCurrency } =
+  // @ts-expect-error -- баг, рантайм не меняем: usePriceCalculation принимает только dataTable, isOrderCreated лишний
   usePriceCalculation(dataTable, isOrderCreated);
 
 const { currentTab, tabs, changeTab, activeTabComponent, activeTabProps } =
@@ -70,7 +73,8 @@ const { addItem, addSelectedValue, updateInput, createCell, removeItem } =
   useTableManagement(dataTable, calcTotalPrice);
 
 const { isValid } = useValidationOrder(dataTable);
-const nameInput = ref(null);
+// в шаблоне nameInput!: к клику «Сохранить» q-input уже смонтирован
+const nameInput = ref<QInput | null>(null);
 const { isProcessing, saveOrder } = useOrderActions(
   dataTable,
   userStore,
@@ -238,7 +242,7 @@ onMounted(async () => {
         no-caps
         label="Сохранить"
         icon="save"
-        @click="nameInput.validate() && saveOrder()"
+        @click="nameInput!.validate() && saveOrder()"
       />
     </div>
   </div>

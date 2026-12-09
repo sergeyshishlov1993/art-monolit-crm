@@ -1,9 +1,9 @@
-<script setup>
-const props = defineProps({
-  type: String,
-  placeholder: String,
-  value: String,
-});
+<script setup lang="ts">
+const props = defineProps<{
+  type?: string;
+  placeholder?: string;
+  value?: string;
+}>();
 </script>
 
 <template>

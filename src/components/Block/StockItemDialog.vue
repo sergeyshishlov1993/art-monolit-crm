@@ -1,24 +1,28 @@
-<script setup>
+<script setup lang="ts">
 import { ref, watch } from "vue";
+import type { QTableColumn } from "quasar";
 
 // Окно добавления позиции (склад, приход). fields — колонки таблицы, save — запрос; окно закрывается только после успеха.
-const props = defineProps({
-  title: { type: String, required: true },
-  fields: { type: Array, required: true },
-  required: { type: Array, default: () => [] },
-  save: { type: Function, required: true },
-});
-const show = defineModel({ type: Boolean });
+const props = withDefaults(
+  defineProps<{
+    title: string;
+    fields: Pick<QTableColumn, "name" | "label">[];
+    required?: string[];
+    save: (data: Record<string, string>) => Promise<boolean>;
+  }>(),
+  { required: () => [] }
+);
+const show = defineModel<boolean>();
 
-const form = ref({});
+const form = ref<Record<string, string>>({});
 const saving = ref(false);
 
 watch(show, (open) => {
   if (open) form.value = {};
 });
 
-const isRequired = (name) => props.required.includes(name);
-const rules = (name) => (isRequired(name) ? [(v) => (v !== "" && v != null) || "Обязательное поле"] : []);
+const isRequired = (name: string) => props.required.includes(name);
+const rules = (name: string) => (isRequired(name) ? [(v: string) => (v !== "" && v != null) || "Обязательное поле"] : []);
 
 async function submit() {
   saving.value = true;

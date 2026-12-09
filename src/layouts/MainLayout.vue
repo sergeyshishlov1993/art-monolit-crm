@@ -1,6 +1,7 @@
-<script setup>
+<script setup lang="ts">
 import { ref, computed } from "vue";
 import { useRouter } from "vue-router";
+import type { RouteRecordNameGeneric } from "vue-router";
 import { useQuasar } from "quasar";
 import { usePermissionStore } from "@/stores/PermissionStore";
 import { useUserStore } from "@/stores/User";
@@ -15,7 +16,8 @@ const userStore = useUserStore();
 const mini = ref(localStorage.getItem("drawerMini") === "true");
 const drawer = ref(false);
 
-const nav = [
+// Пункт меню; match — имена маршрутов, на которых пункт активен
+const nav: { to: string; label: string; icon: string; can: string; match?: RouteRecordNameGeneric[] }[] = [
   { to: "/orders", label: "Заказы", icon: "receipt_long", can: "orders", match: ["orders", "orders-create", "readOrder"] },
   { to: "/calculate", label: "Просчёты", icon: "calculate", can: "calculation", match: ["calculate", "calculate-create"] },
   { to: "/warehouse", label: "Склад", icon: "inventory_2", can: "warehouse" },
@@ -26,7 +28,7 @@ const nav = [
 const items = computed(() => nav.filter((item) => permissionStore.hasPermission(item.can)));
 
 const isMini = computed(() => mini.value && $q.screen.gt.sm);
-const toggleMini = () => localStorage.setItem("drawerMini", (mini.value = !mini.value));
+const toggleMini = () => localStorage.setItem("drawerMini", String((mini.value = !mini.value)));
 
 async function logoutUser() {
   await logout();

@@ -2,7 +2,7 @@ import { onUnmounted } from "vue";
 import type { Ref } from "vue";
 
 // Строка вкладки; у работ в data есть строки-заголовки групп (header)
-type TabRow = { header?: string; [field: string]: unknown };
+export type TabRow = { header?: string; [field: string]: unknown };
 type UpdateRowsEmit = (event: "updateRows", tableName: string, rows: TabRow[]) => void;
 
 export function useTableState(

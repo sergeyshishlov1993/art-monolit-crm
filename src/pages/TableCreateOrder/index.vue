@@ -1,7 +1,9 @@
-<script setup>
+<script setup lang="ts">
 import { ref, reactive, computed, onMounted, onUnmounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useQuasar } from "quasar";
+import type { QForm } from "quasar";
+import type { OrderWithRelations } from "@/types/api";
 import { useOrders } from "@/stores/Orders";
 import { usePreOrders } from "@/stores/PreOrders";
 import { useUserStore } from "@/stores/User";
@@ -22,7 +24,7 @@ const userStore = useUserStore();
 const accountNumber = ref(route.query.accountNumber);
 const currentTab = ref("Умерший");
 
-const dataTable = reactive({
+const dataTable = reactive<CreateOrderDataTable>({
   customer: {
     name: "",
     first_name: "",
@@ -77,8 +79,8 @@ const dataTable = reactive({
 });
 
 const isPublic = ref(false);
-const order = ref({});
-const orderNumber = ref();
+const order = ref<Partial<OrderWithRelations>>({});
+const orderNumber = ref<string>();
 const selectedSource = ref("Магазин");
 const source = ["Google", "Facebook", "Instagram", "Рекомендация", "Магазин"];
 
@@ -91,12 +93,14 @@ const tabs = [
 ];
 
 import { useOrderManagement } from "./composables/useOrderManagement";
+import type { CreateOrderDataTable } from "./composables/useOrderManagement";
 import { useCalcTotalPrice } from "./composables/useCalcTotalPrice";
 import { useTableManagement } from "./composables/useTableManagement";
 import { usePDFGenerator } from "./composables/usePDFGenerator";
 import { useValidationOrder } from "./composables/useValidationOrder";
 
-const { isValid } = useValidationOrder(dataTable.customer);
+// баг, рантайм не меняем: передаётся customer вместо dataTable
+const { isValid } = useValidationOrder(dataTable.customer as unknown as CreateOrderDataTable);
 
 const {
   calcFinalPrice,
@@ -110,6 +114,7 @@ const {
   sale,
   prepayment,
 } = useCalcTotalPrice(dataTable);
+// в шаблоне событие input скидки/предоплаты приводится к Event с target: HTMLInputElement — обработчик висит на <input>
 
 const {
   addItem,
@@ -140,6 +145,7 @@ const {
   sale,
   route,
   router,
+  // @ts-expect-error -- баг, рантайм не меняем: useOrderManagement принимает 11 аргументов, isValid и isPublic лишние
   isValid,
   isPublic
 );
@@ -188,8 +194,8 @@ const activeTabProps = computed(() => {
 });
 
 // Подсветить незаполненные поля, затем обычная проверка и сохранение.
-const form = ref(null);
-const onSave = () => form.value.validate().then(saveOrder);
+const form = ref<QForm | null>(null);
+const onSave = () => form.value!.validate().then(saveOrder); // q-form смонтирован: onSave зовут кнопка и Ctrl+S на странице
 
 // «Отменить» у нового заказа выбрасывает черновик (у сохранённого заказа черновика нет).
 const onCancel = () => {
@@ -200,7 +206,7 @@ const onCancel = () => {
   router.push("/orders");
 };
 
-const handleSaveShortcut = (event) => {
+const handleSaveShortcut = (event: KeyboardEvent) => {
   if ((event.ctrlKey || event.metaKey) && event.key === "s") {
     event.preventDefault();
     if (!isProcessing.value) onSave();
@@ -220,10 +226,11 @@ onMounted(async () => {
   if (!order.value.isPublic && savedData) {
     Object.assign(dataTable, savedData);
 
-    totalPrice.value = savedData.totalPrice;
-    prepayment.value = savedData.prepayment;
-    finalPrice.value = savedData.finalPrice;
-    sale.value = savedData.sale;
+    // в черновике суммы — то, что лежало в ref (число или строка с бэка); кладутся как есть
+    totalPrice.value = savedData.totalPrice as number;
+    prepayment.value = savedData.prepayment as number;
+    finalPrice.value = savedData.finalPrice as number;
+    sale.value = savedData.sale as number;
     $q.notify({
       message: "Черновик заказа восстановлен",
       color: "positive",
@@ -243,22 +250,23 @@ if (isMoved.value) {
   addMovedOrder(storePreOrder.movedPreOrders);
 }
 
-function changeTab(name) {
+function changeTab(name: string) {
   currentTab.value = name;
 }
 
-function selectSource(select) {
+function selectSource(select: string) {
   selectedSource.value = select;
 }
 
 async function distributeData() {
-  await store.getOrdersById(route.query.id);
+  await store.getOrdersById(route.query.id as string); // id в URL — одна строка
 
   order.value = store.oneOrder;
-  finalPrice.value = order.value.pay;
-  prepayment.value = order.value.prepayment;
-  sale.value = order.value.sale;
-  totalPrice.value = +order.value.totalPrice;
+  // расхождение с бэком: pay/prepayment/sale с бэка — строки, а ref числовой; кладутся как есть
+  finalPrice.value = order.value.pay as unknown as number;
+  prepayment.value = order.value.prepayment as unknown as number;
+  sale.value = order.value.sale as unknown as number;
+  totalPrice.value = +order.value.totalPrice!; // null с бэка даёт 0, как и раньше
   orderNumber.value = order.value.order_number;
 
   const { address, comment, first_name, second_name, name, phone, isPublic } =
@@ -272,11 +280,12 @@ async function distributeData() {
     phone,
     isPublic,
   };
-  dataTable.rowsDead = order.value.OrderDeads;
-  dataTable.rowsMaterials = order.value.OrderMaterials;
-  dataTable.rowsServices = order.value.OrderServices;
-  dataTable.rowsWorks = order.value.OrderWorks;
-  sortPhotos(order.value.OrderPhotoLinks);
+  // order после getOrdersById — загруженный заказ; если загрузка упала, sortPhotos падает, как и раньше
+  dataTable.rowsDead = order.value.OrderDeads!;
+  dataTable.rowsMaterials = order.value.OrderMaterials!;
+  dataTable.rowsServices = order.value.OrderServices!;
+  dataTable.rowsWorks = order.value.OrderWorks!;
+  sortPhotos(order.value.OrderPhotoLinks!);
 }
 
 onUnmounted(() => {
@@ -423,7 +432,7 @@ onUnmounted(() => {
             placeholder="0"
             class="input-price"
             :value="formatSale"
-            @input="(event) => calcFinalPrice(event, 'sale')"
+            @input="(event) => calcFinalPrice(event as Event & { target: HTMLInputElement }, 'sale')"
           />
           ₴
         </div>
@@ -435,7 +444,7 @@ onUnmounted(() => {
             placeholder="0"
             class="input-price"
             :value="formattedPrepayment"
-            @input="(event) => calcFinalPrice(event, 'prepayment')"
+            @input="(event) => calcFinalPrice(event as Event & { target: HTMLInputElement }, 'prepayment')"
           />
           ₴
         </div>

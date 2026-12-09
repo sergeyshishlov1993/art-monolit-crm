@@ -47,22 +47,25 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { useRoute } from "vue-router";
 import { useOrders } from "@/stores/Orders";
 
 import { ref, watch } from "vue";
 const route = useRoute();
 
-const props = defineProps({
-  id: String,
-  url: String,
-  fileKey: String,
-  canWrite: Boolean,
-  isLoading: Boolean,
-  description: String,
-});
-const emit = defineEmits(["enter", "remove"]);
+const props = defineProps<{
+  id?: string;
+  url?: string;
+  fileKey?: string;
+  canWrite?: boolean;
+  isLoading?: boolean;
+  description?: string;
+}>();
+const emit = defineEmits<{
+  enter: [value: string | undefined, id: string | undefined];
+  remove: [id: string | undefined];
+}>();
 
 const store = useOrders();
 
@@ -75,11 +78,11 @@ watch(description, (newValue) => {
   emit("enter", newValue, props.id);
 });
 
-const removeItem = async (id, key) => {
+const removeItem = async (id: string | undefined, key: string | undefined) => {
   emit("remove", props.id);
 
   if (!isOrderCreated.value) {
-    await store.removeFromS3(key);
+    await store.removeFromS3(key!); // у новых загрузок key есть; у фото с бэка его нет — уйдёт undefined, как и раньше
   }
 };
 </script>

@@ -54,11 +54,13 @@
   </q-layout>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref } from "vue";
 import { useRouter } from "vue-router";
 import { useQuasar } from "quasar";
+import type { AxiosError } from "axios";
 import { login } from "@/services/authService";
+import type { ErrorResponse } from "@/types/api";
 import IconLogo from "@/assets/icons/IconLogo.vue";
 
 const router = useRouter();
@@ -68,10 +70,10 @@ const password = ref("");
 const showPassword = ref(false);
 const loading = ref(false);
 
-const validateUser = (val) =>
+const validateUser = (val: string) =>
   (!!val && val.length > 2) || "Имя не может быть пустым или меньше 2 символов";
 
-const validatePassword = (val) => !!val || "Пароль не может быть пустым";
+const validatePassword = (val: string) => !!val || "Пароль не может быть пустым";
 
 async function loginUser() {
   loading.value = true;
@@ -79,7 +81,8 @@ async function loginUser() {
     await login(name.value, password.value.toString());
     router.push("/");
   } catch (error) {
-    const message = error.response?.data?.error || "Сервер недоступен";
+    // в catch — ошибка axios; /auth отвечает { error }
+    const message = (error as AxiosError<ErrorResponse>).response?.data?.error || "Сервер недоступен";
     $q.notify({ message, color: "negative", icon: "error", position: "top-right" });
   } finally {
     loading.value = false;

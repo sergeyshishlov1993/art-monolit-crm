@@ -1,10 +1,11 @@
-<script setup>
+<script setup lang="ts">
 import { useOrderTabs } from "./composables/useOrderTabs";
 import { useOrderData } from "./composables/useOrderData";
+import type { ReadOrderDataTable } from "./composables/useOrderData";
 import { reactive, computed } from "vue";
 
 
-const dataTable = reactive({
+const dataTable = reactive<ReadOrderDataTable>({
   rowsCustomer: [
     {
       name: "",
@@ -15,6 +16,7 @@ const dataTable = reactive({
       comment: "",
     },
   ],
+  // @ts-expect-error -- баг, рантайм не меняем: rowsCustomer задан дважды, действует второй
   rowsCustomer: [
     {
       id: crypto.randomUUID(),

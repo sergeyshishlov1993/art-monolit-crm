@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { useDefectiveTable } from "./composables/useDefectiveTable";
 import { useDefectiveActions } from "./composables/useDefectiveActions";
 import { useDefectiveFilters } from "./composables/useDefectiveFilters";

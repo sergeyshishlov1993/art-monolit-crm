@@ -1,24 +1,31 @@
-<script setup>
+<script setup lang="ts">
 import { ref, computed, onMounted } from "vue";
+import type { QTableColumn } from "quasar";
 import TabTableSelector from "@/components/Block/Tabs/TabTableSelector/index.vue";
 import TheModalWindow from "@/components/Block/Tabs/TabTableSelector/components/TheModalWindow.vue";
 import { useWarehouse } from "@/stores/Warehouse";
 import { useTableState } from "./composables/useTableState";
+import type { TabRow } from "./composables/useTableState";
+import type { OrderFormMaterial } from "@/stores/Orders";
+import type { PreOrderFormItem } from "@/stores/PreOrders";
+import type { PreOrderMaterial } from "@/types/api";
 
-const emit = defineEmits([
-  "addItem",
-  "selectValue",
-  "updateInput",
-  "createCell",
-  "remove",
-  "updateRows",
-]);
-const props = defineProps({
-  rows: Array,
-  isCreated: String,
-});
+const emit = defineEmits<{
+  addItem: [tableName: "rowsMaterials"];
+  selectValue: [value: TabRow, tableName: "rowsMaterials"];
+  updateInput: [tableName: "rowsMaterials", id: string, row: TabRow, fieldName: string];
+  createCell: [tableName: "rowsMaterials", rows: TabRow[], id: string | undefined];
+  remove: [tableName: "rowsMaterials", id: string];
+  updateRows: [tableName: string, rows: TabRow[]];
+}>();
+// rows — материалы заказа (TableCreateOrder) или просчёта (TableCreatePreOrder); не обязательный, как и раньше — родители передают его всегда
+// баг, рантайм не меняем: isCreated объявлен String, а родители передают boolean
+const props = defineProps<{
+  rows?: (OrderFormMaterial | PreOrderFormItem<PreOrderMaterial>)[];
+  isCreated?: string;
+}>();
 
-const columns = ref([
+const columns = ref<QTableColumn[]>([
   {
     name: "accountNumber",
     required: true,
@@ -51,16 +58,17 @@ const columns = ref([
   { name: "delete", label: "Удалить", align: "left", field: "delete" },
 ]);
 
-const data = ref([...props.rows]);
-const idItems = ref(0);
+const data = ref<TabRow[]>([...props.rows!]);
+// id строки для окна; до первого openWindol — 0
+const idItems = ref<number | string | undefined>(0);
 const pagination = ref({ sortBy: "desc", descending: false, rowsPerPage: 20 });
 const selected = ref("Выбрать");
 const showModal = ref(false);
 const storeWarehouse = useWarehouse();
 const totalPrice = ref(0);
-const tableKey = ref(0);
+const tableKey = ref<number | string>(0);
 
-const history = ref([]);
+const history = ref<string[]>([]);
 
 const formatTotalPrice = computed(() => {
   return totalPrice.value.toLocaleString("ru-RU");
@@ -68,17 +76,18 @@ const formatTotalPrice = computed(() => {
 
 const calcTotalPrice = () => {
   totalPrice.value = data.value.reduce((acc, row) => {
-    const price = parseFloat(row.price) || 0;
-    const quantity = parseFloat(row.quantity) || 1;
+    // число и null тоже уходят в parseFloat, как и раньше
+    const price = parseFloat(row.price as string) || 0;
+    const quantity = parseFloat(row.quantity as string) || 1;
     return acc + price * quantity;
   }, 0);
 };
 
-const changeStateModal = (val) => {
+const changeStateModal = (val: boolean) => {
   showModal.value = val;
 };
 
-const openWindol = (val, id) => {
+const openWindol = (val: boolean, id: string | undefined) => {
   idItems.value = id;
   showModal.value = val;
 };
@@ -86,18 +95,18 @@ const openWindol = (val, id) => {
 function addItem() {
   saveState();
   emit("addItem", "rowsMaterials");
-  data.value = props.rows;
+  data.value = props.rows!;
   tableKey.value = JSON.stringify(data.value);
 }
 
-function addSelectedValue(val) {
+function addSelectedValue(val: TabRow) {
   const result = props.isCreated ? { ...val, isCalculation: true } : val;
   emit("selectValue", result, "rowsMaterials");
-  data.value = props.rows;
+  data.value = props.rows!;
   calcTotalPrice();
 }
 
-function allowOnlyNumbers(event) {
+function allowOnlyNumbers(event: KeyboardEvent) {
   const charCode = event.which ? event.which : event.keyCode;
   if (
     charCode !== 8 &&
@@ -109,15 +118,16 @@ function allowOnlyNumbers(event) {
   }
 }
 
-function changeQuantity(val) {
+function changeQuantity(val: TabRow) {
   saveState();
   const result = props.isCreated ? { ...val, isCalculation: true } : val;
   emit("selectValue", result, "rowsMaterials");
   calcTotalPrice();
-  data.value = props.rows;
+  data.value = props.rows!;
 }
 
-function createCell(val, state, id) {
+// val — поля TheModalWindow (событие create)
+function createCell(val: TabRow, state: boolean, id: string | undefined) {
   saveState();
   const idx = data.value.findIndex((el) => el.id === id);
   const customMaterial = {
@@ -134,14 +144,14 @@ function createCell(val, state, id) {
   calcTotalPrice();
 }
 
-function emitValue(row, fieldName, id) {
+function emitValue(row: TabRow, fieldName: string, id: string) {
   saveState();
   emit("updateInput", "rowsMaterials", id, row, fieldName);
   calcTotalPrice();
-  data.value = props.rows;
+  data.value = props.rows!;
 }
 
-function removeItem(id) {
+function removeItem(id: string) {
   saveState();
   const idx = data.value.findIndex((el) => el.id === id);
   if (idx !== -1) {
@@ -151,6 +161,7 @@ function removeItem(id) {
   calcTotalPrice();
 }
 
+// @ts-expect-error -- баг, рантайм не меняем: useTableState не возвращает handleKeyDown, здесь undefined
 const { saveState, handleKeyDown } = useTableState(
   history,
   data,
@@ -167,6 +178,7 @@ onMounted(() => {
 </script>
 
 <template>
+  <!-- @vue-expect-error баг, рантайм не меняем: isOpen в компоненте нет; idItems до первого openWindol — число 0, а id ждёт строку -->
   <TheModalWindow
     v-if="showModal"
     tab="rowsMaterials"
@@ -177,6 +189,7 @@ onMounted(() => {
   />
 
   <div @click.stop="showModal = false">
+    <!-- @vue-expect-error баг, рантайм не меняем: rowsMaterials в компоненте нет, addItem аргументов не принимает -->
     <q-btn
       flat
       no-caps
@@ -218,6 +231,7 @@ onMounted(() => {
 
       <template v-slot:body-cell="props">
         <q-td :props="props">
+          <!-- @vue-expect-error баг, рантайм не меняем: type="string" нет среди типов q-input -->
           <q-input
             v-model.number="props.row[props.col.name]"
             input-class="text-left"

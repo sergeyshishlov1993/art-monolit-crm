@@ -24,14 +24,16 @@
     </app-table>
   </div>
 </template>
-<script setup>
+<script setup lang="ts">
 import { ref, computed } from "vue";
+import type { QTableColumn } from "quasar";
+import type { OrderFormDead } from "@/stores/Orders";
 
-const props = defineProps({
-  rows: Array,
-});
+const props = defineProps<{
+  rows?: OrderFormDead[];
+}>();
 
-const columns = ref([
+const columns = ref<QTableColumn[]>([
   {
     name: "accountNumber",
     required: true,

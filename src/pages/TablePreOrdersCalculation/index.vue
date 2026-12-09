@@ -59,7 +59,7 @@
         outlined
         dense
         class="filter"
-        @update:model-value="filterStatus(selectedStatus)"
+        @update:model-value="filterStatus(selectedStatus as PreOrderStatusOption)"
       ></q-select>
 
       <q-select
@@ -200,12 +200,13 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { usePreOrders } from "@/stores/PreOrders";
 import { useUserStore } from "@/stores/User";
 import { useOwner } from "@/stores/Owner";
 
 import { usePreOrderFilters } from "./composables/usePreOrderFilters";
+import type { PreOrderStatusOption } from "./composables/usePreOrderFilters";
 import { usePreOrderActions } from "./composables/usePreOrderActions";
 import { usePreOrderPagination } from "./composables/usePreOrderPagination";
 import { usePreOrderStoreInit } from "./composables/usePreOrderStoreInit";
@@ -224,6 +225,7 @@ const {
   handlerSearch,
   resetFilters,
 } = usePreOrderFilters();
+// в шаблоне selectedStatus приводится к PreOrderStatusOption: к @update:model-value q-select (без emit-value) уже положил объект опции
 
 const { addItem, openOrder, moveItem, removeItem } =
   usePreOrderActions();

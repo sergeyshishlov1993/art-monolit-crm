@@ -1,6 +1,7 @@
 <template>
   <div :class="props.type">
     <div class="file-preview">
+      <!-- @vue-expect-error баг, рантайм не меняем: files в компоненте не объявлен -->
       <q-file
         v-if="props.canWrite"
         v-model="files"
@@ -33,7 +34,7 @@
           :fileKey="file.key"
           :id="file.id"
           :isLoading="file.isLoading"
-          :description="file.description"
+          :description="(file.description as string | undefined)"
           :canWrite="props.canWrite"
           @remove="removeItem"
           @enter="enterDescription"
@@ -43,36 +44,46 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, watch } from "vue";
+import type { PropType } from "vue";
 import axios from "axios";
+import type { AxiosError } from "axios";
 import PhotoCard from "./PhotoCard.vue";
 import { ApiUrl } from "@/services/api";
+import type { OrderFormPhoto } from "@/stores/Orders";
+import type { PhotoType } from "@/pages/TableCreateOrder/composables/useOrderManagement";
+import type { S3PresignedUrlRequest, S3PresignedUrlResponse } from "@/types/api";
 
+// объявление рантаймовое: из типа PhotoType компилятор не выводит String для type
 const props = defineProps({
-  rows: Array,
+  rows: Array as PropType<OrderFormPhoto[]>,
   canWrite: Boolean,
-  type: String, // "carvings" | "artistic"
+  type: String as PropType<PhotoType>, // "carvings" | "artistic"
 });
 
-const emit = defineEmits(["upload"]);
+const emit = defineEmits<{ upload: [items: OrderFormPhoto[], type: PhotoType | undefined] }>();
 
-const previewUrls = ref([]);
+// Фото в превью: из rows (с бэка — без key и isLoading) или новая загрузка
+// В шаблоне description приводится к string | undefined: с бэка бывает null, проп String у PhotoCard его пропускает
+type PreviewPhoto = OrderFormPhoto & { key?: string; isLoading?: boolean };
+const previewUrls = ref<PreviewPhoto[]>([]);
 
 const isLoading = ref(false);
 
 watch(
   () => props.rows,
   (newRows) => {
-    previewUrls.value = newRows.map((file, index) => ({
+    // rows не обязательный, как и раньше — TabPhotos передаёт его всегда
+    previewUrls.value = newRows!.map((file, index) => ({
       ...file,
-      id: file.id || index,
+      id: (file.id || index) as string, // id есть у фото с бэка и у загрузок (uuid); индекс — запасной вариант, как и раньше
     }));
   },
   { immediate: true }
 );
 
-const onFileChange = async (newFiles) => {
+const onFileChange = async (newFiles: File[] | null) => {
   if (!newFiles || newFiles.length === 0) return;
 
   const fileArray = Array.from(newFiles);
@@ -82,9 +93,9 @@ const onFileChange = async (newFiles) => {
       try {
         const uniqueFileName = `${Date.now()}-${file.name.replace(/\s/g, "_")}`;
 
-        const response = await axios.post(`${ApiUrl}/api/s3-presigned-url`, {
+        const response = await axios.post<S3PresignedUrlResponse>(`${ApiUrl}/api/s3-presigned-url`, {
           fileName: uniqueFileName,
-        });
+        } satisfies S3PresignedUrlRequest);
 
         const { presignedUrl, fileUrl, fileKey } = response.data;
 
@@ -115,7 +126,8 @@ const onFileChange = async (newFiles) => {
             uploadedFile.isLoading = false;
           }
         }, 500);
-      } catch (error) {
+      } catch (e) {
+        const error = e as AxiosError; // в catch — ошибка axios
         console.error("Ошибка загрузки файла:", error);
 
         if (error.response) {
@@ -136,14 +148,14 @@ const clearPreviews = () => {
   previewUrls.value = [];
 };
 
-const enterDescription = (value, id) => {
+const enterDescription = (value: string | undefined, id: string | undefined) => {
   const idx = previewUrls.value.findIndex((el) => el.id === id);
   previewUrls.value[idx].description = value;
 
   emit("upload", previewUrls.value, props.type);
 };
 
-const removeItem = (id) => {
+const removeItem = (id: string | undefined) => {
   previewUrls.value = previewUrls.value.filter((file) => file.id !== id);
 
   emit("upload", previewUrls.value, props.type);

@@ -21,6 +21,7 @@
 
     <template v-slot:body-cell="props">
       <q-td :props="props">
+        <!-- @vue-expect-error баг, рантайм не меняем: type="string" нет среди типов q-input -->
         <q-input
           v-if="props.col.name !== 'createdAt'"
           v-model="props.row[props.col.name]"
@@ -75,9 +76,10 @@
   </app-table>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref } from "vue";
 import { useOwner } from "@/stores/Owner";
+import type { StoreTableRow } from "@/stores/Owner";
 
 const storeOwner = useOwner();
 const pagination = ref({
@@ -86,7 +88,7 @@ const pagination = ref({
   rowsPerPage: 10,
 });
 
-const touchInput = (row) => {
+const touchInput = (row: StoreTableRow) => {
   row.isChanged = true;
 };
 </script>

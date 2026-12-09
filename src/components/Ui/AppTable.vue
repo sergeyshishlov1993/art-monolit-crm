@@ -1,12 +1,15 @@
-<script setup>
+<script setup lang="ts">
 import { pending } from "@/services/loading";
+import type { QTableProps } from "quasar";
+
+// в шаблоне $attrs приводится к QTableProps: это пропсы q-table от страниц (rows передают все)
 
 defineOptions({ inheritAttrs: false });
 </script>
 
 <!-- q-table со скелетоном при загрузке и пустым состоянием. Все пропсы и слоты пробрасываются. -->
 <template>
-  <q-table v-bind="$attrs" flat>
+  <q-table v-bind="($attrs as unknown as QTableProps)" flat>
     <template v-for="(_, name) in $slots" #[name]="scope">
       <slot :name="name" v-bind="scope || {}" />
     </template>

@@ -17,6 +17,7 @@
           @update:model-value="touchInput(props.row)"
         />
 
+        <!-- @vue-expect-error баг, рантайм не меняем: type="string" нет среди типов q-input -->
         <q-input
           v-else
           v-model="props.row[props.col.name]"
@@ -93,9 +94,10 @@
   </app-table>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed } from "vue";
 import { useOwner } from "@/stores/Owner";
+import type { RoleRow } from "@/stores/Owner";
 const storeOwner = useOwner();
 const pagination = ref({
   sortBy: "createdAt",
@@ -120,7 +122,7 @@ const columns = computed(() =>
   )
 );
 
-function getPermissionIds(row) {
+function getPermissionIds(row: RoleRow) {
   return permissionKeys.filter((key) => row[key]);
 }
 
@@ -128,7 +130,7 @@ const filteredRoles = computed(() =>
   storeOwner.rowsRole.filter((role) => role.name !== "Владелец")
 );
 
-const touchInput = (row) => {
+const touchInput = (row: RoleRow) => {
   row.isChanged = true;
 };
 </script>

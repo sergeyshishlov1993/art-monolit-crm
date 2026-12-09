@@ -40,16 +40,17 @@ interface NewUserRow {
   password: string;
   address: string;
   role: string;
+  roles?: undefined; // ролей у новой строки нет — TabUsers читает roles?.[0]
   createdAt: Date;
   isCreated: boolean;
   isChanged: boolean;
 }
-type UserTableRow = UserRow | NewUserRow;
+export type UserTableRow = UserRow | NewUserRow;
 // Строка пользователя + роль, выбранная в q-select (не выбрана — undefined)
 type UserRowWithRole = UserTableRow & { selectedRoleId?: string | null };
 
 // Роль: id/name/createdAt + флаги прав по Permission.key (getAllRows, addRowRole)
-type RoleRow = RowFlags & {
+export type RoleRow = RowFlags & {
   id: string;
   name: string | null;
   createdAt: string | Date;
@@ -66,7 +67,7 @@ interface NewStoreRow {
   isCreated: boolean;
   isChanged: boolean;
 }
-type StoreTableRow = StoreRow | NewStoreRow;
+export type StoreTableRow = StoreRow | NewStoreRow;
 
 export const useOwner = defineStore("owner", () => {
   const $q = useQuasar();

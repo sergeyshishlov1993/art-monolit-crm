@@ -29,7 +29,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, onMounted } from "vue";
 import { useOwner } from "@/stores/Owner";
 import TabRolePermission from "./components/Tabs/TabRolePermission.vue";
@@ -59,7 +59,8 @@ const tabs = [
   },
 ];
 const currentTab = ref("Роли и разрешения");
-const activeTab = computed(() => tabs.find((tab) => tab.name === currentTab.value));
+// currentTab меняет только q-tabs по именам из tabs — вкладка всегда находится
+const activeTab = computed(() => tabs.find((tab) => tab.name === currentTab.value)!);
 
 onMounted(async () => {
   await storeOwner.getAllUsers();

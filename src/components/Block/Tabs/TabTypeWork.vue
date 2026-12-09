@@ -1,20 +1,27 @@
-<script setup>
+<script setup lang="ts">
 import { ref, computed, onMounted, reactive, watchEffect } from "vue";
+import type { QTableColumn } from "quasar";
 import TabTableSelector from "@/components/Block/Tabs/TabTableSelector/index.vue";
 import TheModalWindow from "@/components/Block/Tabs/TabTableSelector/components/TheModalWindow.vue";
 import { useTableState } from "./composables/useTableState";
+import type { TabRow } from "./composables/useTableState";
+import type { OrderFormWork } from "@/stores/Orders";
+import type { PreOrderFormItem } from "@/stores/PreOrders";
+import type { PreOrderWork } from "@/types/api";
 
-const emit = defineEmits([
-  "addItem",
-  "selectValue",
-  "updateInput",
-  "createCell",
-  "remove",
-  "updateRows",
-]);
-const props = defineProps({
-  rows: Array,
-});
+// selectValue объявлен, но здесь не эмитится; fieldName в updateInput — значение цены (см. шаблон)
+const emit = defineEmits<{
+  addItem: [tableName: "rowsWorks", item: TabRow];
+  selectValue: [value: TabRow, tableName: "rowsWorks"];
+  updateInput: [tableName: "rowsWorks", id: string, row: TabRow, fieldName: unknown];
+  createCell: [tableName: "rowsWorks", rows: TabRow[], id: string | undefined];
+  remove: [tableName: "rowsWorks", id: string];
+  updateRows: [tableName: string, rows: TabRow[]];
+}>();
+// rows — работы заказа (TableCreateOrder) или просчёта (TableCreatePreOrder); не обязательный, как и раньше — родители передают его всегда
+const props = defineProps<{
+  rows?: (OrderFormWork | PreOrderFormItem<PreOrderWork>)[];
+}>();
 
 const pagination = ref({
   sortBy: "desc",
@@ -22,21 +29,23 @@ const pagination = ref({
   rowsPerPage: 20,
 });
 
-const parentsData = ref([...props.rows]);
+const parentsData = ref([...props.rows!]);
 
-const data = ref([
+// строки работ + заголовки групп (header)
+const data = ref<TabRow[]>([
   { id: crypto.randomUUID(), header: "На стелі" },
   { id: crypto.randomUUID(), header: "На плиті" },
   ...parentsData.value,
 ]);
 
-const tableKey = ref(0);
+const tableKey = ref<number | string>(0);
 const showModal = ref(false);
-const idItems = ref(0);
+// id строки для окна; до первого openWindol — 0
+const idItems = ref<number | string | undefined>(0);
 
 const sortedRows = computed(() => {
   const headers = data.value.filter((row) => row.header);
-  const result = reactive([]);
+  const result = reactive<TabRow[]>([]);
 
   headers.forEach((header) => {
     const relatedRows = data.value.filter(
@@ -48,10 +57,10 @@ const sortedRows = computed(() => {
   return result;
 });
 
-const groupCount = (title) => data.value.filter((row) => row.parentTitle === title).length;
+const groupCount = (title: string) => data.value.filter((row) => row.parentTitle === title).length;
 
 const selected = ref("Выбрать");
-const columns = ref([
+const columns = ref<QTableColumn[]>([
   {
     name: "name",
     align: "left",
@@ -96,7 +105,7 @@ const options = [
     ],
   },
 ];
-const history = ref([]);
+const history = ref<string[]>([]);
 
 const totalPrice = ref(0);
 const formatTotalPrice = computed(() => {
@@ -120,8 +129,8 @@ function addItem() {
   tableKey.value = JSON.stringify(sortedRows.value);
 }
 
-function addSelectedValue(val) {
-  selected.value = val.name;
+function addSelectedValue(val: TabRow) {
+  selected.value = val.name as string; // у выбранного пункта работ name — строка
   const idx = data.value.findIndex((el) => el.id === val.id);
   if (idx !== -1) {
     Object.assign(data.value[idx], reactive({ ...val }));
@@ -133,7 +142,7 @@ function addSelectedValue(val) {
 
   calcTotalPrice();
 }
-function allowOnlyNumbers(event) {
+function allowOnlyNumbers(event: KeyboardEvent) {
   const charCode = event.which ? event.which : event.keyCode;
 
   if (
@@ -145,13 +154,13 @@ function allowOnlyNumbers(event) {
     event.preventDefault();
   }
 }
-function emitValue(row, fieldName, id) {
+function emitValue(row: TabRow, fieldName: unknown, id: string) {
   emit("updateInput", "rowsWorks", id, row, fieldName);
   saveState();
   calcTotalPrice();
 }
 
-function removeItem(id) {
+function removeItem(id: string) {
   const idx = data.value.findIndex((el) => el.id === id);
 
   if (idx !== -1) {
@@ -163,7 +172,8 @@ function removeItem(id) {
   calcTotalPrice();
 }
 
-function createCell(val, state, id) {
+// val — поля TheModalWindow (событие create)
+function createCell(val: TabRow, state: boolean, id: string | undefined) {
   const idx = data.value.findIndex((el) => el.id === id);
   data.value[idx] = { ...val, id: id };
 
@@ -179,17 +189,17 @@ function createCell(val, state, id) {
 
 const calcTotalPrice = () => {
   totalPrice.value = data.value.reduce((sum, row) => {
-    const price = parseFloat(row.price) || 0;
+    const price = parseFloat(row.price as string) || 0; // число и null тоже уходят в parseFloat, как и раньше
     return sum + price;
   }, 0);
 };
 
-const openWindol = (val, id) => {
+const openWindol = (val: boolean, id: string | undefined) => {
   idItems.value = id;
   showModal.value = val;
 };
 
-const changeStateModal = (val) => {
+const changeStateModal = (val: boolean) => {
   showModal.value = val;
 };
 
@@ -201,6 +211,7 @@ watchEffect(() => {
   }
 });
 
+// @ts-expect-error -- баг, рантайм не меняем: useTableState не возвращает handleKeyDown, здесь undefined
 const { saveState, handleKeyDown } = useTableState(
   history,
   data,
@@ -216,6 +227,7 @@ onMounted(() => {
 </script>
 
 <template>
+  <!-- @vue-expect-error баг, рантайм не меняем: isOpen в компоненте нет; idItems до первого openWindol — число 0, а id ждёт строку -->
   <TheModalWindow
     v-if="showModal"
     tab="typeWork"
@@ -226,6 +238,7 @@ onMounted(() => {
   />
 
   <div>
+    <!-- @vue-expect-error баг, рантайм не меняем: rowsWorks в компоненте нет, addItem аргументов не принимает -->
     <q-btn
       flat
       no-caps
@@ -267,6 +280,7 @@ onMounted(() => {
           </q-td>
 
           <q-td>
+            <!-- @vue-expect-error баг, рантайм не меняем: type="string" нет среди типов q-input -->
             <q-input
               v-model.number="props.row.price"
               input-class="text-left"

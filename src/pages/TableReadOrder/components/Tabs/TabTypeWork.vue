@@ -1,11 +1,13 @@
-<script setup>
+<script setup lang="ts">
 import { ref, computed } from "vue";
+import type { QTableColumn } from "quasar";
+import type { OrderFormWork } from "@/stores/Orders";
 
-const props = defineProps({
-  rows: Array,
-});
+const props = defineProps<{
+  rows?: OrderFormWork[];
+}>();
 
-const columns = ref([
+const columns = ref<QTableColumn[]>([
   {
     name: "name",
     align: "left",
@@ -19,17 +21,18 @@ const columns = ref([
     field: "price",
   },
 ]);
-const data = ref([
+// строки работ + заголовки групп (header); rows не обязательный, как и раньше — useOrderTabs передаёт его всегда
+const data = ref<(OrderFormWork & { header?: string })[]>([
   { id: crypto.randomUUID(), header: "На стелі" },
   { id: crypto.randomUUID(), header: "На плиті" },
-  ...props.rows,
+  ...props.rows!,
 ]);
 
-const groupCount = (title) => data.value.filter((row) => row.parentTitle === title).length;
+const groupCount = (title: string) => data.value.filter((row) => row.parentTitle === title).length;
 
 const sortedRows = computed(() => {
   const headers = data.value.filter((row) => row.header);
-  const result = [];
+  const result: typeof data.value = [];
 
   headers.forEach((header) => {
     const relatedRows = data.value.filter(
@@ -44,6 +47,7 @@ const sortedRows = computed(() => {
 
 <template>
   <div>
+    <!-- @vue-expect-error баг, рантайм не меняем: pagination в компоненте не объявлен -->
     <app-table
       :rows="sortedRows"
       :columns="columns"
@@ -61,7 +65,7 @@ const sortedRows = computed(() => {
 
         <q-tr v-else>
           <q-td>
-            {{ props.row.name || selected }}
+            <!-- @vue-expect-error баг, рантайм не меняем: selected в компоненте не объявлен -->{{ props.row.name || selected }}
           </q-td>
 
           <q-td>

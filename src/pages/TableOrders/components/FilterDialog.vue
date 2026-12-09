@@ -125,21 +125,23 @@
   </q-dialog>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref } from "vue";
 import { useOrdersFilters } from "../composables/useOrdersFilters";
+import type { OrderStatusOption } from "../composables/useOrdersFilters";
+import type { StoreOption } from "@/stores/Owner";
 
-const props = defineProps({
-  showFilters: Boolean,
-  totalOrders: Number,
-  formattedTotalSum: String,
-  storeOptions: Array,
-  sourceOptions: Array,
-  statusOptions: Array,
-  isAllStores: Boolean,
-});
+const props = defineProps<{
+  showFilters?: boolean;
+  totalOrders?: number;
+  formattedTotalSum?: string;
+  storeOptions?: StoreOption[];
+  sourceOptions?: string[];
+  statusOptions?: OrderStatusOption[];
+  isAllStores?: boolean;
+}>();
 
-const emit = defineEmits(["update:showFilters"]);
+const emit = defineEmits<{ "update:showFilters": [value: boolean] }>();
 
 const {
   formattedDateRange,
@@ -156,18 +158,18 @@ const {
 } = useOrdersFilters();
 
 const showCalendar = ref(false);
-const toggleCalendar = (event) => {
+const toggleCalendar = (event: Event) => {
   event.stopPropagation();
   showCalendar.value = !showCalendar.value;
 };
 const closeCalendar = () => {
   showCalendar.value = false;
 };
-const updateAndCloseCalendar = (value) => {
+const updateAndCloseCalendar = (value: Parameters<typeof updateFormattedDateRange>[0]) => {
   updateFormattedDateRange(value);
   closeCalendar();
 };
-const closeDialog = (value) => {
+const closeDialog = (value: boolean) => {
   if (!value) {
     emit("update:showFilters", false);
   }

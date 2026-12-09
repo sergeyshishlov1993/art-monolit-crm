@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { useMaterialsFilters } from "./composables/useMaterialsFilters";
 import { useMaterialsActions } from "./composables/useMaterialsActions";
 import { useMaterialsPDF } from "./composables/useMaterialsPDF";
@@ -59,6 +59,7 @@ useMaterialsStoreInit();
           :props="props"
           :class="{ 'highlight-cell': props.row.isCreateMenedger }"
         >
+          <!-- @vue-expect-error баг, рантайм не меняем: type="string" нет среди типов q-input -->
           <q-input
             v-model.number="props.row[props.col.name]"
             input-class="text-left"

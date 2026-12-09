@@ -5,7 +5,7 @@ import { useOwner } from "@/stores/Owner";
 import type { PreOrdersListQuery } from "@/types/api";
 
 // Вариант статуса в q-select фильтра
-type PreOrderStatusOption = { label: string; value: NonNullable<PreOrdersListQuery["status"]> };
+export type PreOrderStatusOption = { label: string; value: NonNullable<PreOrdersListQuery["status"]> };
 // Диапазон из q-date range (mask YYYY-MM-DD)
 type DateRange = { from: string; to: string };
 

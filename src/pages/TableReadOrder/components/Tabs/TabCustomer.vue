@@ -54,14 +54,17 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed } from "vue";
+import type { QTableColumn } from "quasar";
+import type { ReadOrderCustomer } from "../../composables/useOrderData";
 
-const props = defineProps({
-  rows: Object,
-});
+// rows не обязательный, как и раньше; useOrderTabs передаёт его всегда
+const props = defineProps<{
+  rows?: ReadOrderCustomer;
+}>();
 
-const columns = ref([
+const columns = ref<QTableColumn[]>([
   {
     name: "firstName",
     align: "left",
@@ -104,13 +107,13 @@ const columns = ref([
 const data = computed(() => {
   return [
     {
-      id: props.rows.id,
-      firstName: props.rows.firstName,
-      secondName: props.rows.secondName,
-      phone: props.rows.phone,
-      address: props.rows.address,
-      comment: props.rows.comment,
-      createdAt: new Date(props.rows.createdAt).toLocaleString("ru-RU"),
+      id: props.rows!.id,
+      firstName: props.rows!.firstName,
+      secondName: props.rows!.secondName,
+      phone: props.rows!.phone,
+      address: props.rows!.address,
+      comment: props.rows!.comment,
+      createdAt: new Date(props.rows!.createdAt).toLocaleString("ru-RU"),
     },
   ];
 });

@@ -29,7 +29,7 @@ type PreOrderFormData = Omit<Partial<PreOrder>, "totalPrice"> & {
 };
 // Позиция просчёта из таблицы формы
 // расхождение с бэком: price в модели — строка, а новая строка формы шлёт число 0; accountNumber в модели нет
-type PreOrderFormItem<T> = Omit<PreOrderItemInput<T>, "price"> & {
+export type PreOrderFormItem<T> = Omit<PreOrderItemInput<T>, "price"> & {
   price?: number | string | null;
   accountNumber?: number;
 };

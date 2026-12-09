@@ -19,7 +19,7 @@ import type {
 type MaterialRow = Material & { isChanged?: boolean; isCreated?: boolean };
 // Строка из addRow, ещё не сохранённая; quantity появляется из поля ввода таблицы (v-model.number)
 // расхождение с бэком: колонки count нет (есть quantity), defective в модели — строка
-interface NewMaterialRow {
+export interface NewMaterialRow {
   id: string;
   accountNumber: number;
   name: string;
@@ -36,7 +36,7 @@ interface NewMaterialRow {
   isCreated: boolean;
   isChanged?: boolean;
 }
-type MaterialTableRow = MaterialRow | NewMaterialRow;
+export type MaterialTableRow = MaterialRow | NewMaterialRow;
 
 export const useMaterials = defineStore("materials", () => {
   const $q = useQuasar();

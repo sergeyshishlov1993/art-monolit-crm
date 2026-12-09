@@ -15,7 +15,7 @@ import type {
 } from "@/types/api";
 
 // Строка таблицы склада: запись с бэка + пометка правки из UI
-type WarehouseRow = Warehouse & { isChanged?: boolean };
+export type WarehouseRow = Warehouse & { isChanged?: boolean };
 // Поля окна StockItemDialog (q-input без .number): значения — строки, пустые не передаются
 // расхождение с бэком: earnings/quantity/defective в модели — числа, а уходят строкой
 type WarehouseForm = Partial<Record<keyof Warehouse, string>>;

@@ -49,18 +49,18 @@ type OrderFormData = Omit<Partial<Order>, "prepayment" | "pay" | "sale" | "total
 // Строки таблиц формы заказа
 // расхождение с бэком: price в модели — строка, а новая строка формы шлёт число 0; accountNumber в модели нет
 type OrderFormRow<T> = Omit<T, "price"> & { price?: number | string | null; accountNumber?: number };
-type OrderFormDead = Partial<OrderDead> & { accountNumber?: number };
-type OrderFormMaterial = OrderFormRow<OrderMaterialInput>;
-type OrderFormService = OrderFormRow<Partial<OrderService>>;
-type OrderFormWork = OrderFormRow<Partial<OrderWork>>;
+export type OrderFormDead = Partial<OrderDead> & { accountNumber?: number };
+export type OrderFormMaterial = OrderFormRow<OrderMaterialInput>;
+export type OrderFormService = OrderFormRow<Partial<OrderService>>;
+export type OrderFormWork = OrderFormRow<Partial<OrderWork>>;
 
 // Фото формы: новая загрузка (TabPhoto: key, isLoading) или фото заказа с бэка
 // расхождение с бэком: бэк читает key, а у фото с бэка его нет — только fileKey
-type OrderFormPhoto = (OrderPhotoInput & { isLoading?: boolean }) | OrderPhotoLink;
-type OrderFormPhotos = { carvings?: OrderFormPhoto[]; artistic?: OrderFormPhoto[] };
+export type OrderFormPhoto = (OrderPhotoInput & { isLoading?: boolean }) | OrderPhotoLink;
+export type OrderFormPhotos = { carvings?: OrderFormPhoto[]; artistic?: OrderFormPhoto[] };
 
 // Строка таблицы заказов с бэка + активные статусы
-type OrderListRow = OrderWithRelations & {
+export type OrderListRow = OrderWithRelations & {
   activeStatuses: OrderStatusKey[];
   isDraft?: undefined; // расхождение с бэком: isDraft у заказов нет — он есть только у локального черновика
 };

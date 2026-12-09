@@ -17,7 +17,7 @@ import type {
 } from "@/types/api";
 
 // Строка таблицы прихода: запись с бэка + пометки из UI
-type ArrivalRow = Arrival & { isChanged?: boolean; isCreated?: boolean };
+export type ArrivalRow = Arrival & { isChanged?: boolean; isCreated?: boolean };
 // Поля окна StockItemDialog (q-input без .number): значения — строки, пустые не передаются
 // расхождение с бэком: quantity/defective в модели — числа, а уходят строкой
 type ArrivalForm = Partial<Record<keyof Arrival, string>>;

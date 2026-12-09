@@ -13,7 +13,7 @@ import type {
 } from "@/types/api";
 
 // Строка таблицы брака: запись с бэка + пометка правки из UI
-type DefectiveRow = Defective & { isChanged?: boolean };
+export type DefectiveRow = Defective & { isChanged?: boolean };
 
 export const useDefective = defineStore("defective", () => {
   const $q = useQuasar();

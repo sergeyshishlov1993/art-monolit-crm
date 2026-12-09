@@ -1,4 +1,5 @@
 import axios from "axios";
+import { Notify } from "quasar";
 import { ApiUrl } from "@/services/api";
 import { logout } from "@/services/authService";
 import router from "@/router";
@@ -16,7 +17,12 @@ axios.interceptors.request.use((config) => {
 let refreshing = null;
 axios.interceptors.response.use(null, async (error) => {
   const { config, response } = error;
-  if (response?.status !== 401 || !isApi(config) || config.url.includes("/auth/") || config._retried) throw error;
+  if (!isApi(config) || config.url.includes("/auth/")) throw error;
+  if (response?.status !== 401 || config._retried) {
+    // Единый тост для любой ошибки API — в компонентах свои тосты ошибок не нужны.
+    Notify.create({ type: "negative", message: response?.data?.message || response?.data?.error || "Сервер недоступен" });
+    throw error;
+  }
 
   config._retried = true;
   try {

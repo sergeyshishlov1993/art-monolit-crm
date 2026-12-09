@@ -102,13 +102,6 @@ export const useDefective = defineStore("defective", () => {
       rows.value = response.data.defective;
     } catch (error) {
       console.error("error", error);
-
-      $q.notify({
-        message: `Ошибка: ${error.response?.data?.message || error.message}`,
-        color: "negative",
-        icon: "error",
-        timeout: 3000,
-      });
     }
   }
   async function handleUpdateQuantity(row) {
@@ -133,13 +126,6 @@ export const useDefective = defineStore("defective", () => {
       });
     } catch (error) {
       console.error("Ошибка обновления строки:", error);
-
-      $q.notify({
-        message: `Ошибка: ${error.response?.data?.message || error.message}`,
-        color: "negative",
-        icon: "error",
-        timeout: 3000,
-      });
     }
   }
   async function handleDelete(row) {
@@ -162,13 +148,6 @@ export const useDefective = defineStore("defective", () => {
       });
     } catch (error) {
       console.error("Ошибка удаления:", error);
-
-      $q.notify({
-        message: `Ошибка: ${error.response?.data?.message || error.message}`,
-        color: "negative",
-        icon: "error",
-        timeout: 3000,
-      });
     }
   }
 

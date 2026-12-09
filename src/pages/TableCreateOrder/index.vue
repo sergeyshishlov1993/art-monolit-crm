@@ -188,12 +188,14 @@ const activeTabProps = computed(() => {
   }
 });
 
+// Подсветить незаполненные поля, затем обычная проверка и сохранение.
+const form = ref(null);
+const onSave = () => form.value.validate().then(saveOrder);
+
 const handleSaveShortcut = (event) => {
   if ((event.ctrlKey || event.metaKey) && event.key === "s") {
     event.preventDefault();
-    if (!isProcessing.value) {
-      saveOrder();
-    }
+    if (!isProcessing.value) onSave();
   }
 };
 
@@ -285,7 +287,7 @@ onUnmounted(() => {
     </q-breadcrumbs-el>
   </q-breadcrumbs>
 
-  <div class="table__wrapper">
+  <q-form ref="form" greedy class="table__wrapper">
     <UiTextH1
       >Заказ №{{
         orderNumber ? String(orderNumber).toUpperCase() : "Новый"
@@ -354,7 +356,7 @@ onUnmounted(() => {
             label="Примечание"
             lazy-rules
             :rules="[
-              (val) => (val && val.length > 0) || 'Введите коментирие к заказу',
+              (val) => (val && val.length > 0) || 'Введите комментарий к заказу',
               (val) => val.length >= 3 || 'Минимум 3 символа',
             ]"
           ></q-input>
@@ -370,7 +372,7 @@ onUnmounted(() => {
               (val) => (val !== null && val !== '') || 'Введите номер телефона',
               (val) =>
                 /^\+380\(\d{2}\)-\d{3}-\d{2}-\d{2}$/.test(val) ||
-                'Неправильний формат номеру телефону',
+                'Неверный формат номера',
             ]"
             type="tel"
           ></q-input>
@@ -433,7 +435,7 @@ onUnmounted(() => {
         icon="save"
         color="primary"
         class="q-mr-sm"
-        @click="saveOrder"
+        @click="onSave"
       />
       <q-btn
         @click="generatePDF"
@@ -443,7 +445,7 @@ onUnmounted(() => {
         class="q-mr-sm"
       />
     </div>
-  </div>
+  </q-form>
 </template>
 
 <style lang="scss" scoped>

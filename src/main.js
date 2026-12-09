@@ -17,6 +17,9 @@ app.use(Quasar, {
   plugins: {
     Notify,
   },
+  config: {
+    notify: { position: "top-right", timeout: 2500, progress: true },
+  },
   lang: langRu,
 });
 

@@ -167,13 +167,6 @@ export const usePreOrders = defineStore("preOrders", () => {
       });
     } catch (error) {
       console.error(error);
-
-      $q.notify({
-        message: `Ощибка: ${error.response?.data?.message || error.message}`,
-        color: "negative",
-        icon: "error",
-        timeout: 3000,
-      });
     }
   }
 
@@ -208,13 +201,6 @@ export const usePreOrders = defineStore("preOrders", () => {
       pagination.value.rowsNumber = response.data.totalOrders;
     } catch (error) {
       console.error("❌ Ошибка при получении предзаказов:", error);
-
-      $q.notify({
-        message: `Ошибка: ${error.response?.data?.message || error.message}`,
-        color: "negative",
-        icon: "error",
-        timeout: 3000,
-      });
     }
   }
   async function updatePreOrder(id, order, materials, services, works) {

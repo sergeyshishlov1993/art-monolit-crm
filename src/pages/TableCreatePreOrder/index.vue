@@ -1,5 +1,5 @@
 <script setup>
-import { reactive, onMounted } from "vue";
+import { ref, reactive, onMounted } from "vue";
 import { useOrderData } from "./composables/useOrderData";
 import { usePriceCalculation } from "./composables/usePriceCalculation";
 import { useTabsManagement } from "./composables/useTabsManagement";
@@ -73,6 +73,7 @@ const { addItem, addSelectedValue, updateInput, createCell, removeItem } =
   useTableManagement(dataTable, calcTotalPrice);
 
 const { isValid } = useValidationOrder(dataTable);
+const nameInput = ref(null);
 const { isProcessing, saveOrder } = useOrderActions(
   dataTable,
   userStore,
@@ -111,10 +112,11 @@ onMounted(async () => {
       <q-input
         class="input"
         stack-label
+        ref="nameInput"
         v-model="dataTable.customer.name"
         label="Название"
         lazy-rules
-        :rules="[(val) => (val && val.length > 0) || 'Please type something']"
+        :rules="[(val) => (val && val.length > 0) || 'Обязательное поле']"
       ></q-input>
     </div>
 
@@ -152,7 +154,7 @@ onMounted(async () => {
             label="Имя заказчика"
             lazy-rules
             :rules="[
-              (val) => (val && val.length > 0) || 'Please type something',
+              (val) => (val && val.length > 0) || 'Обязательное поле',
             ]"
           ></q-input>
 
@@ -162,7 +164,7 @@ onMounted(async () => {
             label="Фамилия заказчика"
             lazy-rules
             :rules="[
-              (val) => (val && val.length > 0) || 'Please type something',
+              (val) => (val && val.length > 0) || 'Обязательное поле',
             ]"
           ></q-input>
 
@@ -172,7 +174,7 @@ onMounted(async () => {
             label="Примечание"
             lazy-rules
             :rules="[
-              (val) => (val && val.length > 0) || 'Please type something',
+              (val) => (val && val.length > 0) || 'Обязательное поле',
             ]"
           ></q-input>
         </div>
@@ -187,10 +189,10 @@ onMounted(async () => {
             :rules="[
               (val) =>
                 (val !== null && val !== '') ||
-                'Будь ласка, введіть номер телефону',
+                'Введите номер телефона',
               (val) =>
                 /^\+380\(\d{2}\)-\d{3}-\d{2}-\d{2}$/.test(val) ||
-                'Неправильний формат номеру телефону',
+                'Неверный формат номера',
             ]"
             type="tel"
           ></q-input>
@@ -201,7 +203,7 @@ onMounted(async () => {
             label="Aдрес доставки"
             lazy-rules
             :rules="[
-              (val) => (val && val.length > 0) || 'Please type something',
+              (val) => (val && val.length > 0) || 'Обязательное поле',
             ]"
           ></q-input>
 
@@ -237,7 +239,7 @@ onMounted(async () => {
         icon="save"
         color="primary"
         class="q-mr-sm"
-        @click="saveOrder"
+        @click="nameInput.validate() && saveOrder()"
       />
     </div>
   </div>

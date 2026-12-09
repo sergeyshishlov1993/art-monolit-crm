@@ -154,13 +154,6 @@ export const useArrival = defineStore("arrival", () => {
       rows.value = response.data.arrival;
     } catch (error) {
       console.error("error", error);
-
-      $q.notify({
-        message: `Ошибка: ${error.response?.data?.message || error.message}`,
-        color: "negative",
-        icon: "error",
-        timeout: 3000,
-      });
     }
   }
   async function handleAdd(item) {
@@ -178,13 +171,6 @@ export const useArrival = defineStore("arrival", () => {
       Object.assign(item, { isCreated: false, isChanged: false });
     } catch (error) {
       console.error("error", error);
-
-      $q.notify({
-        message: `Ошибка: ${error.response?.data?.message || error.message}`,
-        color: "negative",
-        icon: "error",
-        timeout: 3000,
-      });
     }
   }
   async function handleUpdate(row) {
@@ -203,13 +189,6 @@ export const useArrival = defineStore("arrival", () => {
       });
     } catch (error) {
       console.error("Ошибка обновления строки:", error);
-
-      $q.notify({
-        message: `Ошибка: ${error.response?.data?.message || error.message}`,
-        color: "negative",
-        icon: "error",
-        timeout: 3000,
-      });
     }
   }
   async function handleDelete(row) {
@@ -229,13 +208,6 @@ export const useArrival = defineStore("arrival", () => {
         });
       } catch (error) {
         console.error("Ошибка удаления:", error);
-
-        $q.notify({
-          message: `Ошибка: ${error.response?.data?.message || error.message}`,
-          color: "negative",
-          icon: "error",
-          timeout: 3000,
-        });
       }
     } else {
       rows.value = rows.value.filter((r) => r !== row);

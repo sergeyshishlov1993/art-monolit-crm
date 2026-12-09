@@ -155,13 +155,6 @@ export const useOrders = defineStore("orders", () => {
       }
     } catch (error) {
       console.error(error);
-
-      $q.notify({
-        message: `Ощибка: ${error.response?.data?.message || error.message}`,
-        color: "negative",
-        icon: "error",
-        timeout: 3000,
-      });
     }
   }
 
@@ -254,13 +247,6 @@ export const useOrders = defineStore("orders", () => {
       oneOrder.value = await order.data.order;
     } catch (error) {
       console.error("Ошибка при получении данных:", error);
-
-      $q.notify({
-        message: `Ошибка: ${error.response?.data?.message || error.message}`,
-        color: "negative",
-        icon: "error",
-        timeout: 3000,
-      });
     } finally {
     }
   }

@@ -66,13 +66,6 @@ export function useOrderActions(
       isOrderCreated.value = false;
       router.push("/calculate");
     } catch (error) {
-      $q.notify({
-        message: `Помилка: ${error.response?.data?.message || error.message}`,
-        color: "negative",
-        icon: "error",
-        position: "top-right",
-        timeout: 3000,
-      });
       console.error("Помилка при збереженні замовлення:", error);
     } finally {
       isProcessing.value = false;

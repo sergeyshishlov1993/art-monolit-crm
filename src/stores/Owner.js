@@ -309,12 +309,6 @@ export const useOwner = defineStore("owner", () => {
       console.error("Error creating role:", err);
       error.value = err.response?.data?.error || "Unknown error occurred";
 
-      $q.notify({
-        message: `Ошибка: ${error.response?.data?.message || error.message}`,
-        color: "negative",
-        icon: "error",
-        timeout: 3000,
-      });
     }
   }
   async function createRoleWithPermissions(row, permissionIds) {
@@ -344,12 +338,6 @@ export const useOwner = defineStore("owner", () => {
       console.error("Error creating role:", err);
       error.value = err.response?.data?.error || "Unknown error occurred";
 
-      $q.notify({
-        message: `Ошибка: ${error.response?.data?.message || error.message}`,
-        color: "negative",
-        icon: "error",
-        timeout: 3000,
-      });
     }
   }
   async function createStore(row) {
@@ -375,12 +363,6 @@ export const useOwner = defineStore("owner", () => {
       console.error("Error creating role:", err);
       error.value = err.response?.data?.error || "Unknown error occurred";
 
-      $q.notify({
-        message: `Ошибка: ${error.response?.data?.message || error.message}`,
-        color: "negative",
-        icon: "error",
-        timeout: 3000,
-      });
     }
   }
   async function getAllUsers() {
@@ -390,13 +372,6 @@ export const useOwner = defineStore("owner", () => {
       rowsUser.value = response.data;
     } catch (error) {
       console.error("error", error);
-
-      $q.notify({
-        message: `Ошибка: ${error.response?.data?.message || error.message}`,
-        color: "negative",
-        icon: "error",
-        timeout: 3000,
-      });
     }
   }
 
@@ -426,13 +401,6 @@ export const useOwner = defineStore("owner", () => {
       });
     } catch (error) {
       console.error("error", error);
-
-      $q.notify({
-        message: `Ошибка: ${error.response?.data?.message || error.message}`,
-        color: "negative",
-        icon: "error",
-        timeout: 3000,
-      });
     }
   }
 
@@ -443,13 +411,6 @@ export const useOwner = defineStore("owner", () => {
       rowsStores.value = response.data.stores;
     } catch (error) {
       console.error("error", error);
-
-      $q.notify({
-        message: `Ошибка: ${error.response?.data?.message || error.message}`,
-        color: "negative",
-        icon: "error",
-        timeout: 3000,
-      });
     }
   }
 
@@ -474,13 +435,6 @@ export const useOwner = defineStore("owner", () => {
       }
     } catch (error) {
       console.error("Error updating permission:", error);
-
-      $q.notify({
-        message: `Ошибка: ${error.response?.data?.message || error.message}`,
-        color: "negative",
-        icon: "error",
-        timeout: 3000,
-      });
     }
   }
   async function handleDeleteRole(row) {
@@ -498,13 +452,6 @@ export const useOwner = defineStore("owner", () => {
         });
       } catch (error) {
         console.error("Error deleting role:", error);
-
-        $q.notify({
-          message: `Ошибка: ${error.response?.data?.message || error.message}`,
-          color: "negative",
-          icon: "error",
-          timeout: 3000,
-        });
       }
     } else {
       rowsRole.value = rowsRole.value.filter((r) => r !== row);
@@ -524,13 +471,6 @@ export const useOwner = defineStore("owner", () => {
         });
       } catch (error) {
         console.error("Error deleting role:", error);
-
-        $q.notify({
-          message: `Ошибка: ${error.response?.data?.message || error.message}`,
-          color: "negative",
-          icon: "error",
-          timeout: 3000,
-        });
       }
     } else {
       rowsUser.value = rowsUser.value.filter((r) => r !== row);
@@ -551,13 +491,6 @@ export const useOwner = defineStore("owner", () => {
         });
       } catch (error) {
         console.error("Error deleting role:", error);
-
-        $q.notify({
-          message: `Ошибка: ${error.response?.data?.message || error.message}`,
-          color: "negative",
-          icon: "error",
-          timeout: 3000,
-        });
       }
     } else {
       rowsStores.value = rowsStores.value.filter((r) => r !== row);
@@ -589,12 +522,6 @@ export const useOwner = defineStore("owner", () => {
       console.error("Error creating role:", err);
       error.value = err.response?.data?.error || "Unknown error occurred";
 
-      $q.notify({
-        message: `Ошибка: ${error.response?.data?.message || error.message}`,
-        color: "negative",
-        icon: "error",
-        timeout: 3000,
-      });
     }
   }
 
@@ -620,12 +547,6 @@ export const useOwner = defineStore("owner", () => {
       console.error("Error creating role:", err);
       error.value = err.response?.data?.error || "Unknown error occurred";
 
-      $q.notify({
-        message: `Ошибка: ${error.response?.data?.message || error.message}`,
-        color: "negative",
-        icon: "error",
-        timeout: 3000,
-      });
     }
   }
 

@@ -159,13 +159,6 @@ export function useOrderManagement(
       isOrderCreated.value = false;
       router.push("/orders");
     } catch (error) {
-      $q.notify({
-        message: `Ошибка: ${error.response?.data?.message || error.message}`,
-        color: "negative",
-        icon: "error",
-        position: "top-right",
-        timeout: 3000,
-      });
       console.error("Помилка при збереженні замовлення:", error);
     } finally {
       isProcessing.value = false;

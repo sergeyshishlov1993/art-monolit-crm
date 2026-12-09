@@ -28,3 +28,8 @@ coverage
 *.sw?
 
 *.tsbuildinfo
+
+# Env: локальные переопределения не коммитим
+.env
+.env.local
+.env.*.local

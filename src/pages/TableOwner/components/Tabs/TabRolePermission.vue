@@ -14,6 +14,7 @@
           v-model="props.row[props.col.name]"
           dense
           color="primary"
+          @update:model-value="touchInput(props.row)"
         />
 
         <q-input

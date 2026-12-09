@@ -1,11 +1,9 @@
 <script setup>
 import { useOrderTabs } from "./composables/useOrderTabs";
 import { useOrderData } from "./composables/useOrderData";
-import { reactive, ref } from "vue";
-import { useRoute } from "vue-router";
+import { reactive, computed } from "vue";
 
 
-const route = useRoute();
 const dataTable = reactive({
   rowsCustomer: [
     {
@@ -71,7 +69,7 @@ const { store } = useOrderData(dataTable);
 const { currentTab, activeTabComponent, activeTabProps, changeTab } =
   useOrderTabs(dataTable);
 
-const accountNumber = ref(route.query.accountNumber);
+const orderNumber = computed(() => store.oneOrder.order_number?.toUpperCase() ?? "");
 
 const tabs = [
   { name: "Заказчик" },
@@ -92,11 +90,9 @@ const tabs = [
         </template>
 
         <q-breadcrumbs-el to="/orders" clickable> Заказы </q-breadcrumbs-el>
-        <q-breadcrumbs-el to="/create" clickable>
-          Заказ {{ accountNumber }} ({{ store.rows.name }})
-        </q-breadcrumbs-el>
+        <q-breadcrumbs-el :label="`Заказ ${orderNumber}`" />
       </q-breadcrumbs>
-      <h1 class="page-title">Заказ №{{ accountNumber }}</h1>
+      <h1 class="page-title">Заказ №{{ orderNumber }}</h1>
       <div class="text-muted">{{ store.oneOrder.name }}</div>
     </div>
 
@@ -118,8 +114,6 @@ const tabs = [
         <component
           :is="activeTabComponent"
           v-bind="activeTabProps"
-          @addItem="addItem"
-          @selectValue="addSelectedValue"
         />
       </keep-alive>
     </q-card>

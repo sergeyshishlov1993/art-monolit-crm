@@ -22,7 +22,7 @@ export function useOrdersActions(canWrite) {
     router.push(
       canWrite
         ? `/create?id=${id}&accountNumber=${store.rows.length}&isCreated=${isCreated.value}`
-        : `/read-order?id=${id}&accountNumber=${store.rows.length}`
+        : `/read-order?id=${id}`
     );
   };
 

@@ -206,14 +206,13 @@ const permissionStore = usePermissionStore();
 const canWrite = permissionStore.hasPermission("can_write_orders");
 
 const {
-  selectedStores,
   statusOptions,
   searchQuery,
   handlerSearch,
 } = useOrdersFilters();
 
 const { addItem, openOrder, removeOrder } = useOrdersActions(canWrite);
-const { onRequest } = useOrdersPagination(storeUser, selectedStores);
+const { onRequest } = useOrdersPagination(storeUser);
 const { getStatusClass, lastActiveStatus, updateStatuses } = useOrdersStatus(
   statusOptions,
   store

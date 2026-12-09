@@ -92,7 +92,6 @@ function removeItem(id: string) {
 
 <template>
   <div>
-    <!-- @vue-expect-error баг, рантайм не меняем: rowsMaterials в компоненте нет, addItem аргументов не принимает -->
     <q-btn
       flat
       no-caps
@@ -100,7 +99,7 @@ function removeItem(id: string) {
       icon="add"
       label="Добавить строку"
       class="add-row"
-      @click="addItem(rowsMaterials)"
+      @click="addItem"
     />
 
     <app-table
@@ -132,12 +131,10 @@ function removeItem(id: string) {
             "
           ></q-input>
 
-          <!-- @vue-expect-error баг, рантайм не меняем: type="string" нет среди типов q-input -->
           <q-input
             v-else
             v-model="props.row[props.col.name]"
             input-class="text-left"
-            type="string"
             placeholder="Внести"
             dense
             borderless

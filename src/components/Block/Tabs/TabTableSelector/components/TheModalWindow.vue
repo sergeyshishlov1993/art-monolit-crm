@@ -117,7 +117,10 @@ type ModalWarehouseItem = {
   price?: number | string | null;
 };
 
-const emit = defineEmits<{ changeStateModal: [value: boolean] }>();
+const emit = defineEmits<{
+  changeStateModal: [value: boolean];
+  create: [item: Record<string, unknown>, state: boolean, id: string | undefined];
+}>();
 const props = defineProps<{
   tab?: string;
   id?: string;
@@ -141,7 +144,6 @@ const createCell = () => {
   emit(
     "create",
     props.tab === "rowsMaterials" ? newWarehouseItem.value : newItem.value,
-    // @ts-expect-error -- баг, рантайм не меняем: create нет в defineEmits, TS видит только changeStateModal (слушатель @create родителя всё равно вызывается)
     false,
     props.id
   );

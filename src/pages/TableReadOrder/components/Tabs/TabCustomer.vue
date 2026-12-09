@@ -41,7 +41,7 @@
           <q-td :colspan="columns.length + 1">
             <div class="details">
               <p><strong>Детали заказа</strong></p>
-              <p>Имя: {{ props.row.first_name }} {{ props.row.second_name }}</p>
+              <p>Имя: {{ props.row.firstName }} {{ props.row.secondName }}</p>
               <p>Телефон: {{ props.row.phone }}</p>
               <p>Адрес: {{ props.row.address }}</p>
               <p>Комментарий: {{ props.row.comment }}</p>
@@ -113,7 +113,7 @@ const data = computed(() => {
       phone: props.rows!.phone,
       address: props.rows!.address,
       comment: props.rows!.comment,
-      createdAt: new Date(props.rows!.createdAt).toLocaleString("ru-RU"),
+      createdAt: props.rows!.createdAt ? props.rows!.createdAt.toLocaleString("ru-RU") : "",
     },
   ];
 });

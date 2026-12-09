@@ -95,17 +95,12 @@ export function useOrderManagement(
       );
     
   };
+  // Раскладывает фото заказа по вкладкам (type с бэка — тот, что прислал TabPhoto).
+  // Бэк отдаёт fileKey, а при сохранении читает key — без него фото пропускается и описание не обновляется.
   function sortPhotos(orderPhotoLinks: OrderPhotoLink[]) {
-    // расхождение с бэком: у фото с бэка fileKey, а при сохранении бэк читает key
-    const sorted = orderPhotoLinks.map((photo) => {
-      dataTable.rowsPhotos[photo.type as PhotoType].push(photo); // type с бэка — тот, что прислал TabPhoto
+    orderPhotoLinks.forEach((photo) => {
+      dataTable.rowsPhotos[photo.type as PhotoType].push({ ...photo, key: photo.fileKey });
     });
-
-    return {
-      // баг: sorted — массив undefined из map, поэтому тут всегда [] — рантайм не меняем
-      carvings: (sorted as unknown as Partial<OrderFormPhotos>).carvings || [],
-      artistic: (sorted as unknown as Partial<OrderFormPhotos>).artistic || [],
-    };
   }
 
   watch(

@@ -52,7 +52,7 @@ const columns = ref<QTableColumn[]>([
 ]);
 const data = ref<TabRow[]>([...props.rows!]);
 // id строки для окна; до первого openWindol — 0
-const idItems = ref<number | string | undefined>(0);
+const idItems = ref<string | undefined>();
 const history = ref<string[]>([]);
 
 const options = [
@@ -156,8 +156,8 @@ watchEffect(() => {
   }
 });
 
-// @ts-expect-error -- баг, рантайм не меняем: useTableState не возвращает handleKeyDown, здесь undefined
-const { saveState, handleKeyDown } = useTableState(
+// Ctrl+Z (undo) слушает сам useTableState
+const { saveState } = useTableState(
   history,
   data,
   "rowsServices",
@@ -166,23 +166,19 @@ const { saveState, handleKeyDown } = useTableState(
 );
 onMounted(() => {
   calcTotalPrice();
-  window.addEventListener("keydown", handleKeyDown);
 });
 </script>
 
 <template>
-  <!-- @vue-expect-error баг, рантайм не меняем: isOpen в компоненте нет; idItems до первого openWindol — число 0, а id ждёт строку -->
   <TheModalWindow
     v-if="showModal"
     tab="rowsServices"
     :id="idItems"
-    :class="{ showModal: isOpen }"
     @change-state-modal="changeStateModal"
     @create="createCell"
   />
 
   <div>
-    <!-- @vue-expect-error баг, рантайм не меняем: rowsServices в компоненте нет, addItem аргументов не принимает -->
     <q-btn
       flat
       no-caps
@@ -190,7 +186,7 @@ onMounted(() => {
       icon="add"
       label="Добавить строку"
       class="add-row"
-      @click="addItem(rowsServices)"
+      @click="addItem"
     />
 
     <app-table
@@ -208,11 +204,9 @@ onMounted(() => {
 
       <template v-slot:body-cell="props">
         <q-td :props="props">
-          <!-- @vue-expect-error баг, рантайм не меняем: type="string" нет среди типов q-input -->
           <q-input
             v-model.number="props.row[props.col.name]"
             input-class="text-left"
-            type="string"
             dense
             borderless
             @update:modelValue="

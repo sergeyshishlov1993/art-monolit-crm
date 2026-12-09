@@ -55,17 +55,15 @@
 
     <template v-slot:body-cell="props">
       <q-td :props="props">
-        <!-- @vue-expect-error баг, рантайм не меняем: type="string" нет среди типов q-input (по типам q-input value ещё и не только строка, а .trim() — строковый) -->
         <q-input
           v-if="props.col.name !== 'createdAt'"
           v-model="props.row[props.col.name]"
           input-class="text-start"
-          type="string"
           dense
           borderless
           :readonly="props.col.name === 'name' && props.row.name === 'Владелец'"
           @update:model-value="
-            (value) => (props.row[props.col.name] = value.trim())
+            (value) => (props.row[props.col.name] = String(value ?? '').trim())
           "
           @focus="touchInput(props.row)"
         ></q-input>

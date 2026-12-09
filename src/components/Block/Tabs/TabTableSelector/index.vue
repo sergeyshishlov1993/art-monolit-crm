@@ -12,7 +12,6 @@ type WorkItem = { name: string; price: string; parentTitle: string };
 // options: строки склада (вкладка материалов), группы работ { title, items } (TabTypeWork) или услуги { name, price } (TabServices)
 type SelectorOption = Partial<WarehouseRow> & { title?: string; items?: WorkItem[] };
 // Приведения в шаблоне, рантайм не меняют:
-// - (option as TabRow).title — у строк склада title нет, выводится пусто (баг, рантайм не меняем);
 // - :key="item" — ключом служит сам объект пункта, а тип key у Vue — PropertyKey;
 // - option.name as string — у услуг name всегда строка.
 
@@ -89,8 +88,6 @@ const handleInput = (event: Event) => {
 };
 
 const handleSelect = (value: TabRow) => {
-  // @ts-expect-error -- баг, рантайм не меняем: selected — computed только для чтения, запись не проходит (а name здесь unknown)
-  selected.value = value.name;
   showOptions.value = false;
   search.value = "";
 
@@ -173,7 +170,6 @@ onBeforeUnmount(() => {
             @click="handleSelect(option)"
             :class="$style.options"
           >
-            <span> {{ (option as TabRow).title }}</span>
             {{ option.name }}
           </UiTextH5>
         </div>
@@ -201,7 +197,6 @@ onBeforeUnmount(() => {
             @click="handleSelect(option)"
             :class="$style.options"
           >
-            <span> {{ option.title }}</span>
             {{ option.name }}
           </UiTextH6>
         </div>

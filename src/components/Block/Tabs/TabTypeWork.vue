@@ -9,11 +9,11 @@ import type { OrderFormWork } from "@/stores/Orders";
 import type { PreOrderFormItem } from "@/stores/PreOrders";
 import type { PreOrderWork } from "@/types/api";
 
-// selectValue объявлен, но здесь не эмитится; fieldName в updateInput — значение цены (см. шаблон)
+// selectValue объявлен, но здесь не эмитится
 const emit = defineEmits<{
   addItem: [tableName: "rowsWorks", item: TabRow];
   selectValue: [value: TabRow, tableName: "rowsWorks"];
-  updateInput: [tableName: "rowsWorks", id: string, row: TabRow, fieldName: unknown];
+  updateInput: [tableName: "rowsWorks", id: string, row: TabRow, fieldName: string];
   createCell: [tableName: "rowsWorks", rows: TabRow[], id: string | undefined];
   remove: [tableName: "rowsWorks", id: string];
   updateRows: [tableName: string, rows: TabRow[]];
@@ -41,7 +41,7 @@ const data = ref<TabRow[]>([
 const tableKey = ref<number | string>(0);
 const showModal = ref(false);
 // id строки для окна; до первого openWindol — 0
-const idItems = ref<number | string | undefined>(0);
+const idItems = ref<string | undefined>();
 
 const sortedRows = computed(() => {
   const headers = data.value.filter((row) => row.header);
@@ -154,7 +154,7 @@ function allowOnlyNumbers(event: KeyboardEvent) {
     event.preventDefault();
   }
 }
-function emitValue(row: TabRow, fieldName: unknown, id: string) {
+function emitValue(row: TabRow, fieldName: string, id: string) {
   emit("updateInput", "rowsWorks", id, row, fieldName);
   saveState();
   calcTotalPrice();
@@ -211,8 +211,8 @@ watchEffect(() => {
   }
 });
 
-// @ts-expect-error -- баг, рантайм не меняем: useTableState не возвращает handleKeyDown, здесь undefined
-const { saveState, handleKeyDown } = useTableState(
+// Ctrl+Z (undo) слушает сам useTableState
+const { saveState } = useTableState(
   history,
   data,
   "rowsWorks",
@@ -222,23 +222,19 @@ const { saveState, handleKeyDown } = useTableState(
 
 onMounted(() => {
   calcTotalPrice();
-  window.addEventListener("keydown", handleKeyDown);
 });
 </script>
 
 <template>
-  <!-- @vue-expect-error баг, рантайм не меняем: isOpen в компоненте нет; idItems до первого openWindol — число 0, а id ждёт строку -->
   <TheModalWindow
     v-if="showModal"
     tab="typeWork"
     :id="idItems"
-    :class="{ showModal: isOpen }"
     @change-state-modal="changeStateModal"
     @create="createCell"
   />
 
   <div>
-    <!-- @vue-expect-error баг, рантайм не меняем: rowsWorks в компоненте нет, addItem аргументов не принимает -->
     <q-btn
       flat
       no-caps
@@ -246,7 +242,7 @@ onMounted(() => {
       icon="add"
       label="Добавить строку"
       class="add-row"
-      @click="addItem(rowsWorks)"
+      @click="addItem"
     />
 
     <app-table
@@ -280,16 +276,14 @@ onMounted(() => {
           </q-td>
 
           <q-td>
-            <!-- @vue-expect-error баг, рантайм не меняем: type="string" нет среди типов q-input -->
             <q-input
               v-model.number="props.row.price"
               input-class="text-left"
-              type="string"
               dense
               borderless
               @keypress="allowOnlyNumbers"
               @update:modelValue="
-                emitValue(props.row, props.row.price, props.row.id)
+                emitValue(props.row, 'price', props.row.id)
               "
             />
           </q-td>

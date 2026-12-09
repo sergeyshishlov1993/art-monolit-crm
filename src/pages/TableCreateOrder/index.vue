@@ -78,7 +78,6 @@ const dataTable = reactive<CreateOrderDataTable>({
   rowsPhotos: { carvings: [], artistic: [] },
 });
 
-const isPublic = ref(false);
 const order = ref<Partial<OrderWithRelations>>({});
 const orderNumber = ref<string>();
 const selectedSource = ref("Магазин");
@@ -97,10 +96,6 @@ import type { CreateOrderDataTable } from "./composables/useOrderManagement";
 import { useCalcTotalPrice } from "./composables/useCalcTotalPrice";
 import { useTableManagement } from "./composables/useTableManagement";
 import { usePDFGenerator } from "./composables/usePDFGenerator";
-import { useValidationOrder } from "./composables/useValidationOrder";
-
-// баг, рантайм не меняем: передаётся customer вместо dataTable
-const { isValid } = useValidationOrder(dataTable.customer as unknown as CreateOrderDataTable);
 
 const {
   calcFinalPrice,
@@ -144,10 +139,7 @@ const {
   prepayment,
   sale,
   route,
-  router,
-  // @ts-expect-error -- баг, рантайм не меняем: useOrderManagement принимает 11 аргументов, isValid и isPublic лишние
-  isValid,
-  isPublic
+  router
 );
 
 const { generatePDF } = usePDFGenerator(

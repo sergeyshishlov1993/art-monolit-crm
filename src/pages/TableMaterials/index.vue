@@ -59,11 +59,9 @@ useMaterialsStoreInit();
           :props="props"
           :class="{ 'highlight-cell': props.row.isCreateMenedger }"
         >
-          <!-- @vue-expect-error баг, рантайм не меняем: type="string" нет среди типов q-input -->
           <q-input
             v-model.number="props.row[props.col.name]"
             input-class="text-left"
-            type="string"
             dense
             borderless
             @keypress="allowOnlyNumbers($event, props.col.name)"

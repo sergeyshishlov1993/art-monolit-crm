@@ -17,12 +17,10 @@
           @update:model-value="touchInput(props.row)"
         />
 
-        <!-- @vue-expect-error баг, рантайм не меняем: type="string" нет среди типов q-input -->
         <q-input
           v-else
           v-model="props.row[props.col.name]"
           input-class="text-left"
-          type="string"
           dense
           borderless
           @focus="touchInput(props.row)"

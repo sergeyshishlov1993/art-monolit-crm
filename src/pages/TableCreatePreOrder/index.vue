@@ -61,8 +61,7 @@ const {
 } = useOrderData(dataTable);
 
 const { totalPrice, formatFinalPrice, calcTotalPrice, formatCurrency } =
-  // @ts-expect-error -- баг, рантайм не меняем: usePriceCalculation принимает только dataTable, isOrderCreated лишний
-  usePriceCalculation(dataTable, isOrderCreated);
+  usePriceCalculation(dataTable);
 
 const { currentTab, tabs, changeTab, activeTabComponent, activeTabProps } =
   useTabsManagement(dataTable, isOrderCreated);

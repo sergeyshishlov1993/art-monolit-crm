@@ -6,26 +6,7 @@ import { reactive, computed } from "vue";
 
 
 const dataTable = reactive<ReadOrderDataTable>({
-  rowsCustomer: [
-    {
-      name: "",
-      first_name: "",
-      second_name: "",
-      phone: "",
-      address: "",
-      comment: "",
-    },
-  ],
-  // @ts-expect-error -- баг, рантайм не меняем: rowsCustomer задан дважды, действует второй
-  rowsCustomer: [
-    {
-      id: crypto.randomUUID(),
-      accountNumber: 1,
-      customerName: "",
-      customerSecondName: "",
-      customerPhone: "",
-    },
-  ],
+  rowsCustomer: {}, // заполняется после загрузки заказа (sortDataOrder)
   rowsDead: [
     {
       id: crypto.randomUUID(),

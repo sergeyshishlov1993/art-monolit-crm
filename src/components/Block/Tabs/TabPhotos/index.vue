@@ -1,15 +1,12 @@
 <script setup lang="ts">
 import { ref, computed } from "vue";
-import type { PropType } from "vue";
 import { usePermissionStore } from "@/stores/PermissionStore";
 import TabPhoto from "./components/TabPhoto.vue";
 import type { OrderFormPhoto, OrderFormPhotos } from "@/stores/Orders";
 import type { PhotoType } from "@/pages/TableCreateOrder/composables/useOrderManagement";
 
-const props = defineProps({
-  // баг, рантайм не меняем: объявлен Array, а приходит объект { carvings, artistic } (dataTable.rowsPhotos)
-  rows: Array as unknown as PropType<OrderFormPhotos>,
-});
+// rows — dataTable.rowsPhotos: { carvings, artistic }
+const props = defineProps<{ rows?: OrderFormPhotos }>();
 const emit = defineEmits<{ updateParents: [item: OrderFormPhoto[], type: PhotoType | undefined] }>();
 
 const permissionStore = usePermissionStore();

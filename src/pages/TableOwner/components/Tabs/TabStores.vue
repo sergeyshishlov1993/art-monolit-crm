@@ -21,12 +21,10 @@
 
     <template v-slot:body-cell="props">
       <q-td :props="props">
-        <!-- @vue-expect-error баг, рантайм не меняем: type="string" нет среди типов q-input -->
         <q-input
           v-if="props.col.name !== 'createdAt'"
           v-model="props.row[props.col.name]"
           input-class="text-start"
-          type="string"
           dense
           borderless
           @focus="touchInput(props.row)"

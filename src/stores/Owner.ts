@@ -501,10 +501,7 @@ export const useOwner = defineStore("owner", () => {
 
       return response.data;
     } catch (err) {
-      console.error("Error creating role:", err);
-      // @ts-expect-error -- error нигде не объявлен: в рантайме ReferenceError, поведение не меняем
-      error.value = err.response?.data?.error || "Unknown error occurred";
-
+      console.error("Error updating user:", err);
     }
   }
 
@@ -527,10 +524,7 @@ export const useOwner = defineStore("owner", () => {
 
       return response.data;
     } catch (err) {
-      console.error("Error creating role:", err);
-      // @ts-expect-error -- error нигде не объявлен: в рантайме ReferenceError, поведение не меняем
-      error.value = err.response?.data?.error || "Unknown error occurred";
-
+      console.error("Error updating store:", err);
     }
   }
 

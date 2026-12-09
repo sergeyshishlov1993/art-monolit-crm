@@ -7,10 +7,11 @@ export function useMaterialsActions() {
   const isProcessing = ref(false);
 
   async function handleAdd(item: NewMaterialRow) {
-    storeMaterials.handleAdd(item);
+    // строка остаётся новой (с кнопкой «Добавить»), если бэк не сохранил
+    if (!(await storeMaterials.handleAdd(item))) return;
 
-    const idx = storeMaterials.rows.findIndex((el) => el.id === item.id);
-    storeMaterials.rows[idx].isCreated = false;
+    const row = storeMaterials.rows.find((el) => el.id === item.id);
+    if (row) row.isCreated = false;
   }
 
   async function handleUpdate(row: MaterialTableRow) {

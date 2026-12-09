@@ -12,6 +12,9 @@ export function useTableManagement(
   function addItem(tableName: TableName, item: TableRow) {
     if (tableName === "rowsWorks") {
       dataTable.rowsWorks.push(item);
+    } else if (tableName === "rowsDead") {
+      // поля умершего заполняются в TabDead
+      dataTable.rowsDead.push(reactive({ id: crypto.randomUUID(), accountNumber: dataTable.rowsDead.length + 1 }));
     } else {
       dataTable[tableName].push(
         reactive({

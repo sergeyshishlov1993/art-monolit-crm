@@ -1,7 +1,6 @@
 <template>
   <div :class="props.type">
     <div class="file-preview">
-      <!-- @vue-expect-error баг, рантайм не меняем: files в компоненте не объявлен -->
       <q-file
         v-if="props.canWrite"
         v-model="files"
@@ -64,9 +63,10 @@ const props = defineProps({
 
 const emit = defineEmits<{ upload: [items: OrderFormPhoto[], type: PhotoType | undefined] }>();
 
-// Фото в превью: из rows (с бэка — без key и isLoading) или новая загрузка
+// Фото в превью: из rows (с бэка — без isLoading) или новая загрузка
 // В шаблоне description приводится к string | undefined: с бэка бывает null, проп String у PhotoCard его пропускает
 type PreviewPhoto = OrderFormPhoto & { key?: string; isLoading?: boolean };
+const files = ref<File[] | null>(null);
 const previewUrls = ref<PreviewPhoto[]>([]);
 
 const isLoading = ref(false);
@@ -142,6 +142,7 @@ const onFileChange = async (newFiles: File[] | null) => {
       }
     }
   }
+  files.value = null; // поле выбора пустое — загруженные видны в превью ниже
 };
 
 const clearPreviews = () => {

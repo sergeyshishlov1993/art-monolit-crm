@@ -198,8 +198,10 @@ export const useMaterials = defineStore("materials", () => {
         position: "top-right",
         timeout: 2500,
       });
+      return true;
     } catch (error) {
       console.error("error", error);
+      return false;
     }
   }
   async function handleUpdate(row: MaterialTableRow) {

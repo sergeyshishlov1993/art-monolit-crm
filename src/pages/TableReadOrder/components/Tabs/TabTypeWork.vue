@@ -47,13 +47,12 @@ const sortedRows = computed(() => {
 
 <template>
   <div>
-    <!-- @vue-expect-error баг, рантайм не меняем: pagination в компоненте не объявлен -->
     <app-table
       :rows="sortedRows"
       :columns="columns"
       row-key="id"
       hide-bottom
-      v-model:pagination="pagination"
+      :pagination="{ rowsPerPage: 0 }"
     >
       <template v-slot:body="props">
         <q-tr v-if="props.row.header" class="group-row">
@@ -65,7 +64,7 @@ const sortedRows = computed(() => {
 
         <q-tr v-else>
           <q-td>
-            <!-- @vue-expect-error баг, рантайм не меняем: selected в компоненте не объявлен -->{{ props.row.name || selected }}
+            {{ props.row.name }}
           </q-td>
 
           <q-td>

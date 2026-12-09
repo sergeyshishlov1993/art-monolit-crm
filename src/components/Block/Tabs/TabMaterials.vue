@@ -19,10 +19,9 @@ const emit = defineEmits<{
   updateRows: [tableName: string, rows: TabRow[]];
 }>();
 // rows — материалы заказа (TableCreateOrder) или просчёта (TableCreatePreOrder); не обязательный, как и раньше — родители передают его всегда
-// баг, рантайм не меняем: isCreated объявлен String, а родители передают boolean
 const props = defineProps<{
   rows?: (OrderFormMaterial | PreOrderFormItem<PreOrderMaterial>)[];
-  isCreated?: string;
+  isCreated?: boolean;
 }>();
 
 const columns = ref<QTableColumn[]>([
@@ -60,7 +59,7 @@ const columns = ref<QTableColumn[]>([
 
 const data = ref<TabRow[]>([...props.rows!]);
 // id строки для окна; до первого openWindol — 0
-const idItems = ref<number | string | undefined>(0);
+const idItems = ref<string | undefined>();
 const pagination = ref({ sortBy: "desc", descending: false, rowsPerPage: 20 });
 const selected = ref("Выбрать");
 const showModal = ref(false);
@@ -161,8 +160,8 @@ function removeItem(id: string) {
   calcTotalPrice();
 }
 
-// @ts-expect-error -- баг, рантайм не меняем: useTableState не возвращает handleKeyDown, здесь undefined
-const { saveState, handleKeyDown } = useTableState(
+// Ctrl+Z (undo) слушает сам useTableState
+const { saveState } = useTableState(
   history,
   data,
   "rowsMaterials",
@@ -173,23 +172,19 @@ onMounted(() => {
   // Остатки склада для выбора материала грузим здесь, а не при старте приложения (там 403 у кого нет прав).
   if (!storeWarehouse.rows.length) storeWarehouse.getWarehouseData();
   calcTotalPrice();
-  window.addEventListener("keydown", handleKeyDown);
 });
 </script>
 
 <template>
-  <!-- @vue-expect-error баг, рантайм не меняем: isOpen в компоненте нет; idItems до первого openWindol — число 0, а id ждёт строку -->
   <TheModalWindow
     v-if="showModal"
     tab="rowsMaterials"
     :id="idItems"
-    :class="{ showModal: isOpen }"
     @change-state-modal="changeStateModal"
     @create="createCell"
   />
 
   <div @click.stop="showModal = false">
-    <!-- @vue-expect-error баг, рантайм не меняем: rowsMaterials в компоненте нет, addItem аргументов не принимает -->
     <q-btn
       flat
       no-caps
@@ -197,7 +192,7 @@ onMounted(() => {
       icon="add"
       label="Добавить строку"
       class="add-row"
-      @click="addItem(rowsMaterials)"
+      @click="addItem"
     />
 
     <app-table
@@ -231,11 +226,9 @@ onMounted(() => {
 
       <template v-slot:body-cell="props">
         <q-td :props="props">
-          <!-- @vue-expect-error баг, рантайм не меняем: type="string" нет среди типов q-input -->
           <q-input
             v-model.number="props.row[props.col.name]"
             input-class="text-left"
-            type="string"
             dense
             borderless
             @update:modelValue="

@@ -18,11 +18,11 @@ export type ReadOrderCustomer = {
   phone?: string | null;
   address?: string | null;
   comment?: string | null;
-  createdAt: Date;
+  createdAt?: Date;
 };
 // dataTable страницы просмотра: заглушки из index.vue, после загрузки — связи заказа (oneOrder — Partial, отсюда undefined)
 export interface ReadOrderDataTable {
-  rowsCustomer: ReadOrderCustomer | Record<string, unknown>[];
+  rowsCustomer: ReadOrderCustomer;
   rowsDead: OrderFormDead[] | undefined;
   rowsMaterials: OrderFormMaterial[] | undefined;
   rowsServices: OrderFormService[] | undefined;

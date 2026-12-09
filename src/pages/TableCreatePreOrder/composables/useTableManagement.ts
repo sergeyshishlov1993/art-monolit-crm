@@ -27,11 +27,10 @@ export function useTableManagement(dataTable: Record<TableName, TableRow[]>, cal
     calcTotalPrice();
   }
 
-  function updateInput(table: TableName, id: string, row: TableRow, fieldName: unknown) {
+  function updateInput(table: TableName, id: string, row: TableRow, fieldName: string) {
     const idx = dataTable[table].findIndex((el) => el.id === id);
-    const key = Object.keys(row).find((k) => row[k] === fieldName);
-    // ключ ищется по значению: если не нашёлся, пишется поле "undefined", как и раньше
-    dataTable[table][idx][key as string] = row[key as string];
+    if (idx === -1) return;
+    dataTable[table][idx][fieldName] = row[fieldName];
     calcTotalPrice();
   }
 

@@ -2,7 +2,6 @@ import { debounce } from "quasar";
 import { ref } from "vue";
 import { useOrders } from "@/stores/Orders";
 import { useOwner } from "@/stores/Owner";
-import type { StoreOption } from "@/stores/Owner";
 import type { OrderStatusKey, PublicUser } from "@/types/api";
 
 // Вариант статуса в q-select (фильтр и колонка статуса)
@@ -28,8 +27,8 @@ export function useOrdersFilters() {
     user.value = userData ? JSON.parse(userData) : null;
   }
 
-  // расхождение с бэком: storeAdress — то строка адреса, то объект магазина (handleStoreChange); в getOrders уходит как есть
-  const storeAdress = ref<string | StoreOption | undefined>(user.value?.address || "");
+  // Адрес (имя) магазина для фильтра storeAddress; "" — все магазины
+  const storeAdress = ref<string>(user.value?.address || "");
 
   const statusOptions: OrderStatusOption[] = [
     { label: "Новый", value: "new" },
@@ -60,8 +59,10 @@ export function useOrdersFilters() {
         null,
         selectedDateRange.value.from,
         selectedDateRange.value.to,
-        // расхождение с бэком: имя магазина уходит в search; у строки адреса name нет — уйдёт undefined
-        storeAdress.value ? (storeAdress.value as StoreOption).name : null
+        null,
+        null,
+        null,
+        storeAdress.value
       );
 
       await store.calculateOrders(
@@ -90,14 +91,14 @@ export function useOrdersFilters() {
     await store.calculateOrders(
       selectedDateRange.value.from,
       selectedDateRange.value.to,
-      // строка адреса даёт undefined, пустое значение упадёт — как и раньше
-      (storeAdress.value as StoreOption).name,
+      storeAdress.value,
       selectedSource.value
     );
   };
 
   const handleStoreChange = async (storeId: string | null) => {
-    storeAdress.value = storeOwner.storeOptions.find((s) => s.id === storeId);
+    // «Все магазины» — name null → ""
+    storeAdress.value = storeOwner.storeOptions.find((s) => s.id === storeId)?.name ?? "";
     await store.getOrders(
       null,
       null,
@@ -105,11 +106,10 @@ export function useOrdersFilters() {
       null,
       null,
       null,
-      // id приходит из storeOptions — магазин найдётся
-      storeAdress.value!.name
+      storeAdress.value
     );
 
-    await store.calculateOrders(null, null, storeAdress.value!.name);
+    await store.calculateOrders(null, null, storeAdress.value);
   };
 
   const handlerSearch = debounce(async () => {

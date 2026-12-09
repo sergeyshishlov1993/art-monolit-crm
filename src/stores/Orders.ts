@@ -7,7 +7,6 @@ import type { QTableColumn } from "quasar";
 import axios from "axios";
 import type { AxiosError } from "axios";
 import { ApiUrl } from "@/services/api";
-import type { StoreOption } from "@/stores/Owner";
 import type {
   Order,
   OrderChangeStatusResponse,
@@ -55,7 +54,7 @@ export type OrderFormService = OrderFormRow<Partial<OrderService>>;
 export type OrderFormWork = OrderFormRow<Partial<OrderWork>>;
 
 // Фото формы: новая загрузка (TabPhoto: key, isLoading) или фото заказа с бэка
-// расхождение с бэком: бэк читает key, а у фото с бэка его нет — только fileKey
+// у фото с бэка fileKey; при загрузке заказа sortPhotos копирует его в key, который читает бэк при сохранении
 export type OrderFormPhoto = (OrderPhotoInput & { isLoading?: boolean }) | OrderPhotoLink;
 export type OrderFormPhotos = { carvings?: OrderFormPhoto[]; artistic?: OrderFormPhoto[] };
 
@@ -85,7 +84,7 @@ type OrderRow = OrderListRow | OrderDraft;
 
 // Query GET /orders в том виде, как его собирает getOrders
 type OrdersQueryParams = Omit<OrdersListQuery, "storeAddress" | "source"> & {
-  storeAddress: string | StoreOption | null;
+  storeAddress: string | null;
   source: string | null;
 };
 
@@ -296,12 +295,10 @@ export const useOrders = defineStore("orders", () => {
     status: OrdersListQuery["status"] | null = null,
     startDate: string | null = null,
     endDate: string | null = null,
-    // расхождение с бэком: useOrdersFilters/useOrdersPagination кладут сюда и адрес магазина, а бэк ищет по номеру/телефону/имени
     search: string | null = null,
     page: number | null = pagination.value.page,
     per_page: number | null = pagination.value.rowsPerPage,
-    // расхождение с бэком: бэк ждёт строку, а useOrdersFilters иногда передаёт объект магазина из storeOptions
-    storeAddress: string | StoreOption | null = null,
+    storeAddress: string | null = null,
     source: string | null = null
   ) {
     try {

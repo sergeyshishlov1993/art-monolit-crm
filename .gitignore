@@ -33,3 +33,8 @@ coverage
 .env
 .env.local
 .env.*.local
+
+# Секреты: ключи и сертификаты не коммитим (в .env.development/.env.production — только публичный адрес API)
+*.pem
+*.key
+*.p12

@@ -47,7 +47,7 @@ const dataTable = reactive<ReadOrderDataTable>({
     },
   ],
 
-  rowsPhotos: { carvings: [], artistic: [] },
+  rowsPhotos: { carvings: [], artistic: [], mockups: [] },
 });
 
 const { store, loading } = useOrderData(dataTable);
@@ -62,6 +62,7 @@ const tabs = [
   { name: "Виды работ" },
   { name: "Услуги" },
   { name: "Фото" },
+  { name: "Макет" },
 ];
 </script>
 

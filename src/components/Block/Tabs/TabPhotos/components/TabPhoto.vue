@@ -2,7 +2,7 @@
   <div :class="props.type">
     <div class="flex flex-col gap-4">
       <div v-if="props.canWrite" class="flex flex-wrap items-center justify-end gap-2">
-        <input ref="fileInput" type="file" multiple accept="image/*" class="sr-only" tabindex="-1" @change="onFileChange" />
+        <input ref="fileInput" type="file" multiple :accept="accept" class="sr-only" tabindex="-1" @change="onFileChange" />
         <Button v-if="previewUrls.length" variant="ghost" class="text-muted-foreground" @click="clearPreviews">
           <X class="size-5" />Очистить превью
         </Button>
@@ -58,8 +58,13 @@ import type { PhotoType } from "@/pages/TableCreateOrder/composables/useOrderMan
 const props = defineProps({
   rows: Array as PropType<OrderFormPhoto[]>,
   canWrite: Boolean,
-  type: String as PropType<PhotoType>, // "carvings" | "artistic"
+  type: String as PropType<PhotoType>, // "carvings" | "artistic" | "mockups"
 });
+
+// Макет дизайнера — картинка или PSD; остальные вкладки — только картинки.
+const accept = props.type === "mockups" ? "image/*,.psd" : "image/*";
+const isPsd = (file: File) => file.name.toLowerCase().endsWith(".psd");
+const allowed = (file: File) => (isPsd(file) ? props.type === "mockups" : file.type.startsWith("image/"));
 
 const emit = defineEmits<{ upload: [items: OrderFormPhoto[], type: PhotoType | undefined] }>();
 
@@ -101,8 +106,9 @@ const onFileChange = async () => {
   const newFiles = fileInput.value?.files;
   if (!newFiles || newFiles.length === 0) return;
 
-  const fileArray = Array.from(newFiles).filter((file) => file.type.startsWith("image/"));
-  const queued = fileArray.map((file) => ({ id: crypto.randomUUID(), url: URL.createObjectURL(file), progress: 0 }));
+  const fileArray = Array.from(newFiles).filter(allowed);
+  // PSD браузер не покажет — превью нет, только прогресс
+  const queued = fileArray.map((file) => ({ id: crypto.randomUUID(), url: isPsd(file) ? "" : URL.createObjectURL(file), progress: 0 }));
   pending.value.push(...queued);
   uploading.value = true;
 
@@ -125,7 +131,7 @@ const onFileChange = async () => {
         id: queuedItem.id,
         url: fileUrl,
         key: fileKey,
-        description: "",
+        description: isPsd(file) ? file.name : "", // у PSD нет превью — по имени файла понятно, что это
         type: props.type,
       });
 

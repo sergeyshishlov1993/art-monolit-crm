@@ -30,6 +30,7 @@ import type { OrderWithRelations } from "@/types/api";
 import { useOrders } from "@/stores/Orders";
 import { usePreOrders } from "@/stores/PreOrders";
 import { useUserStore } from "@/stores/User";
+import { usePermissionStore } from "@/stores/PermissionStore";
 import { toNumber } from "@/utils/money";
 
 import TabDead from "@/components/Block/Tabs/TabDead.vue";
@@ -37,6 +38,7 @@ import TabMaterials from "@/components/Block/Tabs/TabMaterials.vue";
 import TabTypeWork from "@/components/Block/Tabs/TabTypeWork.vue";
 import TabServices from "@/components/Block/Tabs/TabServices.vue";
 import TabPhotos from "@/components/Block/Tabs/TabPhotos/index.vue";
+import TabPhoto from "@/components/Block/Tabs/TabPhotos/components/TabPhoto.vue";
 
 const route = useRoute();
 const router = useRouter();
@@ -98,7 +100,7 @@ const dataTable = reactive<CreateOrderDataTable>({
       price: 0,
     },
   ],
-  rowsPhotos: { carvings: [], artistic: [] },
+  rowsPhotos: { carvings: [], artistic: [], mockups: [] },
 });
 
 const order = ref<Partial<OrderWithRelations>>({});
@@ -106,7 +108,7 @@ const orderNumber = ref<string>();
 const selectedSource = ref<string | null>("Магазин");
 const source = ["Google", "Facebook", "Instagram", "Рекомендация", "Магазин"];
 
-const tabs = [{ name: "Умерший" }, { name: "Материалы" }, { name: "Виды работ" }, { name: "Услуги" }, { name: "Фото" }];
+const tabs = [{ name: "Умерший" }, { name: "Материалы" }, { name: "Виды работ" }, { name: "Услуги" }, { name: "Фото" }, { name: "Макет" }];
 
 import { useOrderManagement } from "./composables/useOrderManagement";
 import type { CreateOrderDataTable } from "./composables/useOrderManagement";
@@ -160,6 +162,8 @@ const { generatePDF } = usePDFGenerator(
   orderNumber,
 );
 
+const canWriteOrders = usePermissionStore().hasPermission("can_write_orders");
+
 const activeTabComponent = computed(() => {
   switch (currentTab.value) {
     case "Материалы":
@@ -172,6 +176,8 @@ const activeTabComponent = computed(() => {
       return TabServices;
     case "Фото":
       return TabPhotos;
+    case "Макет":
+      return TabPhoto;
     default:
       return null;
   }
@@ -188,6 +194,8 @@ const activeTabProps = computed(() => {
       return { rows: dataTable.rowsServices };
     case "Фото":
       return { rows: dataTable.rowsPhotos };
+    case "Макет":
+      return { type: "mockups", rows: dataTable.rowsPhotos.mockups, canWrite: canWriteOrders };
     default:
       return {};
   }
@@ -256,7 +264,11 @@ onMounted(async () => {
       dataTable.rowsServices = savedData.rowsServices ?? dataTable.rowsServices;
       dataTable.rowsWorks = savedData.rowsWorks ?? dataTable.rowsWorks;
       if (savedData.rowsPhotos.carvings && savedData.rowsPhotos.artistic) {
-        dataTable.rowsPhotos = { carvings: savedData.rowsPhotos.carvings, artistic: savedData.rowsPhotos.artistic };
+        dataTable.rowsPhotos = {
+          carvings: savedData.rowsPhotos.carvings,
+          artistic: savedData.rowsPhotos.artistic,
+          mockups: savedData.rowsPhotos.mockups ?? [],
+        };
       }
       if (savedData.source !== undefined) selectedSource.value = savedData.source;
       prepayment.value = toNumber(savedData.prepayment);
@@ -362,6 +374,7 @@ onUnmounted(() => {
                 @createCell="createCell"
                 @remove="removeItem"
                 @updateParents="addPhoto"
+                @upload="addPhoto"
                 @updateRows="saveState"
               />
             </keep-alive>

@@ -2,7 +2,7 @@
   <div class="bg-secondary/50 flex flex-col gap-4 rounded-xl border p-3 sm:flex-row">
     <div class="relative grid w-full shrink-0 place-items-center sm:w-[200px]">
       <img
-        v-if="props.url"
+        v-if="props.url && !isPsd"
         :src="props.url"
         alt="Фото"
         class="max-w-[200px] rounded-lg object-cover transition-[transform,opacity]"
@@ -10,6 +10,14 @@
         @click="!props.isLoading && !props.error && (showImage = true)"
       />
       <Loader2 v-else-if="props.isLoading" class="text-muted-foreground size-10 animate-spin" aria-label="Загрузка" />
+      <!-- PSD браузер не показывает — только скачать -->
+      <div v-else-if="isPsd" class="flex flex-col items-center gap-2 py-4">
+        <Document class="text-muted-foreground size-12" />
+        <span class="text-sm font-medium">Файл PSD</span>
+        <Button variant="outline" size="sm" as-child>
+          <a :href="props.url" download><FileDown />Скачать</a>
+        </Button>
+      </div>
 
       <!-- загрузка: процент и полоса прогресса поверх превью -->
       <div v-if="props.isLoading && props.progress !== undefined" class="absolute inset-x-3 bottom-3 flex flex-col gap-1">
@@ -58,7 +66,8 @@
 
 <script setup lang="ts">
 import { useRoute } from "vue-router";
-import { Gallery, Loader2, Trash2 } from "@/lib/icons";
+import { Document, FileDown, Gallery, Loader2, Trash2 } from "@/lib/icons";
+import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import DialogHead from "@/components/base/DialogHead.vue";
 import { Label } from "@/components/ui/label";
@@ -67,7 +76,7 @@ import IconButton from "@/components/base/IconButton.vue";
 import { confirmDelete } from "@/services/confirm";
 import { useOrders } from "@/stores/Orders";
 
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 const route = useRoute();
 
 const props = defineProps<{
@@ -91,6 +100,7 @@ const isOrderCreated = ref(route.query.isCreated === "false");
 
 const description = ref(props.description);
 const showImage = ref(false);
+const isPsd = computed(() => /\.psd$/i.test(props.url ?? ""));
 
 watch(description, (newValue) => {
   emit("enter", newValue, props.id);

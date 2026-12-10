@@ -3,6 +3,7 @@ import type { Component } from "vue";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Candle, Gallery, Hammer, Layers, Palette, Settings, User } from "@/lib/icons";
 import Carving from "~icons/solar/pen-2-bold-duotone";
+import Mockup from "~icons/solar/ruler-cross-pen-bold-duotone";
 
 // Вкладки заказа/просчёта/просмотра и фото — сегментный переключатель с иконками
 defineProps<{ tabs: { name: string }[]; modelValue: string }>();
@@ -17,13 +18,14 @@ const icons: Record<string, Component> = {
   Фото: Gallery,
   "Резные работы": Carving,
   "Художественые работы": Palette,
+  Макет: Mockup,
 };
 </script>
 
 <template>
   <Tabs :model-value="modelValue" @update:model-value="(v) => emit('update:modelValue', String(v))">
     <TabsList class="max-w-full justify-start overflow-x-auto">
-      <TabsTrigger v-for="tab in tabs" :key="tab.name" :value="tab.name" class="flex-none px-3.5">
+      <TabsTrigger v-for="tab in tabs" :key="tab.name" :value="tab.name" class="flex-none px-2.5">
         <component :is="icons[tab.name]" v-if="icons[tab.name]" />{{ tab.name }}
       </TabsTrigger>
     </TabsList>

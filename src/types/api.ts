@@ -565,10 +565,11 @@ export interface OrderPhotoInput {
   type?: string | null;
 }
 
-// rowsPhotos: бэк склеивает carvings и artistic
+// rowsPhotos: бэк склеивает carvings, artistic и mockups (макеты дизайнера: картинки и PSD)
 export interface OrderRowsPhotos {
   carvings?: OrderPhotoInput[];
   artistic?: OrderPhotoInput[];
+  mockups?: OrderPhotoInput[];
 }
 
 // POST /orders/create (id, createdAt, updatedAt из orderData отбрасываются; order_number, status и суммы ставит бэк)

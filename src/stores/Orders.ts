@@ -55,7 +55,7 @@ export type OrderFormWork = OrderFormRow<Partial<OrderWork>>;
 // Фото формы: новая загрузка (TabPhoto: key, isLoading) или фото заказа с бэка
 // у фото с бэка fileKey; при загрузке заказа sortPhotos копирует его в key, который читает бэк при сохранении
 export type OrderFormPhoto = (OrderPhotoInput & { isLoading?: boolean }) | OrderPhotoLink;
-export type OrderFormPhotos = { carvings?: OrderFormPhoto[]; artistic?: OrderFormPhoto[] };
+export type OrderFormPhotos = { carvings?: OrderFormPhoto[]; artistic?: OrderFormPhoto[]; mockups?: OrderFormPhoto[] };
 
 // Строка таблицы заказов с бэка + активные статусы
 export type OrderListRow = OrderWithRelations & {

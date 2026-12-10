@@ -8,7 +8,7 @@ export async function uploadToS3(file: Blob, fileName: string, onProgress?: (sha
     fileName,
   } satisfies S3PresignedUrlRequest);
   await axios.put(data.presignedUrl, file, {
-    headers: { "Content-Type": file.type },
+    headers: { "Content-Type": file.type || "application/octet-stream" }, // у PSD браузер часто не знает тип
     onUploadProgress: (event) => onProgress && event.total && onProgress(event.loaded / event.total),
   });
   return { url: data.fileUrl, key: data.fileKey };

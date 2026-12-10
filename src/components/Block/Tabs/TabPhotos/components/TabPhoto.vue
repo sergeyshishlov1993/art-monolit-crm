@@ -45,16 +45,14 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import type { PropType } from "vue";
-import axios from "axios";
 import type { AxiosError } from "axios";
 import { toast } from "vue-sonner";
 import { Loader2, Paperclip, X } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import PhotoCard from "./PhotoCard.vue";
-import { ApiUrl } from "@/services/api";
+import { uploadToS3 } from "@/services/upload";
 import type { OrderFormPhoto } from "@/stores/Orders";
 import type { PhotoType } from "@/pages/TableCreateOrder/composables/useOrderManagement";
-import type { S3PresignedUrlRequest, S3PresignedUrlResponse } from "@/types/api";
 
 // объявление рантаймовое: из типа PhotoType компилятор не выводит String для type
 const props = defineProps({
@@ -115,20 +113,9 @@ const onFileChange = async () => {
     try {
       const uniqueFileName = `${Date.now()}-${file.name.replace(/\s/g, "_")}`;
 
-      const response = await axios.post<S3PresignedUrlResponse>(`${ApiUrl}/api/s3-presigned-url`, {
-        fileName: uniqueFileName,
-      } satisfies S3PresignedUrlRequest);
-
-      const { presignedUrl, fileUrl, fileKey } = response.data;
-
-      await axios.put(presignedUrl, file, {
-        headers: {
-          "Content-Type": file.type,
-        },
-        onUploadProgress: (event) => {
-          const item = card();
-          if (item && event.total) item.progress = event.loaded / event.total;
-        },
+      const { url: fileUrl, key: fileKey } = await uploadToS3(file, uniqueFileName, (share) => {
+        const item = card();
+        if (item) item.progress = share;
       });
 
       if (!card()) continue; // карточку удалили во время загрузки — в заказ не добавляем

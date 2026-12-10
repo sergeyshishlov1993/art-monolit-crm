@@ -17,6 +17,7 @@
     "axios": "^1.7.8",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "jspdf": "^4.2.1",
     "pdfmake": "^0.2.15",
     "pinia": "^2.2.6",
     "reka-ui": "^2.12.0",

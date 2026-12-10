@@ -11,6 +11,7 @@ import {
   LayoutGrid,
   Package,
   ReceiptText,
+  Ruler,
   ShieldCheck,
   TriangleAlert,
   Truck,
@@ -35,6 +36,7 @@ const nav: NavItem[][] = [
     { to: "/orders", label: "Заказы", icon: ReceiptText, can: "orders", match: ["orders", "orders-create", "readOrder"] },
     { to: "/orders/archive", label: "Архив заказов", icon: Archive, can: "orders" },
     { to: "/calculate", label: "Просчёты", icon: Calculator, can: "calculation", match: ["calculate", "calculate-create"] },
+    { to: "/constructor", label: "Конструктор", icon: Ruler, can: "orders" },
   ],
   [
     { to: "/warehouse", label: "Склад", icon: Package, can: "warehouse" },

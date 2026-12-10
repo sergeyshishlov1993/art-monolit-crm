@@ -1,0 +1,1472 @@
+<script setup lang="ts">
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  onUnmounted,
+  ref,
+  useId,
+  watch,
+} from "vue";
+import { toast } from "vue-sonner";
+import { useDebounceFn, useInfiniteScroll } from "@vueuse/core";
+import {
+  Compare,
+  FileDown,
+  Gallery,
+  Loader2,
+  Minus,
+  Plus,
+  Redo,
+  RefreshCw,
+  Trash2,
+  Undo,
+  X,
+  ZoomIn,
+  ZoomOut,
+  ZoomReset,
+} from "@/lib/icons";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
+import IconButton from "@/components/base/IconButton.vue";
+import { fetchSiteProducts } from "@/services/mockupVariants";
+import {
+  createDraft,
+  deleteDraft,
+  fetchDraft,
+  fetchDrafts,
+  updateDraft,
+  uploadDraftPhoto,
+} from "@/services/mockupDrafts";
+import type { DraftListItem } from "@/services/mockupDrafts";
+import { confirmDelete } from "@/services/confirm";
+import {
+  FONTS,
+  INKS,
+  LINE_HEIGHT,
+  PHOTO_TONES,
+  TEXT_TEMPLATES,
+  VARIANT_CATEGORIES,
+  downloadBlob,
+  featherOf,
+  photoImageRect,
+  toneFilter,
+  loadImage,
+  mockupBounds,
+  newText,
+  renderMockupImage,
+  renderMockupPdf,
+  siteMockup,
+  textAnchor,
+} from "@/utils/mockup";
+import type {
+  Mockup,
+  MockupPhoto,
+  MockupText,
+  SiteProduct,
+  VariantCategory,
+} from "@/utils/mockup";
+
+// Конструктор макета для клиента: берём готовый памятник с сайта, ставим фото и надписи, скачиваем PNG или PDF.
+// Работа сама сохраняется в черновик на сервере CRM.
+type Point = { x: number; y: number };
+
+// Памятники с сайта: категория, поиск и подгрузка следующей страницы при прокрутке до конца.
+const category = ref<VariantCategory>("single");
+const search = ref("");
+const siteProducts = ref<SiteProduct[]>([]);
+const siteLoading = ref(false);
+const hasMore = ref(true);
+let page = 0;
+let request = 0; // ответ на устаревший запрос (сменили категорию или поиск) выбрасываем
+
+async function loadMore() {
+  if (siteLoading.value || !hasMore.value) return;
+  const id = ++request;
+  siteLoading.value = true;
+  try {
+    const res = await fetchSiteProducts({
+      category: category.value,
+      search: search.value,
+      page: page + 1,
+    });
+    if (id !== request) return;
+    siteProducts.value.push(...res.products);
+    hasMore.value = res.hasMore;
+    page++;
+  } catch (error) {
+    if (id !== request) return;
+    console.error("Ошибка загрузки каталога сайта:", error);
+    toast.error("Не удалось загрузить памятники с сайта");
+    hasMore.value = false;
+  } finally {
+    if (id === request) siteLoading.value = false;
+  }
+}
+
+function reloadCatalog() {
+  request++;
+  siteProducts.value = [];
+  siteLoading.value = false;
+  hasMore.value = true;
+  page = 0;
+  loadMore();
+}
+watch(category, reloadCatalog);
+watch(search, useDebounceFn(reloadCatalog, 350));
+
+// Докрутили до конца списка (или он не заполняет колонку) — грузим ещё.
+const catalogList = ref<HTMLElement>();
+useInfiniteScroll(catalogList, loadMore, {
+  distance: 300,
+  canLoadMore: () => hasMore.value && section.value === "variants",
+});
+
+const section = ref<"variants" | "photo" | "drafts">("variants");
+const m = ref<Mockup | null>(null);
+const product = ref<SiteProduct | null>(null);
+
+// Сменили памятник — надписи и фото переезжают на новый (по доле высоты): так удобно сравнить варианты.
+// «Новый макет» — тот же памятник с чистыми заготовками, в новый черновик.
+const loadingProduct = ref<string | null>(null);
+async function loadProduct(p: SiteProduct, fresh = false) {
+  loadingProduct.value = p.id;
+  try {
+    const next = siteMockup(p, await loadImage(p.imageUrl));
+    const old = m.value;
+    if (old && !fresh) {
+      const k = next.height / old.height;
+      for (const item of [...old.texts, ...old.photos]) item.y = Math.round(item.y * k);
+      Object.assign(next, { texts: old.texts, photos: old.photos });
+    }
+    if (fresh) draftId.value = null;
+    m.value = next;
+    product.value = p;
+    selected.value = null;
+    resetZoom();
+  } catch (error) {
+    console.error("Ошибка загрузки фото памятника:", error);
+    toast.error("Не удалось загрузить фото памятника");
+  } finally {
+    loadingProduct.value = null;
+  }
+}
+async function newMockup() {
+  if (!product.value) return;
+  if (saveTimer) await saveDraft();
+  await loadProduct(product.value, true);
+  resetHistory();
+}
+
+// Вид: приближение колесом или кнопками, при приближении макет двигается мышью за пустое место.
+const zoom = ref(1);
+const center = ref<Point | null>(null); // null — по центру макета
+const resetZoom = () => {
+  zoom.value = 1;
+  center.value = null;
+};
+const view = computed(() => {
+  const b = mockupBounds(m.value!);
+  const margin = Math.round(Math.max(b.w, b.h) * 0.08);
+  const w = (b.w + margin * 2) / zoom.value;
+  const h = (b.h + margin * 2) / zoom.value;
+  const c = center.value ?? { x: b.x + b.w / 2, y: b.y + b.h / 2 };
+  return { x: c.x - w / 2, y: c.y - h / 2, w, h };
+});
+const viewBox = computed(() => {
+  const v = view.value;
+  return `${v.x} ${v.y} ${v.w} ${v.h}`;
+});
+// Ручки рамки — одного размера на экране при любом приближении.
+const handleR = computed(() => Math.max(view.value.w, view.value.h) * 0.008);
+
+function zoomBy(k: number, at?: Point) {
+  const z = Math.min(8, Math.max(1, zoom.value * k));
+  if (z === 1) return resetZoom();
+  const v = view.value;
+  const c = { x: v.x + v.w / 2, y: v.y + v.h / 2 };
+  const p = at ?? c; // точка под курсором остаётся на месте
+  const r = zoom.value / z;
+  center.value = { x: p.x + (c.x - p.x) * r, y: p.y + (c.y - p.y) * r };
+  zoom.value = z;
+}
+const onWheel = (event: WheelEvent) =>
+  zoomBy(event.deltaY < 0 ? 1.15 : 1 / 1.15, toMm(event));
+
+const photoMaskId = useId();
+
+// Выбор и правка
+type Selection = { kind: "text" | "photo"; id: string } | null;
+const selected = ref<Selection>(null);
+const selectedText = computed(() => {
+  const sel = selected.value;
+  return sel?.kind === "text"
+    ? m.value?.texts.find((t) => t.id === sel.id)
+    : undefined;
+});
+const selectedPhoto = computed(() => {
+  const sel = selected.value;
+  return sel?.kind === "photo"
+    ? m.value?.photos.find((p) => p.id === sel.id)
+    : undefined;
+});
+
+// Рамка надписи — по настоящему размеру текста на макете.
+const textEls: Record<string, SVGTextElement> = {};
+const textFrame = ref<DOMRect | null>(null);
+watch(
+  () => selectedText.value && { ...selectedText.value },
+  async (t) => {
+    await document.fonts.ready;
+    textFrame.value = t ? (textEls[t.id]?.getBBox() ?? null) : null;
+  },
+  { flush: "post" },
+);
+
+function removeSelected() {
+  const sel = selected.value;
+  if (!sel || !m.value) return;
+  if (sel.kind === "text")
+    m.value.texts = m.value.texts.filter((t) => t.id !== sel.id);
+  else m.value.photos = m.value.photos.filter((p) => p.id !== sel.id);
+  selected.value = null;
+}
+
+// Фото из файла показываем по локальной ссылке (blob:) — история «шаг назад» остаётся лёгкой.
+// В хранилище фото уходит при сохранении черновика (см. ниже).
+// ponytail: blob-ссылки не освобождаем — живут до закрытия вкладки, это несколько фото.
+const localFiles = new Map<string, Blob>();
+async function readImage(file: File) {
+  const url = URL.createObjectURL(file);
+  localFiles.set(url, file);
+  const img = await loadImage(url);
+  return { url, iw: img.naturalWidth, ih: img.naturalHeight };
+}
+const imagesOf = (files: FileList | null | undefined) =>
+  [...(files ?? [])].filter((f) => f.type.startsWith("image/"));
+
+// Несколько фото за раз встают в ряд по центру точки (по умолчанию — верхняя треть).
+async function addPhotos(files: File[], at?: Point) {
+  const mk = m.value;
+  if (!files.length || !mk) return;
+  const images = await Promise.all(files.map(readImage));
+  const w = Math.round((mk.width * 0.4) / Math.max(2, images.length));
+  const cx = at?.x ?? Math.round(mk.width / 2);
+  const photos: MockupPhoto[] = images.map((img, i) => ({
+    id: crypto.randomUUID(),
+    ...img,
+    x: Math.round(cx + (i - (images.length - 1) / 2) * w * 1.1),
+    y: at?.y ?? Math.round(mk.height * 0.3),
+    w,
+    h: Math.round(w * 1.3),
+    zoom: 1,
+    dx: 0,
+    dy: 0,
+    shape: "oval",
+    tone: "gray",
+  }));
+  mk.photos.push(...photos);
+  selected.value = { kind: "photo", id: photos.at(-1)!.id };
+}
+
+function onPhotoInput(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const files = imagesOf(input.files);
+  input.value = "";
+  addPhotos(files);
+}
+
+async function replacePhoto(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const [file] = imagesOf(input.files);
+  input.value = "";
+  const photo = selectedPhoto.value;
+  if (file && photo)
+    Object.assign(photo, await readImage(file), { zoom: 1, dx: 0, dy: 0 });
+}
+
+const imageAttrs = (p: MockupPhoto) => {
+  const r = photoImageRect(p);
+  return { x: r.x, y: r.y, width: r.w, height: r.h };
+};
+
+// Кадр: в этом режиме фото тянется внутри рамки, а сама рамка стоит.
+const cropMode = ref(false);
+watch(selected, () => (cropMode.value = false));
+
+// Фото можно просто перетащить из папки на макет — встанет туда, куда бросили.
+function onStageDrop(event: DragEvent) {
+  if (m.value) addPhotos(imagesOf(event.dataTransfer?.files), toMm(event));
+}
+
+// Холст: экранные координаты → координаты макета через матрицу svg.
+const svg = ref<SVGSVGElement>();
+const stage = ref<HTMLDivElement>();
+let drag: { target: Point; dx: number; dy: number } | null = null;
+let resize: ((p: Point) => void) | null = null;
+let pan: Point | null = null;
+
+function toMm(event: { clientX: number; clientY: number }): Point {
+  const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(
+    svg.value!.getScreenCTM()!.inverse(),
+  );
+  return { x: Math.round(point.x), y: Math.round(point.y) };
+}
+
+function startDrag(event: PointerEvent, sel: Exclude<Selection, null>) {
+  if (editing.value) return;
+  selected.value = sel;
+  const item = (
+    sel.kind === "photo" ? m.value!.photos : m.value!.texts
+  ).find((x) => x.id === sel.id)!;
+  const photo = sel.kind === "photo" ? (item as MockupPhoto) : null;
+  const target: Point =
+    photo && cropMode.value
+      ? {
+          get x() {
+            return photo.dx;
+          },
+          set x(v) {
+            photo.dx = v;
+          },
+          get y() {
+            return photo.dy;
+          },
+          set y(v) {
+            photo.dy = v;
+          },
+        }
+      : item;
+  const p = toMm(event);
+  drag = { target, dx: p.x - target.x, dy: p.y - target.y };
+  svg.value!.setPointerCapture(event.pointerId);
+}
+
+// Тянем за угол рамки: фото — центр на месте, пропорции как были; надпись — размер шрифта.
+function startResize(event: PointerEvent) {
+  const photo = selectedPhoto.value;
+  const t = selectedText.value;
+  const f = textFrame.value;
+  if (photo) {
+    const ratio = photo.h / photo.w;
+    resize = (p) => {
+      photo.w = Math.max(20, Math.round(Math.abs(p.x - photo.x) * 2));
+      photo.h = Math.round(photo.w * ratio);
+    };
+  } else if (t && f) {
+    const c = { x: f.x + f.width / 2, y: f.y + f.height / 2 };
+    const dist = (p: Point) => Math.hypot(p.x - c.x, p.y - c.y);
+    const [size0, d0] = [t.size, dist(toMm(event))];
+    resize = (p) =>
+      (t.size = Math.max(5, Math.round((size0 * dist(p)) / d0)));
+  } else return;
+  svg.value!.setPointerCapture(event.pointerId);
+}
+
+function onStagePointerDown(event: PointerEvent) {
+  if (editing.value) return closeEditor();
+  selected.value = null;
+  if (zoom.value === 1) return;
+  pan = toMm(event);
+  svg.value!.setPointerCapture(event.pointerId);
+}
+
+function onDrag(event: PointerEvent) {
+  if (!drag && !resize && !pan) return;
+  const p = toMm(event);
+  resize?.(p);
+  if (drag) {
+    drag.target.x = p.x - drag.dx;
+    drag.target.y = p.y - drag.dy;
+  }
+  if (pan) {
+    // точка, за которую взяли, остаётся под курсором
+    const v = view.value;
+    center.value = {
+      x: v.x + v.w / 2 + pan.x - p.x,
+      y: v.y + v.h / 2 + pan.y - p.y,
+    };
+  }
+}
+const endDrag = () => (drag = resize = pan = null);
+
+// Рамка выбранного с ручками по углам.
+const frame = computed(() => {
+  const p = selectedPhoto.value;
+  if (p) return { x: p.x - p.w / 2, y: p.y - p.h / 2, w: p.w, h: p.h };
+  const f = textFrame.value;
+  return selectedText.value && f && !editing.value
+    ? { x: f.x, y: f.y, w: f.width, h: f.height }
+    : null;
+});
+const CORNERS = [
+  [0, 0],
+  [1, 0],
+  [0, 1],
+  [1, 1],
+] as const;
+
+// Надписи набираются прямо на макете: двойной клик по пустому месту — новая, по надписи — правка.
+const editing = ref<string | null>(null);
+const editor = ref<HTMLTextAreaElement>();
+const editingText = computed(() =>
+  m.value?.texts.find((t) => t.id === editing.value),
+);
+const editorStyle = ref<Record<string, string>>({});
+
+function openEditor(t: MockupText) {
+  selected.value = { kind: "text", id: t.id };
+  editing.value = t.id;
+  const ctm = svg.value!.getScreenCTM()!;
+  const at = new DOMPoint(t.x, t.y).matrixTransform(ctm);
+  const box = stage.value!.getBoundingClientRect();
+  const px = t.size * ctm.a;
+  editorStyle.value = {
+    left: `${at.x - box.left}px`,
+    top: `${at.y - box.top - (px * LINE_HEIGHT) / 2}px`,
+    transform: {
+      left: "none",
+      center: "translateX(-50%)",
+      right: "translateX(-100%)",
+    }[t.align],
+    fontSize: `${px}px`,
+    lineHeight: String(LINE_HEIGHT),
+    fontFamily: FONTS[t.font].family,
+    color: INKS[t.ink].color,
+    textAlign: t.align,
+  };
+  nextTick(() => editor.value?.focus());
+}
+
+function closeEditor() {
+  const t = editingText.value;
+  editing.value = null;
+  if (t && !t.text.trim() && m.value) {
+    m.value.texts = m.value.texts.filter((x) => x.id !== t.id);
+    selected.value = null;
+  }
+}
+
+function addTextAt(p: Point) {
+  const t = newText(p);
+  m.value!.texts.push(t);
+  nextTick(() => openEditor(t));
+}
+const addTextCenter = () =>
+  addTextAt({
+    x: Math.round(m.value!.width / 2),
+    y: Math.round(m.value!.height / 2),
+  });
+
+const setSize = (t: MockupText, size: number) =>
+  (t.size = Math.min(300, Math.max(5, Math.round(size))));
+
+// Шаблон надписи встаёт под нижней надписью, по её оси.
+function addTemplate(text: string) {
+  const mk = m.value!;
+  const last = mk.texts.reduce<MockupText | null>(
+    (a, t) => (!a || t.y > a.y ? t : a),
+    null,
+  );
+  const t = newText({
+    text,
+    size: 30,
+    x: last?.x ?? mk.width / 2,
+    y: last ? Math.round(last.y + last.size * 1.6) : Math.round(mk.height / 2),
+  });
+  mk.texts.push(t);
+  selected.value = { kind: "text", id: t.id };
+}
+
+// Центровка: по середине фото памятника; или все надписи — по оси выбранной.
+const centerOnPhoto = (item: { x: number; align?: string }) => {
+  item.x = m.value!.width / 2;
+  if (item.align) item.align = "center";
+};
+function alignAllTo(t: MockupText) {
+  for (const x of m.value!.texts) Object.assign(x, { x: t.x, align: t.align });
+}
+
+// Шаг назад / вперёд: снимок макета после каждой паузы в правках (перетаскивание — один шаг).
+const past: string[] = [];
+const future: string[] = [];
+const canUndo = ref(false);
+const canRedo = ref(false);
+let current = "null";
+const syncHistory = () => {
+  canUndo.value = past.length > 0;
+  canRedo.value = future.length > 0;
+};
+const snapshot = useDebounceFn(() => {
+  const now = JSON.stringify(m.value);
+  if (now === current) return;
+  past.push(current);
+  if (past.length > 100) past.shift();
+  future.length = 0;
+  current = now;
+  syncHistory();
+}, 400);
+watch(m, snapshot, { deep: true });
+
+function travel(from: string[], to: string[]) {
+  const state = from.pop();
+  if (state === undefined) return;
+  to.push(current);
+  current = state;
+  m.value = JSON.parse(state);
+  selected.value = null;
+  editing.value = null;
+  syncHistory();
+}
+// Открыли черновик или начали новый макет — прошлые шаги к нему не относятся.
+function resetHistory() {
+  past.length = future.length = 0;
+  current = JSON.stringify(m.value);
+  syncHistory();
+}
+const undo = () => travel(past, future);
+const redo = () => travel(future, past);
+
+// Delete / Backspace убирают выбранное, Ctrl+Z / Ctrl+Shift+Z — шаг назад / вперёд, если не печатаем в поле.
+function onKey(event: KeyboardEvent) {
+  const typing = (event.target as HTMLElement).closest(
+    "input, textarea, select, [contenteditable]",
+  );
+  const mod = event.metaKey || event.ctrlKey;
+  if (!typing && mod && event.code === "KeyZ") {
+    event.preventDefault();
+    return event.shiftKey ? redo() : undo();
+  }
+  if (!typing && mod && event.code === "KeyY") {
+    event.preventDefault();
+    return redo();
+  }
+  if (
+    !typing &&
+    selected.value &&
+    (event.key === "Delete" || event.key === "Backspace")
+  )
+    removeSelected();
+  if (event.key !== "Escape") return;
+  if (editing.value) closeEditor();
+  else selected.value = null;
+}
+onMounted(() => window.addEventListener("keydown", onKey));
+onUnmounted(() => window.removeEventListener("keydown", onKey));
+
+// Экспорт
+const exporting = ref<"png" | "pdf" | null>(null);
+async function exportAs(kind: "png" | "pdf") {
+  if (!m.value) return;
+  editing.value = null;
+  exporting.value = kind;
+  try {
+    const blob =
+      kind === "png"
+        ? await renderMockupImage(m.value)
+        : await renderMockupPdf([m.value]);
+    downloadBlob(
+      blob,
+      `памятник-${new Date().toISOString().slice(0, 10)}.${kind}`,
+    );
+  } catch (error) {
+    console.error("Ошибка экспорта макета:", error);
+    toast.error("Не удалось собрать файл");
+  } finally {
+    exporting.value = null;
+  }
+}
+
+// Черновик: сохраняется сам через пару секунд после правки и при уходе со страницы.
+// Новые фото сначала уходят в хранилище, в черновике — ссылки на них.
+const draftId = ref<string | null>(null);
+const saveState = ref<"saved" | "saving" | "error" | null>(null);
+const savedAt = ref<Date | null>(null);
+const uploaded = new Map<string, string>(); // blob: → ссылка в хранилище
+let saveTimer: ReturnType<typeof setTimeout> | undefined;
+let queue = Promise.resolve(); // сохранения идут по очереди — второй черновик не создастся
+let skipSave = false; // открыли черновик — это не правка
+
+const draftName = (mk: Mockup) =>
+  [mk.texts.find((t) => t.text.trim())?.text.split("\n")[0], mk.product.name]
+    .filter(Boolean)
+    .join(" · ")
+    .slice(0, 255);
+
+function saveDraft() {
+  clearTimeout(saveTimer);
+  saveTimer = undefined;
+  return (queue = queue.then(persistDraft));
+}
+async function persistDraft() {
+  const mk = m.value;
+  if (!mk) return;
+  saveState.value = "saving";
+  try {
+    const data: Mockup = JSON.parse(JSON.stringify(mk));
+    for (const p of data.photos) {
+      const file = localFiles.get(p.url);
+      if (!file) continue;
+      if (!uploaded.has(p.url)) uploaded.set(p.url, await uploadDraftPhoto(file));
+      p.url = uploaded.get(p.url)!;
+    }
+    const draft = { name: draftName(data), data };
+    if (draftId.value) await updateDraft(draftId.value, draft);
+    else draftId.value = (await createDraft(draft)).id;
+    saveState.value = "saved";
+    savedAt.value = new Date();
+  } catch (error) {
+    console.error("Ошибка сохранения черновика:", error);
+    saveState.value = "error";
+  }
+}
+watch(
+  m,
+  () => {
+    if (skipSave) return void (skipSave = false);
+    if (!m.value) return;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveDraft, 2000);
+  },
+  { deep: true },
+);
+onBeforeUnmount(() => saveTimer && saveDraft());
+const savedLabel = computed(
+  () =>
+    ({
+      saving: "Сохраняем…",
+      error: "Не сохранилось",
+      saved: `Сохранено ${savedAt.value?.toLocaleTimeString("ru", { hour: "2-digit", minute: "2-digit" })}`,
+    })[saveState.value!] ?? "",
+);
+
+// Список черновиков: свои (у владельца — все), открыть или удалить.
+const drafts = ref<DraftListItem[]>([]);
+const draftsLoading = ref(false);
+async function loadDrafts() {
+  draftsLoading.value = true;
+  try {
+    drafts.value = await fetchDrafts();
+  } catch (error) {
+    console.error("Ошибка загрузки черновиков:", error);
+    toast.error("Не удалось загрузить черновики");
+  } finally {
+    draftsLoading.value = false;
+  }
+}
+watch(section, (s) => s === "drafts" && loadDrafts());
+
+async function openDraft(d: DraftListItem) {
+  if (saveTimer) await saveDraft();
+  try {
+    const { id, data } = await fetchDraft(d.id);
+    skipSave = true;
+    m.value = data;
+    draftId.value = id;
+    product.value = {
+      id: data.product.id,
+      name: data.product.name,
+      imageUrl: data.product.url,
+    };
+    selected.value = null;
+    resetZoom();
+    resetHistory();
+    saveState.value = null;
+  } catch (error) {
+    console.error("Ошибка открытия черновика:", error);
+    toast.error("Не удалось открыть черновик");
+  }
+}
+
+function removeDraft(d: DraftListItem) {
+  confirmDelete(`Удалить черновик «${d.name}»?`, async () => {
+    try {
+      await deleteDraft(d.id);
+      drafts.value = drafts.value.filter((x) => x.id !== d.id);
+      if (draftId.value === d.id) draftId.value = null;
+    } catch (error) {
+      console.error("Ошибка удаления черновика:", error);
+      toast.error("Не удалось удалить черновик");
+    }
+  });
+}
+
+// Подборка для сравнения: до 4 макетов в один PDF.
+const compare = ref<Mockup[]>([]);
+const addToCompare = () =>
+  compare.value.length < 4 &&
+  compare.value.push(JSON.parse(JSON.stringify(m.value)));
+async function exportCompare() {
+  exporting.value = "pdf";
+  try {
+    downloadBlob(
+      await renderMockupPdf(compare.value),
+      `подборка-${new Date().toISOString().slice(0, 10)}.pdf`,
+    );
+  } catch (error) {
+    console.error("Ошибка экспорта подборки:", error);
+    toast.error("Не удалось собрать файл");
+  } finally {
+    exporting.value = null;
+  }
+}
+
+// Плитки выбора и переключатели
+const tile = (active: boolean) => [
+  "flex min-w-0 flex-col gap-1.5 rounded-xl border p-1.5 text-left text-xs transition-colors",
+  active
+    ? "border-primary ring-primary/30 ring-2"
+    : "hover:border-foreground/30 border-transparent",
+];
+const tileImage =
+  "bg-muted/50 relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg";
+const grid = "grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-2";
+const chip = (active: boolean) => [
+  "rounded-lg px-3 py-1.5 text-sm transition-colors",
+  active
+    ? "bg-background shadow-sm"
+    : "text-muted-foreground hover:text-foreground",
+];
+</script>
+
+<template>
+  <div
+    class="grid gap-4 xl:h-[calc(100dvh-8rem)] xl:grid-cols-[320px_minmax(0,1fr)_280px]"
+  >
+    <!-- Слева: памятники с сайта и фото -->
+    <aside class="glass flex min-h-0 flex-col gap-3 rounded-2xl p-3">
+      <div
+        class="bg-secondary grid grid-cols-3 gap-1 rounded-xl p-1"
+        role="tablist"
+        aria-label="Разделы конструктора"
+      >
+        <button
+          v-for="(label, key) in {
+            variants: 'Памятники',
+            photo: 'Фото',
+            drafts: 'Черновики',
+          }"
+          :key="key"
+          type="button"
+          role="tab"
+          :aria-selected="section === key"
+          :class="chip(section === key)"
+          @click="section = key"
+        >
+          {{ label }}
+        </button>
+      </div>
+
+      <div
+        ref="catalogList"
+        class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto"
+      >
+        <template v-if="section === 'variants'">
+          <div
+            class="flex flex-wrap gap-1"
+            role="tablist"
+            aria-label="Категории памятников"
+          >
+            <button
+              v-for="(label, key) in VARIANT_CATEGORIES"
+              :key="key"
+              type="button"
+              role="tab"
+              :aria-selected="category === key"
+              class="rounded-full border px-3 py-1 text-xs transition-colors"
+              :class="
+                category === key
+                  ? 'bg-primary text-primary-foreground border-primary'
+                  : 'hover:border-foreground/30'
+              "
+              @click="category = key"
+            >
+              {{ label }}
+            </button>
+          </div>
+          <Input
+            v-model="search"
+            type="search"
+            placeholder="Поиск: номер или название"
+            aria-label="Поиск памятника"
+          />
+          <div :class="grid">
+            <button
+              v-for="p in siteProducts"
+              :key="p.id"
+              type="button"
+              :class="tile(m?.product.id === p.id)"
+              :disabled="!!loadingProduct"
+              @click="loadProduct(p)"
+            >
+              <span :class="tileImage"
+                ><img
+                  :src="p.imageUrl"
+                  :alt="p.name"
+                  loading="lazy"
+                  crossorigin="anonymous"
+                  class="max-h-full max-w-full object-contain" /><Loader2
+                  v-if="loadingProduct === p.id"
+                  class="absolute size-6"
+              /></span>
+              <span class="line-clamp-2 leading-tight">{{ p.name }}</span>
+            </button>
+          </div>
+          <p
+            v-if="siteLoading"
+            class="text-muted-foreground flex items-center gap-2 text-xs"
+          >
+            <Loader2 class="size-4 shrink-0" />Загружаем памятники с сайта…
+          </p>
+          <p
+            v-else-if="!siteProducts.length"
+            class="text-muted-foreground text-xs"
+          >
+            {{
+              search.trim()
+                ? `В «${VARIANT_CATEGORIES[category]}» ничего не нашлось по «${search.trim()}».`
+                : `В категории «${VARIANT_CATEGORIES[category]}» на сайте пока нет памятников.`
+            }}
+          </p>
+        </template>
+
+        <template v-else-if="section === 'drafts'">
+          <p
+            v-if="draftsLoading"
+            class="text-muted-foreground flex items-center gap-2 text-xs"
+          >
+            <Loader2 class="size-4 shrink-0" />Загружаем черновики…
+          </p>
+          <p v-else-if="!drafts.length" class="text-muted-foreground text-xs">
+            Черновиков пока нет. Макет сохраняется сам, пока вы его меняете.
+          </p>
+          <div
+            v-for="d in drafts"
+            :key="d.id"
+            class="flex items-center gap-1 rounded-xl border p-1.5"
+            :class="draftId === d.id ? 'border-primary' : 'border-transparent'"
+          >
+            <button
+              type="button"
+              class="flex min-w-0 flex-1 items-center gap-2 text-left"
+              @click="openDraft(d)"
+            >
+              <span
+                class="bg-muted/50 size-12 shrink-0 overflow-hidden rounded-lg"
+                ><img
+                  v-if="d.previewUrl"
+                  :src="d.previewUrl"
+                  alt=""
+                  loading="lazy"
+                  class="size-full object-contain"
+              /></span>
+              <span class="min-w-0">
+                <span class="block truncate text-sm">{{ d.name }}</span>
+                <span class="text-muted-foreground block truncate text-xs"
+                  >{{ d.author ? `${d.author} · ` : ""
+                  }}{{
+                    new Date(d.updatedAt).toLocaleString("ru", {
+                      day: "2-digit",
+                      month: "2-digit",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })
+                  }}</span
+                >
+              </span>
+            </button>
+            <IconButton
+              :icon="Trash2"
+              label="Удалить черновик"
+              @click="removeDraft(d)"
+            />
+          </div>
+        </template>
+
+        <template v-else>
+          <label
+            class="bg-muted/40 flex flex-col items-center gap-2 rounded-xl p-6 text-center text-sm"
+            :class="m ? 'hover:bg-muted cursor-pointer' : 'opacity-50'"
+          >
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              class="sr-only"
+              :disabled="!m"
+              @change="onPhotoInput"
+            />
+            <Gallery class="text-muted-foreground size-8" />
+            Добавить фото
+          </label>
+          <p class="text-muted-foreground text-xs">
+            {{
+              m
+                ? "Можно выбрать несколько или перетащить файлы прямо на макет. Размер — тянуть за угол фото."
+                : "Сначала выберите памятник."
+            }}
+          </p>
+        </template>
+      </div>
+    </aside>
+
+    <!-- Центр: макет -->
+    <section class="glass flex min-h-[520px] flex-col gap-3 rounded-2xl p-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <Button
+          variant="outline"
+          size="sm"
+          :disabled="!m"
+          @click="addTextCenter"
+          ><Plus />Надпись</Button
+        >
+        <Button variant="outline" size="sm" :disabled="!m" as-child>
+          <label :class="m ? 'cursor-pointer' : 'pointer-events-none opacity-50'"
+            ><input
+              type="file"
+              accept="image/*"
+              multiple
+              class="sr-only"
+              :disabled="!m"
+              @change="onPhotoInput"
+            /><Gallery />Фото</label
+          >
+        </Button>
+        <div class="flex items-center">
+          <IconButton
+            :icon="Undo"
+            label="Шаг назад (Ctrl+Z)"
+            :disabled="!canUndo"
+            @click="undo"
+          />
+          <IconButton
+            :icon="Redo"
+            label="Шаг вперёд (Ctrl+Shift+Z)"
+            :disabled="!canRedo"
+            @click="redo"
+          />
+        </div>
+        <div class="flex items-center">
+          <IconButton
+            :icon="ZoomOut"
+            label="Отдалить"
+            :disabled="!m || zoom === 1"
+            @click="zoomBy(1 / 1.5)"
+          />
+          <span class="text-muted-foreground w-12 text-center text-xs"
+            >{{ Math.round(zoom * 100) }}%</span
+          >
+          <IconButton
+            :icon="ZoomIn"
+            label="Приблизить"
+            :disabled="!m || zoom === 8"
+            @click="zoomBy(1.5)"
+          />
+          <IconButton
+            :icon="ZoomReset"
+            label="Показать целиком"
+            :disabled="!m || zoom === 1"
+            @click="resetZoom"
+          />
+        </div>
+        <div class="ml-auto flex items-center gap-2">
+          <span
+            class="text-xs"
+            :class="
+              saveState === 'error' ? 'text-destructive' : 'text-muted-foreground'
+            "
+            aria-live="polite"
+            >{{ savedLabel }}</span
+          >
+          <IconButton
+            :icon="RefreshCw"
+            label="Новый макет (в новый черновик)"
+            :disabled="!m"
+            @click="newMockup"
+          />
+          <IconButton
+            :icon="Compare"
+            label="В подборку для сравнения (до 4)"
+            :disabled="!m || compare.length >= 4"
+            @click="addToCompare"
+          />
+          <Button
+            variant="outline"
+            size="sm"
+            :disabled="!m || !!exporting"
+            @click="exportAs('png')"
+          >
+            <Loader2 v-if="exporting === 'png'" class="animate-spin" /><FileDown
+              v-else
+            />PNG
+          </Button>
+          <Button
+            size="sm"
+            :disabled="!m || !!exporting"
+            @click="exportAs('pdf')"
+          >
+            <Loader2 v-if="exporting === 'pdf'" class="animate-spin" /><FileDown
+              v-else
+            />PDF
+          </Button>
+        </div>
+      </div>
+
+      <div
+        v-if="compare.length"
+        class="bg-secondary flex items-center gap-2 rounded-xl px-3 py-1.5 text-sm"
+      >
+        <span class="text-muted-foreground">Подборка:</span>
+        <span
+          v-for="(c, i) in compare"
+          :key="i"
+          class="bg-background flex items-center gap-1 rounded-lg py-0.5 pr-1 pl-2 text-xs"
+          >{{ c.product.name
+          }}<button
+            type="button"
+            class="text-muted-foreground hover:text-foreground"
+            :aria-label="`Убрать из подборки: ${c.product.name}`"
+            @click="compare.splice(i, 1)"
+          >
+            <X class="size-4" /></button
+        ></span>
+        <Button
+          size="sm"
+          class="ml-auto"
+          :disabled="!!exporting"
+          @click="exportCompare"
+        >
+          <Loader2 v-if="exporting === 'pdf'" class="animate-spin" /><FileDown
+            v-else
+          />PDF подборки
+        </Button>
+      </div>
+
+      <div
+        ref="stage"
+        class="bg-muted/40 relative min-h-0 flex-1 overflow-hidden rounded-xl"
+        @dragover.prevent
+        @drop.prevent="onStageDrop"
+      >
+        <div
+          v-if="!m"
+          class="text-muted-foreground absolute inset-0 flex items-center justify-center p-6 text-center text-sm"
+        >
+          Выберите памятник слева — его фото станет основой макета.
+        </div>
+        <svg
+          v-else
+          ref="svg"
+          :viewBox="viewBox"
+          class="absolute inset-0 size-full touch-none select-none"
+          :class="zoom > 1 && 'cursor-grab'"
+          role="img"
+          aria-label="Макет памятника"
+          @wheel.prevent="onWheel"
+          @pointermove="onDrag"
+          @pointerup="endDrag"
+          @pointercancel="endDrag"
+          @pointerdown="onStagePointerDown"
+          @dblclick="addTextAt(toMm($event))"
+        >
+          <defs>
+            <template v-for="p in m.photos" :key="p.id">
+              <clipPath :id="`${photoMaskId}-c-${p.id}`">
+                <ellipse
+                  v-if="p.shape === 'oval'"
+                  :cx="p.x"
+                  :cy="p.y"
+                  :rx="p.w / 2"
+                  :ry="p.h / 2"
+                />
+                <rect
+                  v-else
+                  :x="p.x - p.w / 2"
+                  :y="p.y - p.h / 2"
+                  :width="p.w"
+                  :height="p.h"
+                />
+              </clipPath>
+              <!-- Гравировка: мягкий край — та же форма, размытая -->
+              <template v-if="featherOf(p)">
+                <filter
+                  :id="`${photoMaskId}-f-${p.id}`"
+                  x="-50%"
+                  y="-50%"
+                  width="200%"
+                  height="200%"
+                >
+                  <feGaussianBlur :stdDeviation="featherOf(p)" />
+                </filter>
+                <mask
+                  :id="`${photoMaskId}-m-${p.id}`"
+                  maskUnits="userSpaceOnUse"
+                  :x="p.x - p.w"
+                  :y="p.y - p.h"
+                  :width="p.w * 2"
+                  :height="p.h * 2"
+                >
+                  <ellipse
+                    v-if="p.shape === 'oval'"
+                    :cx="p.x"
+                    :cy="p.y"
+                    :rx="p.w / 2 - featherOf(p)"
+                    :ry="p.h / 2 - featherOf(p)"
+                    fill="white"
+                    :filter="`url(#${photoMaskId}-f-${p.id})`"
+                  />
+                  <rect
+                    v-else
+                    :x="p.x - p.w / 2 + featherOf(p)"
+                    :y="p.y - p.h / 2 + featherOf(p)"
+                    :width="p.w - featherOf(p) * 2"
+                    :height="p.h - featherOf(p) * 2"
+                    fill="white"
+                    :filter="`url(#${photoMaskId}-f-${p.id})`"
+                  />
+                </mask>
+              </template>
+            </template>
+          </defs>
+          <image
+            :href="m.product.url"
+            :width="m.width"
+            :height="m.height"
+            preserveAspectRatio="none"
+          />
+          <g
+            v-for="p in m.photos"
+            :key="p.id"
+            :clip-path="`url(#${photoMaskId}-c-${p.id})`"
+            :class="cropMode && selected?.id === p.id ? 'cursor-grab' : 'cursor-move'"
+            :style="p.tone === 'engrave' ? 'mix-blend-mode: screen' : undefined"
+            @pointerdown.stop="startDrag($event, { kind: 'photo', id: p.id })"
+            @dblclick.stop
+          >
+            <image
+              :href="p.url"
+              v-bind="imageAttrs(p)"
+              preserveAspectRatio="none"
+              :mask="featherOf(p) ? `url(#${photoMaskId}-m-${p.id})` : undefined"
+              :style="{ filter: toneFilter(p.tone) }"
+            />
+          </g>
+          <text
+            v-for="t in m.texts"
+            v-show="editing !== t.id"
+            :key="t.id"
+            :ref="(el) => (textEls[t.id] = el as SVGTextElement)"
+            :x="t.x"
+            :y="t.y"
+            :font-size="t.size"
+            :font-family="FONTS[t.font].family"
+            :fill="INKS[t.ink].color"
+            :text-anchor="textAnchor(t)"
+            dominant-baseline="middle"
+            class="cursor-move"
+            @pointerdown.stop="startDrag($event, { kind: 'text', id: t.id })"
+            @dblclick.stop="openEditor(t)"
+          >
+            <tspan
+              v-for="(line, i) in t.text.split('\n')"
+              :key="i"
+              :x="t.x"
+              :dy="i ? t.size * LINE_HEIGHT : 0"
+            >
+              {{ line || " " }}
+            </tspan>
+          </text>
+          <g v-if="frame">
+            <rect
+              :x="frame.x"
+              :y="frame.y"
+              :width="frame.w"
+              :height="frame.h"
+              fill="none"
+              stroke="var(--primary)"
+              stroke-dasharray="12 8"
+              :stroke-width="handleR / 4"
+              pointer-events="none"
+            />
+            <circle
+              v-for="[sx, sy] in CORNERS"
+              :key="`${sx}${sy}`"
+              :cx="frame.x + sx * frame.w"
+              :cy="frame.y + sy * frame.h"
+              :r="handleR"
+              fill="var(--background)"
+              stroke="var(--primary)"
+              :stroke-width="handleR / 4"
+              :class="sx === sy ? 'cursor-nwse-resize' : 'cursor-nesw-resize'"
+              @pointerdown.stop="startResize"
+            />
+          </g>
+        </svg>
+        <textarea
+          v-if="editingText"
+          ref="editor"
+          v-model="editingText.text"
+          rows="1"
+          class="border-primary absolute resize-none overflow-hidden rounded border border-dashed bg-transparent px-1 whitespace-pre outline-none [field-sizing:content]"
+          :style="editorStyle"
+          aria-label="Текст надписи"
+          @blur="closeEditor"
+          @pointerdown.stop
+        />
+        <p
+          v-if="m"
+          class="text-muted-foreground pointer-events-none absolute bottom-2 left-3 text-xs"
+        >
+          Двойной клик — новая надпись, по надписи — правка. Колесо мыши —
+          приближение. Фото можно перетащить на макет. Delete — убрать
+          выбранное, Ctrl+Z — шаг назад.
+        </p>
+      </div>
+    </section>
+
+    <!-- Справа: свойства выбранного -->
+    <aside
+      class="glass flex min-h-0 flex-col gap-3 overflow-y-auto rounded-2xl p-3 text-sm"
+    >
+      <template v-if="selectedText">
+        <h2 class="font-medium">Надпись</h2>
+        <Textarea v-model="selectedText.text" rows="3" aria-label="Текст" />
+        <NativeSelect
+          v-model="selectedText.font"
+          class="w-full"
+          aria-label="Шрифт"
+        >
+          <NativeSelectOption
+            v-for="(f, key) in FONTS"
+            :key="key"
+            :value="key"
+            :style="{ fontFamily: f.family }"
+            >{{ f.label }}</NativeSelectOption
+          >
+        </NativeSelect>
+        <div class="flex flex-col gap-1">
+          <span class="text-muted-foreground text-xs">Размер</span>
+          <div class="flex items-center gap-1">
+            <IconButton
+              :icon="Minus"
+              label="Меньше"
+              @click="setSize(selectedText, selectedText.size - 2)"
+            />
+            <input
+              :value="selectedText.size"
+              type="range"
+              min="5"
+              max="300"
+              class="accent-primary min-w-0 flex-1"
+              aria-label="Размер текста"
+              @input="
+                setSize(
+                  selectedText,
+                  Number(($event.target as HTMLInputElement).value),
+                )
+              "
+            />
+            <IconButton
+              :icon="Plus"
+              label="Больше"
+              @click="setSize(selectedText, selectedText.size + 2)"
+            />
+            <Input
+              :model-value="selectedText.size"
+              type="number"
+              min="5"
+              max="300"
+              class="w-16"
+              aria-label="Размер текста числом"
+              @update:model-value="setSize(selectedText, Number($event) || 5)"
+            />
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-1">
+          <button
+            v-for="(ink, key) in INKS"
+            :key="key"
+            type="button"
+            class="flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-xs"
+            :class="
+              selectedText.ink === key ? 'border-primary' : 'border-transparent'
+            "
+            @click="selectedText.ink = key"
+          >
+            <span
+              class="size-3 rounded-full border"
+              :style="{ background: ink.color }"
+            />{{ ink.label }}
+          </button>
+        </div>
+        <div
+          class="bg-secondary grid grid-cols-3 gap-1 rounded-xl p-1"
+          role="tablist"
+          aria-label="Выравнивание"
+        >
+          <button
+            v-for="(label, key) in {
+              left: 'Слева',
+              center: 'Центр',
+              right: 'Справа',
+            }"
+            :key="key"
+            type="button"
+            role="tab"
+            :aria-selected="selectedText.align === key"
+            :class="chip(selectedText.align === key)"
+            @click="selectedText.align = key"
+          >
+            {{ label }}
+          </button>
+        </div>
+        <div class="grid grid-cols-2 gap-1">
+          <Button variant="outline" size="sm" @click="centerOnPhoto(selectedText)"
+            >По центру</Button
+          >
+          <Button variant="outline" size="sm" @click="alignAllTo(selectedText)"
+            >Все по этой оси</Button
+          >
+        </div>
+        <p class="text-muted-foreground text-xs">
+          Размер можно менять и на макете — тянуть за угол рамки.
+        </p>
+      </template>
+
+      <template v-else-if="selectedPhoto">
+        <h2 class="font-medium">Фото</h2>
+        <div class="grid grid-cols-2 gap-2">
+          <Label class="flex flex-col items-start gap-1"
+            >Ширина<Input
+              v-model.number="selectedPhoto.w"
+              type="number"
+              min="20"
+          /></Label>
+          <Label class="flex flex-col items-start gap-1"
+            >Высота<Input
+              v-model.number="selectedPhoto.h"
+              type="number"
+              min="20"
+          /></Label>
+        </div>
+        <NativeSelect
+          v-model="selectedPhoto.shape"
+          class="w-full"
+          aria-label="Форма фото"
+        >
+          <NativeSelectOption value="oval">Овал</NativeSelectOption>
+          <NativeSelectOption value="rect">Прямоугольник</NativeSelectOption>
+        </NativeSelect>
+        <div
+          class="bg-secondary grid grid-cols-3 gap-1 rounded-xl p-1"
+          role="tablist"
+          aria-label="Вид фото"
+        >
+          <button
+            v-for="(label, key) in PHOTO_TONES"
+            :key="key"
+            type="button"
+            role="tab"
+            :aria-selected="selectedPhoto.tone === key"
+            :class="chip(selectedPhoto.tone === key)"
+            @click="selectedPhoto.tone = key"
+          >
+            {{ label }}
+          </button>
+        </div>
+        <div class="flex flex-col gap-1">
+          <span class="text-muted-foreground text-xs">Кадр внутри рамки</span>
+          <input
+            v-model.number="selectedPhoto.zoom"
+            type="range"
+            min="1"
+            max="4"
+            step="0.05"
+            class="accent-primary"
+            aria-label="Приближение фото внутри рамки"
+          />
+          <div class="grid grid-cols-2 gap-1">
+            <Button
+              :variant="cropMode ? 'default' : 'outline'"
+              size="sm"
+              :aria-pressed="cropMode"
+              @click="cropMode = !cropMode"
+              >Двигать кадр</Button
+            >
+            <Button
+              variant="outline"
+              size="sm"
+              @click="Object.assign(selectedPhoto, { zoom: 1, dx: 0, dy: 0 })"
+              >Сбросить кадр</Button
+            >
+          </div>
+        </div>
+        <Button variant="outline" size="sm" @click="centerOnPhoto(selectedPhoto)"
+          >По центру</Button
+        >
+        <Button variant="outline" size="sm" as-child>
+          <label class="cursor-pointer"
+            ><input
+              type="file"
+              accept="image/*"
+              class="sr-only"
+              @change="replacePhoto"
+            /><Gallery />Заменить фото</label
+          >
+        </Button>
+        <p class="text-muted-foreground text-xs">
+          Размер — тянуть за угол фото на макете. «Двигать кадр» — лицо
+          двигается внутри рамки, рамка стоит.
+        </p>
+      </template>
+
+      <template v-else-if="m">
+        <h2 class="font-medium">Надписи</h2>
+        <button
+          v-for="t in m.texts"
+          :key="t.id"
+          type="button"
+          class="hover:bg-secondary truncate rounded-lg px-2 py-1.5 text-left"
+          :style="{ fontFamily: FONTS[t.font].family }"
+          @click="selected = { kind: 'text', id: t.id }"
+        >
+          {{ t.text || "Пустая надпись" }}
+        </button>
+        <p v-if="!m.texts.length" class="text-muted-foreground text-xs">
+          Надписей нет. Дважды кликните по макету, чтобы добавить.
+        </p>
+        <h2 class="mt-2 font-medium">Шаблоны надписей</h2>
+        <div class="flex flex-wrap gap-1">
+          <button
+            v-for="t in TEXT_TEMPLATES"
+            :key="t"
+            type="button"
+            class="hover:border-foreground/30 rounded-full border px-2.5 py-1 text-left text-xs"
+            @click="addTemplate(t)"
+          >
+            {{ t }}
+          </button>
+        </div>
+        <p class="text-muted-foreground mt-auto text-xs">
+          Выберите надпись или фото на макете, чтобы изменить.
+        </p>
+      </template>
+
+      <Button
+        v-if="selected"
+        variant="ghost"
+        size="sm"
+        class="mt-auto self-start"
+        @click="removeSelected"
+        ><Trash2 />Убрать с макета</Button
+      >
+    </aside>
+  </div>
+</template>

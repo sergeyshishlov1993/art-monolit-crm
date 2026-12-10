@@ -120,8 +120,9 @@
     inset 1.5px 1.5px 0 -0.5px var(--glass-sheen),
     inset -1px -1px 0 -0.5px color-mix(in srgb, var(--glass-sheen) 50%, transparent),
     inset 0 0 28px 0 color-mix(in srgb, var(--glass-sheen) 35%, transparent);
-  backdrop-filter: blur(16px) saturate(190%) brightness(1.04);
+  /* префикс первым: иначе при сборке Tailwind оставляет только его, и Chrome остаётся без размытия */
   -webkit-backdrop-filter: blur(16px) saturate(190%) brightness(1.04);
+  backdrop-filter: blur(16px) saturate(190%) brightness(1.04);
 
   /* кромка: градиентная обводка 1.5px */
   &::before {

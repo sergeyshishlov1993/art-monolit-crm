@@ -1,12 +1,10 @@
 import { ref } from "vue";
-import axios from "axios";
 import { useRoute } from "vue-router";
-import { ApiUrl } from "@/services/api";
+import { usePreOrders } from "@/stores/PreOrders";
 import type { PreOrderFormItem } from "@/stores/PreOrders";
 import type {
   PreOrder,
   PreOrderMaterial,
-  PreOrderResponse,
   PreOrderService,
   PreOrderWithRelations,
   PreOrderWork,
@@ -23,6 +21,7 @@ export interface CreatePreOrderDataTable {
 
 export function useOrderData(dataTable: CreatePreOrderDataTable, totalPrice?: unknown) {
   const route = useRoute();
+  const store = usePreOrders();
   const isOrderCreated = ref(route.query.isCreated === "false");
   const order = ref<PreOrderWithRelations | Record<string, never>>({});
   const selectedSource = ref("Магазин");
@@ -33,9 +32,7 @@ export function useOrderData(dataTable: CreatePreOrderDataTable, totalPrice?: un
   const finalPrice = ref<number | string | null>(0);
 
   async function getOrder() {
-    const response = await axios.get<PreOrderResponse>(`${ApiUrl}/pre-orders/${route.query.id}`);
-
-    order.value = response.data.order;
+    order.value = await store.fetchPreOrder(route.query.id as string);
 
     const {
       address,

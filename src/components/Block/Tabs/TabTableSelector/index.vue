@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount } from "vue";
 import type { CSSProperties } from "vue";
-import UiInput from "@/components/Ui/UiInput.vue";
-import UiTextH5 from "@/components/Ui/UiTextH5.vue";
-import UiTextH6 from "@/components/Ui/UiTextH6.vue";
+import { ChevronDown, Plus, Search } from "@/lib/icons";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import type { WarehouseRow } from "@/stores/Warehouse";
 import type { TabRow } from "../composables/useTableState";
 
@@ -49,6 +49,9 @@ const warehouseOptions = computed(() => {
     id: props.id,
     accountNumber: props.accountNumber,
     warehouseId: el.id,
+    length: el.length,
+    width: el.width,
+    thickness: el.thickness,
     name: `${el.name} (${el.length}X${el.width}X${el.thickness})`,
     quantity: 1,
     isCreatedMenedger: false,
@@ -83,10 +86,6 @@ const filteredOptions = computed(() => {
     el.name.toLowerCase().includes(search.value.toLowerCase())
   );
 });
-const handleInput = (event: Event) => {
-  search.value = (event.target as HTMLInputElement).value; // событие input с <input> внутри UiInput
-};
-
 const handleSelect = (value: TabRow) => {
   showOptions.value = false;
   search.value = "";
@@ -130,58 +129,49 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="selector" @click.stop="toggleOptions">
-    <div class="selected">
-      <UiTextH5>{{ selected || "Выберите элемент" }}</UiTextH5>
-    </div>
+  <div
+    class="hover:bg-secondary flex min-w-40 cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1.5 font-medium transition-colors"
+    @click.stop="toggleOptions"
+  >
+    <span class="truncate">{{ selected || "Выберите элемент" }}</span>
+    <ChevronDown class="text-muted-foreground size-4 shrink-0" />
 
     <teleport to="body">
       <div
         v-if="showOptions"
         ref="dropdownRef"
-        :class="$style.list"
+        class="bg-popover text-popover-foreground animate-in fade-in-0 zoom-in-95 slide-in-from-top-1 flex max-h-[400px] duration-150 flex-col gap-2 overflow-x-hidden overflow-y-auto rounded-xl border p-2 shadow-2xl"
         :style="dropdownStyles"
         @click.stop
       >
-        <UiInput
-          v-if="props.tab == 'rowsMaterials'"
-          :class="$style.input"
-          type="search"
-          placeholder="Найти или выбрать"
-          :value="search"
-          @input="(event: Event) => handleInput(event)"
-        />
+        <div v-if="props.tab == 'rowsMaterials'" class="relative">
+          <Search class="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
+          <Input v-model="search" type="search" class="h-9 pl-8" placeholder="Найти или выбрать" aria-label="Найти материал" />
+        </div>
 
-        <q-btn
-          label="Добавить"
-          icon="add"
-          unelevated
-          no-caps
-          color="primary"
-         
-          @click="openDialog"
-          :class=" {'button-toggle': props.tab !== 'rowsMaterials'}"
-        />
+        <Button size="sm" :class="{ 'mt-1': props.tab !== 'rowsMaterials' }" @click="openDialog"><Plus />Добавить</Button>
 
         <div v-if="props.tab == 'rowsMaterials'">
-          <UiTextH5 class="li"
+          <div
             v-for="option in filteredOptions"
-            :key="option.name"
+            :key="option.warehouseId"
+            class="hover:bg-accent cursor-pointer rounded-lg p-2 text-sm font-medium"
             @click="handleSelect(option)"
-            :class="$style.options"
           >
             {{ option.name }}
-          </UiTextH5>
+          </div>
         </div>
 
         <ul>
           <li v-for="group in typeWorkOptions" :key="group.title">
-            <UiTextH6 class="title-list">{{ group.title }}</UiTextH6>
+            <div v-if="typeWorkOptions.length > 1" class="text-muted-foreground px-2 pt-2 pb-1 text-xs font-semibold tracking-wide uppercase">
+              {{ group.title }}
+            </div>
             <ul>
               <li
                 v-for="item in group.items"
                 :key="(item as unknown as PropertyKey)"
-                :class="$style.options"
+                class="hover:bg-accent cursor-pointer rounded-lg p-2 text-sm font-medium"
                 @click="handleSelect(item)"
               >
                 {{ item.name }}
@@ -191,90 +181,16 @@ onBeforeUnmount(() => {
         </ul>
 
         <div v-if="props.tab == 'rowsServices'">
-          <UiTextH6
+          <div
             v-for="option in serviceOptions"
             :key="(option.name as string)"
+            class="hover:bg-accent cursor-pointer rounded-lg p-2 text-sm font-medium"
             @click="handleSelect(option)"
-            :class="$style.options"
           >
             {{ option.name }}
-          </UiTextH6>
+          </div>
         </div>
       </div>
     </teleport>
   </div>
 </template>
-
-<style lang="scss" scoped>
-.selector {
-  min-width: 160px;
-  cursor: pointer;
-
-  .selected h5 {
-    font-weight: 500;
-
-    &:hover {
-      color: var(--gold);
-    }
-  }
-}
-
-.title-list {
-  padding: 8px 8px 4px;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.button-toggle {
-  margin-top: 4px;
-}
-</style>
-
-<style module>
-.list {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-  background: var(--surface);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-  max-height: 400px;
-  overflow-y: auto;
-  overflow-x: hidden;
-  padding: 8px;
-  z-index: 1000;
-}
-
-.input {
-  width: 100%;
-  padding: 8px 10px;
-  box-sizing: border-box;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface-2);
-  color: var(--text);
-  outline: none;
-}
-
-.input:focus {
-  border-color: var(--gold);
-}
-
-.options {
-  cursor: pointer !important;
-  padding: 8px !important;
-  border-radius: 8px;
-  font-size: 14px !important;
-  font-weight: 500 !important;
-}
-
-.options:hover {
-  background: var(--gold-soft);
-}
-</style>

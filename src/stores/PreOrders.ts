@@ -1,16 +1,17 @@
 import { defineStore } from "pinia";
 import { ref } from "vue";
-import { useQuasar } from "quasar";
+import { toast } from "vue-sonner";
 
 import axios from "axios";
 import { ApiUrl } from "@/services/api";
-import type { QTableColumn } from "quasar";
+import type { TableColumn } from "@/types/table";
 import type {
   PreOrder,
   PreOrderCreateResponse,
   PreOrderItemInput,
   PreOrderMaterial,
   PreOrderRemoveResponse,
+  PreOrderResponse,
   PreOrderService,
   PreOrdersListQuery,
   PreOrdersListResponse,
@@ -35,8 +36,7 @@ export type PreOrderFormItem<T> = Omit<PreOrderItemInput<T>, "price"> & {
 };
 
 export const usePreOrders = defineStore("preOrders", () => {
-  const $q = useQuasar();
-  const columns: QTableColumn[] = [
+  const columns: TableColumn[] = [
     {
       name: "accountNumber",
       required: true,
@@ -112,7 +112,6 @@ export const usePreOrders = defineStore("preOrders", () => {
       format: (val: number) => formatDate(val),
     },
   ];
-  const movedPreOrders = ref<Partial<PreOrderWithRelations>>({});
   const rows = ref<PreOrderWithRelations[]>([]);
   const onePreOrder = ref<Partial<PreOrderWithRelations>>({});
 
@@ -142,8 +141,9 @@ export const usePreOrders = defineStore("preOrders", () => {
 
     return `${day}.${month}.${year}`;
   }
-  function movingPreOrderToOrder(preOrder: PreOrderWithRelations) {
-    movedPreOrders.value = preOrder;
+  async function fetchPreOrder(id: string) {
+    const { data } = await axios.get<PreOrderResponse>(`${ApiUrl}/pre-orders/${id}`);
+    return data.order;
   }
 
   async function createPreOrder(
@@ -159,13 +159,7 @@ export const usePreOrders = defineStore("preOrders", () => {
       preOrderWorks: works,
     });
 
-    $q.notify({
-      message: `Просчет ${order.name} добавлен`,
-      color: "positive",
-      icon: "check_circle",
-      position: "top-right",
-      timeout: 2500,
-    });
+    toast.success(`Просчет ${order.name} добавлен`);
   }
   async function deletePreOrder(id: string) {
     try {
@@ -175,13 +169,7 @@ export const usePreOrders = defineStore("preOrders", () => {
 
       rows.value = rows.value.filter((el) => el.id !== id);
 
-      $q.notify({
-        message: "Удалено!",
-        color: "positive",
-        icon: "check_circle",
-        position: "top-right",
-        timeout: 2500,
-      });
+      toast.success("Удалено!");
     } catch (error) {
       console.error(error);
     }
@@ -237,13 +225,7 @@ export const usePreOrders = defineStore("preOrders", () => {
       }
     );
 
-    $q.notify({
-      message: "Просчет обновлен!",
-      color: "positive",
-      icon: "check_circle",
-      position: "top-right",
-      timeout: 2500,
-    });
+    toast.success("Просчет обновлен!");
   }
 
   return {
@@ -254,8 +236,7 @@ export const usePreOrders = defineStore("preOrders", () => {
     rows,
     getPreOrders,
     getCurrentDate,
-    movedPreOrders,
-    movingPreOrderToOrder,
+    fetchPreOrder,
     pagination,
     onePreOrder,
   };

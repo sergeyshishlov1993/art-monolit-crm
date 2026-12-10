@@ -3,7 +3,8 @@ import tseslint from "typescript-eslint";
 import globals from "globals";
 
 export default [
-  { ignores: ["dist/**"] },
+  // components/ui — сгенерированные shadcn-vue компоненты, правятся через CLI
+  { ignores: ["dist/**", "src/components/ui/**"] },
   ...vue.configs["flat/essential"],
   // правила typescript-eslint, но парсер .vue оставляем vue-eslint-parser
   ...tseslint.configs.recommended.map(({ languageOptions, ...c }) => ({ ...c, files: ["**/*.ts", "**/*.vue"] })),

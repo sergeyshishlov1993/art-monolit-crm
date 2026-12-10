@@ -105,6 +105,8 @@ export interface Order {
   source: string | null;
   storeAddress: string | null;
   isPublic: boolean | null;
+  preOrderId: string | null;
+  archivedAt: string | null;
   order_number: string;
   createdAt: string;
   updatedAt: string;
@@ -174,7 +176,8 @@ export type OrderStatusKey =
   | "concreting"
   | "laying_tiles"
   | "installation"
-  | "completed";
+  | "completed"
+  | "cancelled";
 
 // Модель OrderStatuses
 export interface OrderStatus {
@@ -192,6 +195,7 @@ export interface OrderStatus {
   laying_tiles: boolean | null;
   installation: boolean | null;
   completed: boolean | null;
+  cancelled: boolean | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -567,7 +571,7 @@ export interface OrderRowsPhotos {
   artistic?: OrderPhotoInput[];
 }
 
-// POST /orders/create (id, createdAt, updatedAt из orderData отбрасываются, order_number ставит бэк)
+// POST /orders/create (id, createdAt, updatedAt из orderData отбрасываются; order_number, status и суммы ставит бэк)
 export interface OrderCreateRequest {
   orderData: Partial<Order>;
   orderDeads: Partial<OrderDead>[];
@@ -576,6 +580,8 @@ export interface OrderCreateRequest {
   orderWorks: Partial<OrderWork>[];
   orderServices: Partial<OrderService>[];
   rowsPhotos: OrderRowsPhotos;
+  // перевод просчёта: в той же транзакции просчёт отмечается переведённым; повтор вернёт тот же заказ
+  preOrderId?: string;
 }
 
 // POST /orders/create (order — созданная запись без связей)
@@ -617,6 +623,7 @@ export interface OrdersListQuery {
   source?: string;
   page?: number;
   per_page?: number;
+  archived?: boolean;
 }
 
 // GET /orders (без message)
@@ -629,12 +636,7 @@ export interface OrdersListResponse {
 }
 
 // GET /orders/calc-orders
-export interface OrdersCalcQuery {
-  startDate?: string;
-  endDate?: string;
-  storeAddress?: string;
-  source?: string;
-}
+export type OrdersCalcQuery = Omit<OrdersListQuery, "page" | "per_page">;
 
 // GET /orders/calc-orders (totalSum — SUM по строковой колонке totalPrice)
 export interface OrdersCalcResponse {
@@ -751,12 +753,6 @@ export interface PreOrderUpdateRequest {
 
 // PUT /pre-orders/update-preorder/:id
 export interface PreOrderUpdateResponse {
-  message: string;
-  preOrder: PreOrder;
-}
-
-// PUT /pre-orders/update-preorder-status/:id (тела нет; ставит isDraft=false, isPublic=true)
-export interface PreOrderStatusResponse {
   message: string;
   preOrder: PreOrder;
 }

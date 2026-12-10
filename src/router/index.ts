@@ -8,6 +8,8 @@ import AuthLayout from "@/layouts/AuthLayout.vue";
 // Поля meta, которые читает beforeEach
 declare module "vue-router" {
   interface RouteMeta {
+    title?: string;
+    parent?: string;
     requiresPermission?: string;
     ownerOnly?: boolean;
   }
@@ -25,34 +27,42 @@ const router = createRouter({
           path: "",
           component: HelloPage,
           name: "Hello",
+          meta: { title: "Главная" },
         },
 
         {
           path: "/orders",
           component: TableOrders,
           name: "orders",
-          meta: { requiresPermission: "orders" },
+          meta: { title: "Заказы", requiresPermission: "orders" },
+        },
+
+        {
+          path: "/orders/archive",
+          component: TableOrders,
+          name: "orders-archive",
+          meta: { title: "Архив заказов", parent: "orders", requiresPermission: "orders" },
         },
 
         {
           path: "/create",
           name: "orders-create",
           component: () => import("../pages/TableCreateOrder/index.vue"),
-          meta: { requiresPermission: "can_write_orders" },
+          meta: { title: "Заказ", parent: "orders", requiresPermission: "can_write_orders" },
         },
 
         {
           path: "/read-order",
           name: "readOrder",
           component: () => import("../pages/TableReadOrder/index.vue"),
-          meta: { requiresPermission: "orders" },
+          meta: { title: "Просмотр заказа", parent: "orders", requiresPermission: "orders" },
         },
 
         {
           path: "/owner",
           name: "owner",
           component: () => import("../pages/TableOwner/index.vue"),
-          meta: { ownerOnly: true },
+          meta: { title: "Владелец", ownerOnly: true },
         },
 
         {
@@ -60,56 +70,52 @@ const router = createRouter({
           name: "calculate",
           component: () =>
             import("../pages/TablePreOrdersCalculation/index.vue"),
-          meta: { requiresPermission: "calculation" },
+          meta: { title: "Просчёты", requiresPermission: "calculation" },
         },
 
         {
           path: "/order-estimation",
           name: "calculate-create",
           component: () => import("../pages/TableCreatePreOrder/index.vue"),
-          meta: { requiresPermission: "calculation" },
+          meta: { title: "Просчёт", parent: "calculate", requiresPermission: "calculation" },
         },
 
         {
           path: "/warehouse",
           name: "warehouse",
           component: () => import("../pages/TableWarehouse/index.vue"),
-          meta: { requiresPermission: "warehouse" },
+          meta: { title: "Склад", requiresPermission: "warehouse" },
         },
 
         {
           path: "/arrival",
           name: "arrival",
           component: () => import("../pages/TableArrival/index.vue"),
-          meta: { requiresPermission: "arrival" },
+          meta: { title: "Приход", requiresPermission: "arrival" },
         },
 
         {
           path: "/defective",
           name: "defective",
           component: () => import("../pages/TableDefective/index.vue"),
-          meta: { requiresPermission: "defective" },
+          meta: { title: "Брак", requiresPermission: "defective" },
         },
 
         {
           path: "/materials",
           name: "materials",
           component: () => import("../pages/TableMaterials/index.vue"),
-          meta: { requiresPermission: "materials" },
+          meta: { title: "Материалы", requiresPermission: "materials" },
         },
       ],
     },
 
+    // Страница входа целиком в AuthLayout
     {
       path: "/login",
+      name: "login",
       component: AuthLayout,
-      children: [
-        {
-          path: "",
-          name: "login",
-          component: () => import("@/pages/Auth/index.vue"),
-        },
-      ],
+      meta: { title: "Вход" },
     },
   ],
 });

@@ -1,80 +1,25 @@
-import type { QVueGlobals } from "quasar";
+import { toast } from "vue-sonner";
 
-export function useValidation($q: QVueGlobals) {
-  // function validateCustomerData(customer) {
-  //   let isValid = true;
+const isEmpty = (value: unknown) =>
+  value === null || value === undefined || (typeof value === "string" && value.trim().length === 0);
 
-  //   Object.entries(customer).forEach(([key, value]) => {
-  //     if (
-  //       value === null ||
-  //       value === undefined ||
-  //       (typeof value === "string" && value.trim().length === 0)
-  //     ) {
-  //       $q.notify({
-  //         message: `Данные о заказчике внесены не полностью`,
-  //         color: "negative",
-  //         icon: "error",
-  //         position: "top-right",
-  //         timeout: 3000,
-  //       });
-  //       isValid = false;
-  //     }
-  //   });
-
-  //   return isValid;
-  // }
-
+export function useValidation() {
   function validateCustomerData(customer: Record<string, unknown>) {
-    for (const value of Object.values(customer)) {
-      if (
-        value === null ||
-        value === undefined ||
-        (typeof value === "string" && value.trim().length === 0)
-      ) {
-        $q.notify({
-          message: `Данные о заказчике внесены не полностью`,
-          color: "negative",
-          icon: "error",
-          position: "top-right",
-          timeout: 3000,
-        });
-        return false; // Останавливаем выполнение при первой ошибке
-      }
-    }
-    return true;
+    if (!Object.values(customer).some(isEmpty)) return true;
+    toast.error("Данные о заказчике внесены не полностью");
+    return false;
   }
 
   function validationTable(tableData: Record<string, unknown>[], tableName: string) {
+    // тост — на каждую строку с пустым полем, как раньше
     let isValid = true;
-
-    tableData.forEach((row, index) => {
-      for (const key in row) {
-        if (row.hasOwnProperty(key)) {
-          const value = row[key];
-          if (
-            value === null ||
-            value === undefined ||
-            (typeof value === "string" && value.trim().length === 0)
-          ) {
-            $q.notify({
-              message: `В таблице "${tableName}" поля не могут буть пустими.`,
-              color: "negative",
-              icon: "error",
-              position: "top-right",
-              timeout: 3000,
-            });
-            isValid = false;
-            break;
-          }
-        }
-      }
-    });
-
+    for (const row of tableData) {
+      if (!Object.values(row).some(isEmpty)) continue;
+      toast.error(`В таблице "${tableName}" поля не могут буть пустими.`);
+      isValid = false;
+    }
     return isValid;
   }
 
-  return {
-    validateCustomerData,
-    validationTable,
-  };
+  return { validateCustomerData, validationTable };
 }

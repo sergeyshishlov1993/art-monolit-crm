@@ -3,7 +3,9 @@ import { useOrderTabs } from "./composables/useOrderTabs";
 import { useOrderData } from "./composables/useOrderData";
 import type { ReadOrderDataTable } from "./composables/useOrderData";
 import { reactive, computed } from "vue";
-
+import FormSection from "@/components/Block/Form/FormSection.vue";
+import OrderFormSkeleton from "@/components/Block/Form/OrderFormSkeleton.vue";
+import OrderTabs from "@/components/Block/Tabs/OrderTabs.vue";
 
 const dataTable = reactive<ReadOrderDataTable>({
   rowsCustomer: {}, // заполняется после загрузки заказа (sortDataOrder)
@@ -48,9 +50,8 @@ const dataTable = reactive<ReadOrderDataTable>({
   rowsPhotos: { carvings: [], artistic: [] },
 });
 
-const { store } = useOrderData(dataTable);
-const { currentTab, activeTabComponent, activeTabProps, changeTab } =
-  useOrderTabs(dataTable);
+const { store, loading } = useOrderData(dataTable);
+const { currentTab, activeTabComponent, activeTabProps, changeTab } = useOrderTabs(dataTable);
 
 const orderNumber = computed(() => store.oneOrder.order_number?.toUpperCase() ?? "");
 
@@ -65,44 +66,27 @@ const tabs = [
 </script>
 
 <template>
-  <div class="page">
-    <div>
-      <q-breadcrumbs class="breadcrumbs" align="left">
-        <template #separator>
-          <q-icon name="chevron_right" />
-        </template>
+  <OrderFormSkeleton v-if="loading" view />
 
-        <q-breadcrumbs-el to="/orders" clickable> Заказы </q-breadcrumbs-el>
-        <q-breadcrumbs-el :label="`Заказ ${orderNumber}`" />
-      </q-breadcrumbs>
-      <h1 class="page-title">Заказ №{{ orderNumber }}</h1>
-      <div class="text-muted">{{ store.oneOrder.name }}</div>
+  <div v-else class="page">
+    <div class="page-header">
+      <div class="min-w-0">
+        <h2 class="text-xl font-semibold tracking-tight">Заказ №{{ orderNumber }}</h2>
+        <p class="text-muted-foreground truncate text-sm">
+          {{ store.oneOrder.name }}
+        </p>
+        <p v-if="store.oneOrder.archivedAt" class="text-muted-foreground text-sm">В архиве</p>
+      </div>
     </div>
 
-    <q-card flat class="section">
-      <q-tabs
-        :model-value="currentTab"
-        @update:model-value="changeTab"
-        dense
-        no-caps
-        align="left"
-        active-color="primary"
-        indicator-color="primary"
-        class="tabs text-muted"
-      >
-        <q-tab v-for="tab in tabs" :key="tab.name" :name="tab.name" :label="tab.name" />
-      </q-tabs>
+    <FormSection>
+      <OrderTabs :tabs="tabs" :model-value="currentTab" class="mb-4" @update:model-value="changeTab" />
 
-      <keep-alive>
-        <component
-          :is="activeTabComponent"
-          v-bind="activeTabProps"
-        />
-      </keep-alive>
-    </q-card>
+      <transition name="tab">
+        <keep-alive>
+          <component :is="activeTabComponent" v-bind="activeTabProps" />
+        </keep-alive>
+      </transition>
+    </FormSection>
   </div>
 </template>
-
-<style lang="scss" scoped>
-@import "../TableCreateOrder/editor.scss";
-</style>

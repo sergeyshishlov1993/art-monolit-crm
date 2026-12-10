@@ -1,11 +1,11 @@
-import { debounce } from "quasar";
+import { useDebounceFn } from "@vueuse/core";
 import { useArrival } from "@/stores/Arrival";
 import type { ArrivalRow } from "@/stores/Arrival";
 
 export function useArrivalActions() {
   const storeArrival = useArrival();
 
-  const debouncedUpdate = debounce(async (row: ArrivalRow) => {
+  const debouncedUpdate = useDebounceFn(async (row: ArrivalRow) => {
     await handleUpdate(row);
   }, 3000);
 

@@ -1,241 +1,193 @@
 <script setup lang="ts">
-import { ref, computed } from "vue";
-import { useRouter } from "vue-router";
-import type { RouteRecordNameGeneric } from "vue-router";
-import { useQuasar } from "quasar";
-import { usePermissionStore } from "@/stores/PermissionStore";
-import { useUserStore } from "@/stores/User";
+import { computed, onUnmounted, ref } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import { ChevronDown, ChevronRight, LogOut, Menu, Moon, Sun } from "@/lib/icons";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import IconButton from "@/components/base/IconButton.vue";
 import { logout } from "@/services/authService";
-import { toggleTheme } from "@/services/theme";
-import IconLogo from "@/assets/icons/IconLogo.vue";
+import { pending } from "@/services/loading";
+import { isDark, toggleTheme } from "@/services/theme";
+import { useUserStore } from "@/stores/User";
+import AppSidebar from "./AppSidebar.vue";
+import UserAvatar from "./UserAvatar.vue";
+import ConfirmDialog from "@/components/ConfirmDialog.vue";
 
-const $q = useQuasar();
+const route = useRoute();
 const router = useRouter();
-const permissionStore = usePermissionStore();
 const userStore = useUserStore();
 const mini = ref(localStorage.getItem("drawerMini") === "true");
-const drawer = ref(false);
+const mobileMenu = ref(false);
 
-// Пункт меню; match — имена маршрутов, на которых пункт активен
-const nav: { to: string; label: string; icon: string; can: string; match?: RouteRecordNameGeneric[] }[] = [
-  { to: "/orders", label: "Заказы", icon: "receipt_long", can: "orders", match: ["orders", "orders-create", "readOrder"] },
-  { to: "/calculate", label: "Просчёты", icon: "calculate", can: "calculation", match: ["calculate", "calculate-create"] },
-  { to: "/warehouse", label: "Склад", icon: "inventory_2", can: "warehouse" },
-  { to: "/arrival", label: "Приход", icon: "local_shipping", can: "arrival" },
-  { to: "/defective", label: "Брак", icon: "report", can: "defective" },
-  { to: "/materials", label: "Материалы", icon: "category", can: "materials" },
-];
-const items = computed(() => nav.filter((item) => permissionStore.hasPermission(item.can)));
-
-const isMini = computed(() => mini.value && $q.screen.gt.sm);
 const toggleMini = () => localStorage.setItem("drawerMini", String((mini.value = !mini.value)));
+// Свёрнутое меню раскрывается при наведении — поверх контента, без сдвига страницы
+const hovered = ref(false);
+const expanded = computed(() => !mini.value || hovered.value);
+
+// Хлебные крошки: Главная → родительский раздел (если есть) → текущая страница
+const crumbs = computed(() => {
+  const parent = route.meta.parent ? router.resolve({ name: route.meta.parent }) : null;
+  return [
+    { title: "Главная", to: "/" },
+    ...(parent ? [{ title: parent.meta.title, to: parent.path }] : []),
+    ...(route.name !== "Hello" ? [{ title: route.meta.title, to: "" }] : []),
+  ];
+});
 
 async function logoutUser() {
   await logout();
   router.push("/login");
 }
+// Переход между экранами: полоса сверху, пока грузится код страницы (ленивые маршруты)
+const navigating = ref(false);
+// хуки снимаются при размонтировании (после выхода и входа слой создаётся заново)
+const stopHooks = [
+  router.beforeEach(() => void (navigating.value = true)),
+  router.afterEach(() => {
+    navigating.value = false;
+    mobileMenu.value = false; // телефон: закрыть меню после перехода
+  }),
+  router.onError(() => (navigating.value = false)),
+];
+onUnmounted(() => stopHooks.forEach((stop) => stop()));
 </script>
 
 <template>
-  <q-layout view="lHh LpR lFf">
-    <q-header v-if="$q.screen.lt.md" class="app-header" bordered>
-      <q-toolbar>
-        <q-btn flat round icon="menu" @click="drawer = !drawer" />
-        <q-toolbar-title class="app-header__title">ART Monolit</q-toolbar-title>
-      </q-toolbar>
-    </q-header>
+  <TooltipProvider :delay-duration="200">
+    <!-- Полоса загрузки сверху, пока идут запросы к API -->
+    <div v-if="pending || navigating" class="app-progress" role="progressbar" aria-label="Загрузка" />
 
-    <q-drawer
-      v-model="drawer"
-      show-if-above
-      :mini="isMini"
-      :width="220"
-      :mini-width="60"
-      :breakpoint="1024"
-      class="app-drawer"
-    >
-      <div class="column full-height no-wrap">
-        <div class="brand" :class="{ 'brand--mini': isMini }">
-          <IconLogo v-if="!isMini" class="brand__logo" />
-          <div v-if="!isMini" class="brand__name">ART Monolit</div>
-          <q-btn
-            v-if="$q.screen.gt.sm"
-            flat
-            round
-            dense
-            size="sm"
-            class="brand__toggle"
-            :icon="mini ? 'left_panel_open' : 'left_panel_close'"
-            @click="toggleMini"
-          >
-            <q-tooltip anchor="center right" self="center left">{{ mini ? "Развернуть меню" : "Свернуть меню" }}</q-tooltip>
-          </q-btn>
-        </div>
-
-        <q-list class="nav q-px-sm">
-          <q-item
-            v-for="item in items"
-            :key="item.to"
-            :to="item.to"
-            :active="item.match?.includes($route.name) || $route.path === item.to"
-            active-class="nav__item--active"
-            class="nav__item"
-            clickable
-          >
-            <q-item-section avatar><q-icon :name="item.icon" size="20px" /></q-item-section>
-            <q-item-section>{{ item.label }}</q-item-section>
-            <q-tooltip v-if="isMini" anchor="center right" self="center left">{{ item.label }}</q-tooltip>
-          </q-item>
-        </q-list>
-
-        <q-space />
-
-        <q-list class="nav q-px-sm q-pb-md">
-          <q-item v-if="permissionStore.isOwner" to="/owner" class="nav__item" active-class="nav__item--active" clickable>
-            <q-item-section avatar><q-icon name="admin_panel_settings" size="20px" /></q-item-section>
-            <q-item-section>Владелец</q-item-section>
-            <q-tooltip v-if="isMini" anchor="center right" self="center left">Владелец</q-tooltip>
-          </q-item>
-          <q-item class="nav__item" clickable @click="toggleTheme">
-            <q-item-section avatar>
-              <q-icon :name="$q.dark.isActive ? 'light_mode' : 'dark_mode'" size="20px" />
-            </q-item-section>
-            <q-item-section>{{ $q.dark.isActive ? "Светлая тема" : "Тёмная тема" }}</q-item-section>
-          </q-item>
-
-          <q-separator class="q-my-sm" />
-
-          <q-item class="nav__item" :clickable="isMini">
-            <q-menu v-if="isMini" anchor="top right" self="bottom left">
-              <q-list>
-                <q-item-label header>{{ userStore.user?.name }}</q-item-label>
-                <q-item v-close-popup clickable @click="logoutUser">
-                  <q-item-section avatar><q-icon name="logout" /></q-item-section>
-                  <q-item-section>Выйти</q-item-section>
-                </q-item>
-              </q-list>
-            </q-menu>
-            <q-item-section avatar>
-              <q-avatar size="28px" class="avatar">
-                {{ userStore.user?.name?.[0]?.toUpperCase() }}
-              </q-avatar>
-            </q-item-section>
-            <q-item-section>
-              <q-item-label class="ellipsis">{{ userStore.user?.name }}</q-item-label>
-              <q-item-label caption class="ellipsis">{{ userStore.user?.address }}</q-item-label>
-            </q-item-section>
-            <q-item-section side>
-              <q-btn flat round dense icon="logout" @click="logoutUser"><q-tooltip>Выйти</q-tooltip></q-btn>
-            </q-item-section>
-          </q-item>
-        </q-list>
+    <div class="flex min-h-screen gap-4 p-3 lg:p-4">
+      <div
+        class="sticky top-4 z-40 h-[calc(100vh-2rem)] shrink-0 transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] max-lg:hidden"
+        :class="mini ? 'w-[84px]' : 'w-[272px]'"
+      >
+        <aside
+          class="glass absolute inset-y-0 left-0 overflow-hidden rounded-[22px] transition-[width,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+          :class="[expanded ? 'w-[272px]' : 'w-[84px]', mini && hovered && 'shadow-2xl']"
+          @mouseenter="hovered = true"
+          @mouseleave="hovered = false"
+        >
+          <AppSidebar :mini="!expanded" :collapsed="mini" collapsible @toggle-mini="toggleMini" />
+        </aside>
       </div>
-    </q-drawer>
 
-    <q-page-container>
-      <q-page class="app-page">
-        <router-view v-slot="{ Component }">
-          <transition name="fade" mode="out-in">
-            <component :is="Component" />
-          </transition>
-        </router-view>
-      </q-page>
-    </q-page-container>
-  </q-layout>
+      <div class="flex min-w-0 flex-1 flex-col gap-4">
+        <!-- Шапка как в референсе: заголовок с крошками слева, тема и аккаунт справа -->
+        <header class="glass relative flex h-[68px] shrink-0 items-center gap-3 rounded-[22px] px-4 lg:px-6">
+          <button
+            type="button"
+            class="hover:bg-secondary grid size-10 place-items-center rounded-xl lg:hidden"
+            aria-label="Открыть меню"
+            @click="mobileMenu = true"
+          >
+            <Menu class="size-5" />
+          </button>
+          <h1 class="truncate text-xl font-semibold tracking-tight">{{ route.meta.title }}</h1>
+          <nav class="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs max-md:hidden" aria-label="Хлебные крошки">
+            <template v-for="(crumb, i) in crumbs" :key="i">
+              <ChevronRight v-if="i" class="size-3.5 shrink-0" />
+              <RouterLink v-if="crumb.to && i < crumbs.length - 1" :to="crumb.to" class="hover:text-foreground truncate">
+                {{ crumb.title }}
+              </RouterLink>
+              <span v-else class="text-foreground truncate font-medium" aria-current="page">{{ crumb.title }}</span>
+            </template>
+          </nav>
+
+          <div class="ml-auto flex items-center gap-2">
+            <IconButton :icon="isDark ? Sun : Moon" :label="isDark ? 'Светлая тема' : 'Тёмная тема'" @click="toggleTheme" />
+            <span class="bg-border mx-1 h-6 w-px max-sm:hidden" aria-hidden="true" />
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                class="hover:bg-secondary flex items-center gap-2.5 rounded-xl py-1.5 pr-2 pl-1.5 text-sm font-medium transition-colors"
+              >
+                <UserAvatar :name="userStore.user?.name" class="size-8 text-sm" online />
+                <span class="max-w-40 truncate max-sm:hidden">{{ userStore.user?.name }}</span>
+                <ChevronDown class="text-muted-foreground size-4" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" class="w-56">
+                <DropdownMenuLabel>
+                  <div class="truncate">{{ userStore.user?.name }}</div>
+                  <div class="text-muted-foreground truncate text-xs font-normal">{{ userStore.user?.address }}</div>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem variant="destructive" @select="logoutUser"><LogOut />Выйти</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </header>
+
+        <main class="glass relative min-w-0 flex-1 rounded-[22px] p-4 lg:p-6">
+          <router-view v-slot="{ Component }">
+            <!-- Старый экран убирается сразу, новый плавно проявляется: без пустой паузы между ними -->
+            <transition name="route" mode="out-in">
+              <component :is="Component" />
+            </transition>
+          </router-view>
+        </main>
+      </div>
+    </div>
+
+    <Sheet v-model:open="mobileMenu">
+      <SheetContent side="left" class="w-[288px] p-0">
+        <SheetTitle class="sr-only">Меню</SheetTitle>
+        <AppSidebar />
+      </SheetContent>
+    </Sheet>
+    <ConfirmDialog />
+  </TooltipProvider>
 </template>
 
-<style scoped lang="scss">
-.app-header {
-  background: var(--bg);
-  color: var(--text);
-
-  &__title {
-    font-size: 15px;
-    font-weight: 500;
+<style scoped>
+.app-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 9999;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--success), transparent);
+  background-size: 50% 100%;
+  background-repeat: no-repeat;
+  /* полоса видна, только если загрузка дольше 0.3 с: быстрые запросы не мигают ей (лоадер в таблице и так есть) */
+  animation:
+    app-progress 1s ease-in-out infinite,
+    appear 0.2s ease 0.3s both;
+}
+@keyframes app-progress {
+  from {
+    background-position: -50% 0;
+  }
+  to {
+    background-position: 150% 0;
   }
 }
 
-:deep(.app-drawer) {
-  background: var(--sidebar);
-  border-right: 1px solid var(--border);
+/* Смена экрана: старый быстро гаснет, новый выезжает снизу с лёгким размытием */
+.route-leave-active {
+  transition:
+    opacity 0.12s ease-in,
+    transform 0.12s ease-in;
 }
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 60px;
-  padding: 14px 12px 14px 16px;
-
-  &--mini {
-    justify-content: center;
-    padding: 14px 0;
-  }
-  &__toggle {
-    margin-left: auto;
-    color: var(--muted);
-  }
-  &__logo {
-    width: 22px;
-    height: 22px;
-    flex-shrink: 0;
-  }
-  &__name {
-    font-weight: 500;
-    font-size: 15px;
-    white-space: nowrap;
-  }
-}
-
-.nav__item {
-  border-radius: 6px;
-  min-height: 38px;
-  padding: 6px 10px;
-  margin-bottom: 2px;
-  color: var(--muted);
-  font-size: 14px;
-
-  :deep(.q-item__section--avatar) {
-    min-width: 34px;
-  }
-  &:hover {
-    color: var(--text);
-  }
-  &--active {
-    color: var(--text);
-    background: var(--hover);
-    box-shadow: inset 2px 0 0 var(--gold);
-
-    :deep(.q-icon) {
-      color: var(--gold);
-    }
-  }
-}
-
-.avatar {
-  background: var(--hover);
-  color: var(--text);
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.app-page {
-  padding: 20px 28px;
-  max-width: 1600px;
-  margin: 0 auto;
-}
-@media (max-width: 600px) {
-  .app-page {
-    padding: 12px;
-  }
-}
-
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.12s ease;
-}
-.fade-enter-from,
-.fade-leave-to {
+.route-leave-to {
   opacity: 0;
+  transform: translateY(-6px);
+}
+.route-enter-active {
+  transition:
+    opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.route-enter-from {
+  opacity: 0;
+  transform: translateY(16px) scale(0.985);
+  filter: blur(6px);
 }
 </style>

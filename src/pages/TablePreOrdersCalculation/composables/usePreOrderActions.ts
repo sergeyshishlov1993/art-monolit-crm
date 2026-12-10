@@ -27,7 +27,6 @@ export function usePreOrderActions() {
   };
 
   const moveItem = (item: PreOrderWithRelations) => {
-    store.movingPreOrderToOrder(item);
     router.push(
       `/create?id=id&accountNumber=${
         storeOrders.rows.length + 1

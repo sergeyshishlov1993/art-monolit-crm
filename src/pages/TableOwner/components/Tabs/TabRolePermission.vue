@@ -1,80 +1,39 @@
 <template>
-  <app-table
-    flat
-    bordered
-    :rows="filteredRoles"
-    :columns="columns"
-    v-model:pagination="pagination"
-    row-key="id"
-  >
-    <template v-slot:body-cell="props">
-      <q-td :props="props">
-        <q-checkbox
-          v-if="permissionKeys.includes(props.col.name)"
-          v-model="props.row[props.col.name]"
-          dense
-          color="primary"
-          @update:model-value="touchInput(props.row)"
+  <app-table v-model:pagination="pagination" :rows="filteredRoles" :columns="columns" row-key="id">
+    <template #body-cell="{ row, col }">
+      <Checkbox
+        v-if="permissionKeys.includes(col.name)"
+        v-model="row[col.name]"
+        :aria-label="col.label"
+        @update:model-value="touchInput(row)"
+      />
+      <Input v-else v-model="row[col.name]" class="cell-input min-w-32" :aria-label="col.label" @focus="touchInput(row)" />
+    </template>
+
+    <template #body-cell-accountNumber="{ pageIndex }">{{ pageIndex + 1 }}</template>
+
+    <template #body-cell-createdAt="{ row }">{{ storeOwner.formatDate(row.createdAt) }}</template>
+
+    <template #body-cell-delete="{ row }">
+      <div class="flex items-center gap-1">
+        <IconButton
+          :icon="RefreshCw"
+          label="Сохранить изменения"
+          :disabled="!row.isChanged"
+          @click="storeOwner.handleCheckboxChange(getPermissionIds(row), row)"
         />
-
-        <q-input
-          v-else
-          v-model="props.row[props.col.name]"
-          input-class="text-left"
-          dense
-          borderless
-          @focus="touchInput(props.row)"
-        />
-      </q-td>
-    </template>
-
-    <template v-slot:body-cell-accountNumber="props">
-      <q-td :props="props">
-        {{ props.pageIndex + 1 }}
-      </q-td>
-    </template>
-
-    <template v-slot:body-cell-createdAt="props">
-      <q-td :props="props">
-        {{ storeOwner.formatDate(props.row.createdAt) }}
-      </q-td>
-    </template>
-
-    <template v-slot:body-cell-delete="props">
-      <q-td :props="props">
-        <q-btn
-          :disable="!props.row.isChanged"
-          flat
-          round
-          dense
-          color="primary"
-          icon="sync"
-          @click="
-            storeOwner.handleCheckboxChange(
-              getPermissionIds(props.row),
-              props.row
-            )
-          "
-        >
-          <q-tooltip>Изменить</q-tooltip>
-        </q-btn>
-
-        <q-btn
-          flat
-          round
-          dense
-          color="negative"
-          icon="delete"
-          @click="storeOwner.handleDeleteRole(props.row)"
-        >
-          <q-tooltip>Удалить</q-tooltip>
-        </q-btn>
-      </q-td>
+        <IconButton :icon="Trash2" label="Удалить" danger @click="confirmDelete(`Удалить роль «${row.name}»?`, () => storeOwner.handleDeleteRole(row))" />
+      </div>
     </template>
   </app-table>
 </template>
 
 <script setup lang="ts">
+import { RefreshCw, Trash2 } from "@/lib/icons";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import IconButton from "@/components/base/IconButton.vue";
+import { confirmDelete } from "@/services/confirm";
 import { ref, computed } from "vue";
 import { useOwner } from "@/stores/Owner";
 import type { RoleRow } from "@/stores/Owner";
@@ -90,6 +49,7 @@ const permissionKeys = [
   "calculation",
   "orders",
   "can_write_orders",
+  "can_delete_orders",
   "defective",
   "materials",
   "warehouse",

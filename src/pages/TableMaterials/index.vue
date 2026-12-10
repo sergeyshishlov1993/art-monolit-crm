@@ -1,167 +1,118 @@
 <script setup lang="ts">
+import { ref } from "vue";
+import { Eraser, FileDown, Loader2, Plus, RefreshCw, Trash2, Truck } from "@/lib/icons";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import IconButton from "@/components/base/IconButton.vue";
+import { confirmDelete } from "@/services/confirm";
+import SearchInput from "@/components/base/SearchInput.vue";
+import AddItemDialog from "@/components/Block/AddItemDialog.vue";
 import { useMaterialsFilters } from "./composables/useMaterialsFilters";
 import { useMaterialsActions } from "./composables/useMaterialsActions";
 import { useMaterialsPDF } from "./composables/useMaterialsPDF";
 import { useMaterialsTable } from "./composables/useMaterialsTable";
 import { useMaterialsStoreInit } from "./composables/useMaterialsStoreInit";
+import type { MaterialTableRow } from "@/stores/Materials";
 
 const { searchQuery } = useMaterialsFilters();
-const {
-  handleAdd,
-  allowOnlyNumbers,
-  handlerFocusInput,
-  handleUpdate,
-  clearTableMaterials,
-} = useMaterialsActions();
+const { allowOnlyNumbers, handlerFocusInput, handleUpdate, clearTableMaterials } = useMaterialsActions();
 const { generatePDF } = useMaterialsPDF();
 const { storeMaterials, pagination } = useMaterialsTable();
 
 useMaterialsStoreInit();
+
+const showAdd = ref(false);
+const addFields = storeMaterials.columns.filter((c) => !["accountNumber", "createdAt", "delete"].includes(c.name));
+
+// Кнопка показывает спиннер, пока идёт запрос
+const transferring = ref(false);
+const transfer = async () => {
+  transferring.value = true;
+  await storeMaterials.transferDataToArrival().finally(() => (transferring.value = false));
+};
 </script>
 
 <template>
   <div class="page">
     <div class="page-header">
-      <h1 class="page-title">Материалы</h1>
-      <div class="row items-center q-gutter-sm">
-        <q-input
-          class="search"
-          v-model="searchQuery"
-          outlined
-          dense
-          placeholder="Поиск по материалам"
-          clearable
-        >
-          <template #prepend><q-icon name="search" /></template>
-        </q-input>
-        <q-btn outline color="primary" icon="picture_as_pdf" label="Сгенерировать PDF" no-caps @click="generatePDF" />
-        <q-btn unelevated color="primary" icon="add" label="Добавить" no-caps @click="storeMaterials.addRow" />
+      <SearchInput v-model="searchQuery" placeholder="Поиск по материалам" />
+      <div class="flex flex-wrap gap-2">
+        <Button variant="outline" @click="generatePDF"><FileDown />Сгенерировать PDF</Button>
+        <Button @click="showAdd = true"><Plus />Добавить</Button>
       </div>
     </div>
 
     <app-table
+      v-model:pagination="pagination"
       :rows="storeMaterials.rows"
       :columns="storeMaterials.columns"
-      v-model:pagination="pagination"
       row-key="id"
+      :row-class="(row: MaterialTableRow) => row.isCreateMenedger && 'highlight-row'"
+      no-data-label="Материалов пока нет"
     >
-      <template v-slot:body-cell-accountNumber="props">
-        <q-td
-          :props="props"
-          :class="{ 'highlight-cell': props.row.isCreateMenedger }"
-        >
-          {{ props.pageIndex + 1 }}
-        </q-td>
+      <template #body-cell-accountNumber="{ row, pageIndex }">
+        <span class="flex items-center gap-2 whitespace-nowrap">
+          {{ pageIndex + 1 }}
+          <span v-if="row.isCreateMenedger" class="bg-secondary text-muted-foreground rounded-full border px-2 py-0.5 text-[11px] font-medium">
+            Менеджер
+          </span>
+        </span>
       </template>
 
-      <template v-slot:body-cell="props">
-        <q-td
-          :props="props"
-          :class="{ 'highlight-cell': props.row.isCreateMenedger }"
-        >
-          <q-input
-            v-model.number="props.row[props.col.name]"
-            input-class="text-left"
-            dense
-            borderless
-            @keypress="allowOnlyNumbers($event, props.col.name)"
-            @focus="handlerFocusInput(props.row)"
-          ></q-input>
-        </q-td>
+      <template #body-cell="{ row, col }">
+        <Input
+          v-model.number="row[col.name]"
+          v-numeric="col.name !== 'name'"
+          class="cell-input min-w-20"
+          :aria-label="col.label"
+          @keypress="allowOnlyNumbers($event, col.name)"
+          @focus="handlerFocusInput(row)"
+        />
       </template>
 
-      <template v-slot:body-cell-createdAt="props">
-        <q-td
-          :props="props"
-          :class="{ 'highlight-cell': props.row.isCreateMenedger }"
-        >
-          {{ storeMaterials.formatDate(props.row.createdAt) }}
-        </q-td>
-      </template>
+      <template #body-cell-createdAt="{ row }">{{ storeMaterials.formatDate(row.createdAt) }}</template>
 
-      <template v-slot:body-cell-delete="props">
-        <q-td
-          :props="props"
-          class="text-center"
-          :class="{ 'highlight-cell': props.row.isCreateMenedger }"
-        >
-          <q-btn
-            v-if="!props.row.isCreated"
-            :disable="!props.row.isChanged"
-            flat
-            round
-            dense
-            color="primary"
-            icon="sync"
-            @click="handleUpdate(props.row)"
-          >
-            <q-tooltip>Изменить</q-tooltip>
-          </q-btn>
-
-          <q-btn
-            v-if="props.row.isCreated"
-            :disable="!props.row.isChanged"
-            flat
-            round
-            dense
-            color="primary"
-            icon="edit"
-            @click="handleAdd(props.row)"
-          >
-            <q-tooltip>Добавить</q-tooltip>
-          </q-btn>
-
-          <q-btn
-            flat
-            round
-            dense
-            color="negative"
-            icon="delete"
-            @click="storeMaterials.handleDelete(props.row)"
-          >
-            <q-tooltip>Удалить</q-tooltip>
-          </q-btn>
-        </q-td>
+      <template #body-cell-delete="{ row }">
+        <div class="flex items-center gap-1">
+          <IconButton :icon="RefreshCw" label="Сохранить изменения" :disabled="!row.isChanged" @click="handleUpdate(row)" />
+          <IconButton :icon="Trash2" label="Удалить" danger @click="confirmDelete(`Удалить материал «${row.name || 'без названия'}»?`, () => storeMaterials.handleDelete(row))" />
+        </div>
       </template>
     </app-table>
 
-    <div class="row items-center justify-between">
-      <div>
-        <span class="text-muted">Общий вес:</span>
-        <span class="total-weight">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+      <div class="flex items-baseline gap-2">
+        <span class="text-muted-foreground">Общий вес</span>
+        <span class="text-success text-xl font-semibold tabular-nums">
           {{ storeMaterials.calculateTotalWeight().toLocaleString("ru-RU") }} кг
         </span>
       </div>
-      <div class="row q-gutter-sm">
-        <q-btn flat color="negative" icon="clear" label="Очистить" no-caps @click="clearTableMaterials()" />
-        <q-btn
-          :disable="!storeMaterials.rows.length"
-          unelevated
-          color="primary"
-         
-          icon="add_circle"
-          label="Внести в приход"
-          no-caps
-          @click="storeMaterials.transferDataToArrival()"
-        />
+      <div class="flex flex-wrap gap-2">
+        <Button variant="ghost" class="text-destructive hover:text-destructive" @click="clearTableMaterials()">
+          <Eraser />Очистить
+        </Button>
+        <Button :disabled="!storeMaterials.rows.length || transferring" @click="transfer">
+          <Loader2 v-if="transferring" class="animate-spin" /><Truck v-else />Внести в приход
+        </Button>
       </div>
     </div>
+
+    <AddItemDialog
+      v-model="showAdd"
+      title="Новый материал"
+      :fields="addFields"
+      :required="['name', 'length', 'width', 'thickness', 'quantity']"
+      :save="storeMaterials.createItem"
+    />
   </div>
 </template>
 
-<style lang="scss" scoped>
-.search {
-  width: 320px;
+<style scoped>
+/* Строки, созданные менеджером: нейтральный фон и полоса слева */
+:deep(.highlight-row) {
+  background: var(--secondary);
 }
-
-.total-weight {
-  margin-left: 6px;
-  font-size: 18px;
-  font-weight: 600;
-}
-
-// Строки, созданные менеджером
-.highlight-cell {
-  background-color: rgba(245, 165, 36, 0.16) !important;
+:deep(.highlight-row td:first-child) {
+  box-shadow: inset 3px 0 0 var(--success);
 }
 </style>

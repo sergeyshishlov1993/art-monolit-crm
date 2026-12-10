@@ -1,12 +1,12 @@
 import { ref, watch } from "vue";
-import { debounce } from "quasar";
+import { useDebounceFn } from "@vueuse/core";
 import { useDefective } from "@/stores/Defective";
 
 export function useDefectiveFilters() {
   const storeDefective = useDefective();
   const searchQuery = ref("");
 
-  const debouncedSearch = debounce(fetchSearchResults, 500);
+  const debouncedSearch = useDebounceFn(fetchSearchResults, 500);
 
   watch(searchQuery, (newValue) => {
     debouncedSearch(newValue);

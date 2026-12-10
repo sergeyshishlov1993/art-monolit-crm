@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { ref, computed } from "vue";
-import type { QTableColumn } from "quasar";
+import { Plus, Trash2 } from "@/lib/icons";
+import type { TableColumn } from "@/types/table";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import IconButton from "@/components/base/IconButton.vue";
+import { confirmDelete } from "@/services/confirm";
 import type { OrderFormDead } from "@/stores/Orders";
 import type { TabRow } from "./composables/useTableState";
 
@@ -16,7 +21,7 @@ const emit = defineEmits<{
   remove: [tableName: "rowsDead", id: string];
   updateRows: [tableName: string, rows: TabRow[]];
 }>();
-const columns = ref<QTableColumn[]>([
+const columns = ref<TableColumn[]>([
   {
     name: "accountNumber",
     required: true,
@@ -88,19 +93,23 @@ function emitValue(row: OrderFormDead, fieldName: string, id: string) {
 function removeItem(id: string) {
   emit("remove", "rowsDead", id);
 }
+
+// Маска даты дд.мм.гггг (как mask="##.##.####" у q-input): только цифры, точки ставятся сами
+function maskDate(value: string) {
+  const digits = value.replace(/\D/g, "").slice(0, 8);
+  return [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)].filter(Boolean).join(".");
+}
+
+function onDateInput(row: OrderFormDead, fieldName: "deadDateBirth" | "deadDateDeath", event: Event) {
+  const input = event.target as HTMLInputElement;
+  input.value = row[fieldName] = maskDate(input.value);
+  emitValue(row, fieldName, row.id!); // у строк формы id есть всегда (uuid), как и раньше
+}
 </script>
 
 <template>
-  <div>
-    <q-btn
-      flat
-      no-caps
-      color="primary"
-      icon="add"
-      label="Добавить строку"
-      class="add-row"
-      @click="addItem"
-    />
+  <div class="flex flex-col gap-3">
+    <Button variant="ghost" class="self-end" @click="addItem"><Plus />Добавить строку</Button>
 
     <app-table
       :rows="data"
@@ -109,60 +118,32 @@ function removeItem(id: string) {
       hide-bottom
       v-model:pagination="pagination"
     >
-      <template v-slot:body-cell-accountNumber="props">
-        <q-td :props="props">
-          {{ props.pageIndex + 1 }}
-        </q-td>
-      </template>
-      <template v-slot:body-cell="props">
-        <q-td :props="props">
-          <q-input
-            v-if="
-              props.col.name === 'deadDateBirth' ||
-              props.col.name === 'deadDateDeath'
-            "
-            v-model="props.row[props.col.name]"
-            mask="##.##.####"
-            placeholder="дд.мм.гггг"
-            dense
-            borderless
-            @update:modelValue="
-              emitValue(props.row, props.col.name, props.row.id)
-            "
-          ></q-input>
+      <template #body-cell-accountNumber="{ pageIndex }">{{ pageIndex + 1 }}</template>
 
-          <q-input
-            v-else
-            v-model="props.row[props.col.name]"
-            input-class="text-left"
-            placeholder="Внести"
-            dense
-            borderless
-            @update:modelValue="
-              emitValue(props.row, props.col.name, props.row.id)
-            "
-          ></q-input>
-        </q-td>
+      <template #body-cell="{ row, col }">
+        <!-- обычный input: маска сразу переписывает введённое, лишние символы не остаются на экране -->
+        <input
+          v-if="col.name === 'deadDateBirth' || col.name === 'deadDateDeath'"
+          :value="row[col.name]"
+          class="cell-input placeholder:text-muted-foreground w-full min-w-28 rounded-lg border text-sm outline-none"
+          placeholder="дд.мм.гггг"
+          inputmode="numeric"
+          :aria-label="col.label"
+          @input="onDateInput(row, col.name, $event)"
+        />
+        <Input
+          v-else
+          v-model="row[col.name]"
+          class="cell-input min-w-28"
+          placeholder="Внести"
+          :aria-label="col.label"
+          @update:model-value="emitValue(row, col.name, row.id)"
+        />
       </template>
 
-      <template v-slot:body-cell-delete="props">
-        <q-td :props="props" class="text-left">
-          <q-btn
-            flat
-            round
-            dense
-            color="negative"
-            icon="delete"
-            @click="removeItem(props.row.id)"
-          ></q-btn>
-        </q-td>
+      <template #body-cell-delete="{ row }">
+        <IconButton :icon="Trash2" label="Удалить" danger @click="confirmDelete('Удалить строку?', () => removeItem(row.id))" />
       </template>
     </app-table>
   </div>
 </template>
-
-<style lang="scss" scoped>
-.add-row {
-  margin-bottom: 8px;
-}
-</style>

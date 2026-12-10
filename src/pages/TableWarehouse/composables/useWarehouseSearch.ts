@@ -1,5 +1,5 @@
 import { ref, watch } from "vue";
-import { debounce } from "quasar";
+import { useDebounceFn } from "@vueuse/core";
 import { useWarehouse } from "@/stores/Warehouse";
 
 export function useWarehouseSearch() {
@@ -11,7 +11,7 @@ export function useWarehouseSearch() {
     rowsPerPage: 10,
   });
 
-  const fetchSearchResults = debounce(async (query?: string) => {
+  const fetchSearchResults = useDebounceFn(async (query?: string) => {
     await storeWarehouse.getWarehouseData(query);
   }, 500);
 

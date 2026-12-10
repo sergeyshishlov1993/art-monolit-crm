@@ -1,9 +1,9 @@
 import { ref, computed } from "vue";
-import { toNumber, round2, quantity, formatMoney } from "@/utils/money";
+import { toMoney, round2, quantity, formatMoney } from "@/utils/money";
 import type { CreateOrderDataTable } from "./useOrderManagement";
 
 // Строка с ценой и количеством (у услуг и работ количества нет)
-type PricedRow = { price?: number | string | null; quantity?: number | string | null };
+type PricedRow = Pick<CreateOrderDataTable["rowsMaterials"][number], "name" | "price" | "quantity" | "warehouseId" | "isCreatedMenedger">;
 // Событие input поля скидки/предоплаты; без аргументов зовут из useTableManagement
 type ValueEvent = { target?: { value?: string | null } | null };
 
@@ -18,10 +18,16 @@ export function useCalcTotalPrice(dataTable: Pick<CreateOrderDataTable, "rowsMat
   const formatSale = computed(() => formatMoney(sale.value));
   const formatTotalPrice = computed(() => formatMoney(totalPrice.value));
 
-  const sum = (rows: PricedRow[], withQuantity?: boolean) =>
-    rows.reduce((acc, row) => acc + toNumber(row.price) * (withQuantity ? quantity(row.quantity) : 1), 0);
+  const sum = (rows: PricedRow[], withQuantity?: boolean) => rows
+    .filter((row) => row.name !== "Выбрать" || row.warehouseId || row.isCreatedMenedger)
+    .reduce((acc, row) => acc + toMoney(row.price) * (withQuantity ? Math.max(0, quantity(row.quantity)) : 1), 0);
 
-  const updateFinalPrice = () => (finalPrice.value = round2(totalPrice.value - sale.value - prepayment.value));
+  // Итог не уходит в минус: скидка — не больше суммы, предоплата — не больше суммы за вычетом скидки
+  const updateFinalPrice = () => {
+    sale.value = Math.min(sale.value, totalPrice.value);
+    prepayment.value = Math.min(prepayment.value, round2(totalPrice.value - sale.value));
+    return (finalPrice.value = round2(totalPrice.value - sale.value - prepayment.value));
+  };
 
   function calcTotalPrice() {
     // Материалы — цена × количество; услуги и работы — по цене (как было).
@@ -32,9 +38,13 @@ export function useCalcTotalPrice(dataTable: Pick<CreateOrderDataTable, "rowsMat
   }
 
   const calcFinalPrice = (event?: ValueEvent | null, name?: "sale" | "prepayment") => {
-    if (name === "sale") sale.value = toNumber(event?.target?.value);
-    if (name === "prepayment") prepayment.value = toNumber(event?.target?.value);
-    return updateFinalPrice();
+    const typed = toMoney(event?.target?.value);
+    const field = name === "sale" ? sale : name === "prepayment" ? prepayment : null;
+    if (field) field.value = typed;
+    const result = updateFinalPrice();
+    // урезали — показать в поле допустимое значение (иначе в поле осталось бы введённое)
+    if (field && event?.target && field.value !== typed) event.target.value = formatMoney(field.value);
+    return result;
   };
 
   return {

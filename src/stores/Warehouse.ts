@@ -1,9 +1,9 @@
 import { defineStore } from "pinia";
 import { ref } from "vue";
-import { useQuasar } from "quasar";
+import { toast } from "vue-sonner";
 import axios from "axios";
 import { ApiUrl } from "@/services/api";
-import type { QTableColumn } from "quasar";
+import type { TableColumn } from "@/types/table";
 import type {
   Warehouse,
   WarehouseCreateResponse,
@@ -21,8 +21,7 @@ export type WarehouseRow = Warehouse & { isChanged?: boolean };
 type WarehouseForm = Partial<Record<keyof Warehouse, string>>;
 
 export const useWarehouse = defineStore("warehouse", () => {
-  const $q = useQuasar();
-  const columns = ref<QTableColumn[]>([
+  const columns = ref<TableColumn[]>([
     {
       name: "accountNumber",
       required: true,
@@ -123,13 +122,7 @@ export const useWarehouse = defineStore("warehouse", () => {
       const { data } = await axios.post<WarehouseCreateResponse>(`${ApiUrl}/warehouse/create`, { item: { defective: 0, ...item } });
       rows.value.unshift(data.item);
 
-      $q.notify({
-        message: `Успешно добавлен в склад ${item.name} ${item.length}X${item.width}X${item.thickness}!`,
-        color: "positive",
-        icon: "check_circle",
-        position: "top-right",
-        timeout: 2500,
-      });
+      toast.success(`Успешно добавлен в склад ${item.name} ${item.length}X${item.width}X${item.thickness}!`);
       return true;
     } catch (error) {
       console.error("error", error);
@@ -145,13 +138,7 @@ export const useWarehouse = defineStore("warehouse", () => {
       // Брак меняет остаток на сервере — берём актуальные значения, иначе следующее сохранение запишет старое количество.
       Object.assign(row, data.item, { isChanged: false });
 
-      $q.notify({
-        message: "Успешно изменено!",
-        color: "positive",
-        icon: "check_circle",
-        position: "top-right",
-        timeout: 2500,
-      });
+      toast.success("Успешно изменено!");
     } catch (error) {
       console.error("Ошибка обновления строки:", error);
     }
@@ -161,13 +148,7 @@ export const useWarehouse = defineStore("warehouse", () => {
       await axios.delete<WarehouseDeleteResponse>(`${ApiUrl}/warehouse/delete/${row.id}`);
       rows.value = rows.value.filter((item) => item.id !== row.id);
 
-      $q.notify({
-        message: `Позиция ${row.name} ${row.length}X${row.width}X${row.thickness} удалена!`,
-        color: "positive",
-        icon: "check_circle",
-        position: "top-right",
-        timeout: 2500,
-      });
+      toast.success(`Позиция ${row.name} ${row.length}X${row.width}X${row.thickness} удалена!`);
     } catch (error) {
       console.error("Ошибка удаления:", error);
     }

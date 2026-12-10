@@ -1,112 +1,95 @@
-<template>
-  <q-layout view="lHh Lpr lFf">
-    <q-page-container>
-      <q-page class="auth row justify-center items-center q-pa-md">
-        <q-card class="auth__card q-pa-lg">
-          <div class="column items-center q-mb-lg">
-            <IconLogo class="auth__logo q-mb-md" />
-            <div class="auth__name">ART Monolit <span>CRM</span></div>
-            <div class="text-muted q-mt-xs">Войдите в систему</div>
-          </div>
-
-          <q-form class="column q-gutter-y-sm" @submit.prevent="loginUser">
-            <q-input
-              v-model="name"
-              label="Имя пользователя"
-              type="text"
-              outlined
-              lazy-rules
-              :rules="[validateUser]"
-            >
-              <template #prepend><q-icon name="person" /></template>
-            </q-input>
-            <q-input
-              v-model="password"
-              label="Пароль"
-              :type="showPassword ? 'text' : 'password'"
-              outlined
-              lazy-rules
-              :rules="[validatePassword]"
-            >
-              <template #prepend><q-icon name="lock" /></template>
-              <template #append>
-                <q-icon
-                  :name="showPassword ? 'visibility_off' : 'visibility'"
-                  class="cursor-pointer"
-                  @click="showPassword = !showPassword"
-                />
-              </template>
-            </q-input>
-            <q-btn
-              type="submit"
-              label="Войти"
-              unelevated
-              color="primary"
-             
-              no-caps
-              class="full-width"
-              :loading="loading"
-            />
-          </q-form>
-        </q-card>
-      </q-page>
-    </q-page-container>
-  </q-layout>
-</template>
-
 <script setup lang="ts">
 import { ref } from "vue";
 import { useRouter } from "vue-router";
-import { useQuasar } from "quasar";
+import { toast } from "vue-sonner";
 import type { AxiosError } from "axios";
+import { Eye, EyeOff, Loader2, Lock, User } from "@/lib/icons";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { login } from "@/services/authService";
 import type { ErrorResponse } from "@/types/api";
 import IconLogo from "@/assets/icons/IconLogo.vue";
 
 const router = useRouter();
-const $q = useQuasar();
 const name = ref("");
 const password = ref("");
 const showPassword = ref(false);
 const loading = ref(false);
+const errors = ref<{ name?: string; password?: string }>({});
 
-const validateUser = (val: string) =>
-  (!!val && val.length > 2) || "Имя не может быть пустым или меньше 2 символов";
-
-const validatePassword = (val: string) => !!val || "Пароль не может быть пустым";
+const validate = () => {
+  errors.value = {
+    name: name.value.length > 2 ? undefined : "Имя не может быть пустым или меньше 2 символов",
+    password: password.value ? undefined : "Пароль не может быть пустым",
+  };
+  return !errors.value.name && !errors.value.password;
+};
 
 async function loginUser() {
+  if (!validate()) return;
   loading.value = true;
   try {
-    await login(name.value, password.value.toString());
+    await login(name.value, password.value);
     router.push("/");
   } catch (error) {
     // в catch — ошибка axios; /auth отвечает { error }
-    const message = (error as AxiosError<ErrorResponse>).response?.data?.error || "Сервер недоступен";
-    $q.notify({ message, color: "negative", icon: "error", position: "top-right" });
+    toast.error((error as AxiosError<ErrorResponse>).response?.data?.error || "Сервер недоступен");
   } finally {
     loading.value = false;
   }
 }
 </script>
 
-<style lang="scss" scoped>
-.auth {
-  background: var(--bg);
-}
-.auth__card {
-  width: 100%;
-  max-width: 400px;
-}
-.auth__logo {
-  width: 48px;
-  height: 48px;
-}
-.auth__name {
-  font-size: 20px;
-  font-weight: 700;
-  span {
-    color: var(--gold);
-  }
-}
-</style>
+<template>
+  <div class="grid min-h-screen place-items-center p-4">
+    <div class="glass relative w-full max-w-[420px] rounded-[24px] p-8">
+      <div class="mb-8 flex flex-col items-center gap-3 text-center">
+        <span class="grid size-14 place-items-center rounded-2xl bg-black ring-1 ring-white/10">
+          <IconLogo class="size-9" />
+        </span>
+        <div class="text-2xl font-bold tracking-tight">ART Monolit <span class="text-muted-foreground font-medium">CRM</span></div>
+        <p class="text-muted-foreground text-sm">Войдите в систему</p>
+      </div>
+
+      <form class="flex flex-col gap-4" novalidate @submit.prevent="loginUser">
+        <div class="flex flex-col gap-1.5">
+          <Label for="login-name">Имя пользователя</Label>
+          <div class="relative">
+            <User class="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+            <Input id="login-name" v-model="name" class="h-11 pl-9" autocomplete="username" :aria-invalid="!!errors.name || undefined" />
+          </div>
+          <p v-if="errors.name" class="text-destructive text-xs">{{ errors.name }}</p>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <Label for="login-password">Пароль</Label>
+          <div class="relative">
+            <Lock class="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+            <Input
+              id="login-password"
+              v-model="password"
+              :type="showPassword ? 'text' : 'password'"
+              class="h-11 pr-10 pl-9"
+              autocomplete="current-password"
+              :aria-invalid="!!errors.password || undefined"
+            />
+            <button
+              type="button"
+              class="text-muted-foreground hover:text-foreground absolute top-1/2 right-2 grid size-8 -translate-y-1/2 place-items-center rounded-md"
+              :aria-label="showPassword ? 'Скрыть пароль' : 'Показать пароль'"
+              @click="showPassword = !showPassword"
+            >
+              <component :is="showPassword ? EyeOff : Eye" class="size-4" />
+            </button>
+          </div>
+          <p v-if="errors.password" class="text-destructive text-xs">{{ errors.password }}</p>
+        </div>
+
+        <Button type="submit" size="lg" class="mt-2 w-full" :disabled="loading">
+          <Loader2 v-if="loading" class="animate-spin" />Войти
+        </Button>
+      </form>
+    </div>
+  </div>
+</template>

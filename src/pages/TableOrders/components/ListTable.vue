@@ -1,0 +1,201 @@
+<script setup lang="ts" generic="T extends object">
+import { computed } from "vue";
+import { ChevronDown, ChevronLeft, ChevronRight, Inbox } from "@/lib/icons";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useSmoothLoading } from "@/composables/useSmoothLoading";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+
+// Колонка: skeleton — форма заглушки, повторяет настоящую ячейку
+export type ListColumn = {
+  name: string;
+  label: string;
+  class?: string;
+  skeleton?: "order" | "client" | "badge" | "amount" | "action" | "text";
+};
+type Pagination = { page: number; rowsPerPage: number; rowsNumber: number };
+
+// Таблица списков заказов и просчётов: шапка на подложке, строка выбирается кликом, пагинация на сервере
+const props = defineProps<{
+  columns: ListColumn[];
+  rows: T[];
+  rowKey: (row: T, index: number) => string | number;
+  selected?: T | null;
+  loading: boolean;
+  emptyText: string;
+  pagination: Pagination;
+}>();
+const emit = defineEmits<{ select: [row: T]; page: [page: number, perPage: number] }>();
+defineSlots<{ cell: (p: { row: T; col: ListColumn; index: number }) => unknown }>();
+
+const pageCount = computed(() => Math.max(1, Math.ceil(props.pagination.rowsNumber / props.pagination.rowsPerPage)));
+const rangeLabel = computed(() => {
+  const { page, rowsPerPage: per, rowsNumber: total } = props.pagination;
+  return `${(page - 1) * per + 1}–${Math.min(page * per, total)} из ${total}`;
+});
+const goTo = (page: number, perPage = props.pagination.rowsPerPage) => emit("page", page, perPage);
+const skeletonWidths = ["w-28", "w-20", "w-24", "w-16"];
+// при любой загрузке (смена статуса, страницы, фильтра) — скелетон вместо строк, без мигания
+const showSkeleton = useSmoothLoading(() => props.loading);
+</script>
+
+<template>
+  <div class="flex flex-col gap-4">
+    <div class="relative">
+      <div v-if="loading && rows.length && !showSkeleton" class="loading-line" aria-hidden="true" />
+      <Table class="list-table border-separate border-spacing-0">
+        <TableHeader>
+          <TableRow class="border-0 hover:bg-transparent">
+            <TableHead v-for="col in columns" :key="col.name" :class="col.class">{{ col.label }}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          <!-- Скелетон: форма как у настоящих ячеек -->
+          <template v-if="showSkeleton">
+            <TableRow v-for="i in 6" :key="i" class="appear hover:bg-transparent" aria-hidden="true">
+              <TableCell v-for="(col, c) in columns" :key="col.name" :class="col.class">
+                <div v-if="col.skeleton === 'order'" class="grid gap-1.5">
+                  <Skeleton class="h-4 w-16" />
+                  <Skeleton class="h-3 w-20" />
+                </div>
+                <div v-else-if="col.skeleton === 'client'" class="flex items-center gap-3">
+                  <Skeleton class="size-9 shrink-0 rounded-full" />
+                  <div class="grid gap-1.5">
+                    <Skeleton class="h-4" :class="i % 2 ? 'w-32' : 'w-24'" />
+                    <Skeleton class="h-3 w-24" />
+                  </div>
+                </div>
+                <Skeleton v-else-if="col.skeleton === 'badge'" class="h-6 w-24 rounded-md" />
+                <Skeleton v-else-if="col.skeleton === 'amount'" class="ml-auto h-4 w-20" />
+                <Skeleton v-else-if="col.skeleton === 'action'" class="ml-auto size-7 rounded-full" />
+                <Skeleton v-else class="h-4" :class="skeletonWidths[(i + c) % skeletonWidths.length]" />
+              </TableCell>
+            </TableRow>
+          </template>
+
+          <TableRow v-else-if="!rows.length" class="hover:bg-transparent">
+            <TableCell :colspan="columns.length" class="h-48 text-center">
+              <div class="text-muted-foreground flex flex-col items-center gap-2">
+                <Inbox class="size-8 opacity-60" />
+                {{ emptyText }}
+              </div>
+            </TableCell>
+          </TableRow>
+
+          <TableRow
+            v-for="(row, index) in rows"
+            v-else
+            :key="rowKey(row, index)"
+            tabindex="0"
+            class="appear cursor-pointer"
+            :data-state="selected === row ? 'selected' : undefined"
+            @click="emit('select', row)"
+            @keydown.enter.self="emit('select', row)"
+          >
+            <TableCell v-for="col in columns" :key="col.name" :class="col.class">
+              <slot name="cell" :row="row" :col="col" :index="index" />
+            </TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>
+    </div>
+
+    <!-- Пагинация на сервере: страница и размер страницы уходят в запрос -->
+    <div v-if="pagination.rowsNumber" class="text-muted-foreground flex flex-wrap items-center justify-end gap-4 text-sm">
+      <div class="flex items-center gap-1">
+        На странице
+        <DropdownMenu>
+          <DropdownMenuTrigger as-child>
+            <Button variant="ghost" size="sm">{{ pagination.rowsPerPage }}<ChevronDown /></Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuItem v-for="n in [10, 25, 50]" :key="n" @select="goTo(1, n)">{{ n }}</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+      <span class="tabular-nums">{{ rangeLabel }}</span>
+      <div class="flex gap-1">
+        <Button
+          variant="outline"
+          size="icon-sm"
+          aria-label="Предыдущая страница"
+          :disabled="pagination.page <= 1"
+          @click="goTo(pagination.page - 1)"
+        >
+          <ChevronLeft />
+        </Button>
+        <Button
+          variant="outline"
+          size="icon-sm"
+          aria-label="Следующая страница"
+          :disabled="pagination.page >= pageCount"
+          @click="goTo(pagination.page + 1)"
+        >
+          <ChevronRight />
+        </Button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+/* Таблица без карточки: шапка на подложке, тонкая линия между строками, заливка при наведении */
+.list-table :deep(th) {
+  height: 46px;
+  padding-inline: 14px;
+  background: var(--secondary);
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 500;
+}
+.list-table :deep(th:first-child) {
+  border-radius: 12px 0 0 12px;
+}
+.list-table :deep(th:last-child) {
+  border-radius: 0 12px 12px 0;
+}
+.list-table :deep(td) {
+  height: 60px;
+  padding-inline: 14px;
+}
+/* таблица separate: линия у ячеек, иначе не скруглить шапку */
+.list-table :deep(tbody tr) {
+  border: 0;
+}
+.list-table :deep(tbody td) {
+  border-bottom: 1px solid var(--border);
+}
+.list-table :deep(tbody tr:last-child td) {
+  border-bottom: 0;
+}
+.list-table :deep(tbody tr:hover),
+.list-table :deep(tbody tr[data-state="selected"]) {
+  background: var(--secondary);
+}
+.list-table :deep(tbody tr:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.loading-line {
+  position: absolute;
+  inset: 45px 0 auto;
+  z-index: 1;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--success), transparent);
+  background-size: 40% 100%;
+  background-repeat: no-repeat;
+  animation:
+    loading-line 1s ease-in-out infinite,
+    appear 0.2s ease 0.3s both; /* не мигать на быстрых запросах */
+}
+@keyframes loading-line {
+  from {
+    background-position: -40% 0;
+  }
+  to {
+    background-position: 140% 0;
+  }
+}
+</style>

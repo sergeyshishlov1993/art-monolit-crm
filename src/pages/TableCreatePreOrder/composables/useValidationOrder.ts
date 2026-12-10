@@ -1,9 +1,8 @@
-import { useQuasar } from "quasar";
+import { toast } from "vue-sonner";
 import { computed } from "vue";
 import type { CreatePreOrderDataTable } from "./useOrderData";
 
 export function useValidationOrder(dataTable: CreatePreOrderDataTable) {
-  const $q = useQuasar();
 
   function isNotEmpty(value: unknown) {
     return value !== null && value !== undefined && value !== "";
@@ -11,10 +10,7 @@ export function useValidationOrder(dataTable: CreatePreOrderDataTable) {
 
   function validateCustomerData() {
     if (!dataTable.customer || !isNotEmpty(dataTable.customer.name)) {
-      $q.notify({
-        type: "negative",
-        message: "Имя клиента не может быть пустым!",
-      });
+      toast.error("Имя клиента не может быть пустым!");
       return false;
     }
     return true;

@@ -1,34 +1,21 @@
 <template>
   <div :class="props.type">
-    <div class="file-preview">
-      <q-file
-        v-if="props.canWrite"
-        v-model="files"
-        label="Выберите файлы"
-        multiple
-        accept="image/*"
-        outlined
-        dense
-        clearable
-        @update:model-value="onFileChange"
-      >
-        <template v-slot:prepend>
-          <q-icon name="attach_file" />
-        </template>
-        <template v-slot:append>
-          <q-icon
-            name="close"
-            @click.stop="clearPreviews"
-            class="cursor-pointer"
-          />
-        </template>
-      </q-file>
+    <div class="flex flex-col gap-4">
+      <div v-if="props.canWrite" class="flex flex-wrap items-center justify-end gap-2">
+        <input ref="fileInput" type="file" multiple accept="image/*" class="sr-only" tabindex="-1" @change="onFileChange" />
+        <Button v-if="previewUrls.length" variant="ghost" class="text-muted-foreground" @click="clearPreviews">
+          <X class="size-5" />Очистить превью
+        </Button>
+        <Button variant="outline" :disabled="uploading" @click="fileInput?.click()">
+          <template v-if="uploading"><Loader2 class="animate-spin" />Загрузка {{ uploadPercent }}%</template>
+          <template v-else><Paperclip />Выберите файлы</template>
+        </Button>
+      </div>
 
-      <div v-if="previewUrls.length" class="preview-container">
+      <div v-if="previewUrls.length || pending.length" class="flex flex-col gap-4">
         <PhotoCard
           v-for="file in previewUrls"
           :key="file.id"
-          class="preview-item"
           :url="file.url"
           :fileKey="file.key"
           :id="file.id"
@@ -38,16 +25,31 @@
           @remove="removeItem"
           @enter="enterDescription"
         />
+        <!-- выбранные файлы: превью сразу, прогресс загрузки, при ошибке — пометка -->
+        <PhotoCard
+          v-for="file in pending"
+          :key="file.id"
+          :id="file.id"
+          :url="file.url"
+          :isLoading="!file.error"
+          :progress="file.progress"
+          :error="file.error"
+          :canWrite="props.canWrite"
+          @remove="removePending"
+        />
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import type { PropType } from "vue";
 import axios from "axios";
 import type { AxiosError } from "axios";
+import { toast } from "vue-sonner";
+import { Loader2, Paperclip, X } from "@/lib/icons";
+import { Button } from "@/components/ui/button";
 import PhotoCard from "./PhotoCard.vue";
 import { ApiUrl } from "@/services/api";
 import type { OrderFormPhoto } from "@/stores/Orders";
@@ -66,10 +68,24 @@ const emit = defineEmits<{ upload: [items: OrderFormPhoto[], type: PhotoType | u
 // Фото в превью: из rows (с бэка — без isLoading) или новая загрузка
 // В шаблоне description приводится к string | undefined: с бэка бывает null, проп String у PhotoCard его пропускает
 type PreviewPhoto = OrderFormPhoto & { key?: string; isLoading?: boolean };
-const files = ref<File[] | null>(null);
+const fileInput = ref<HTMLInputElement>();
+const uploading = ref(false);
 const previewUrls = ref<PreviewPhoto[]>([]);
 
-const isLoading = ref(false);
+// Файлы в загрузке или с ошибкой. В заказ (emit upload) уходят только загруженные — они переезжают в previewUrls
+type PendingPhoto = { id: string; url: string; progress: number; error?: boolean };
+const pending = ref<PendingPhoto[]>([]);
+// Общий прогресс выбранных файлов — на кнопке
+const uploadPercent = computed(() => {
+  const loading = pending.value.filter((f) => !f.error);
+  return loading.length ? Math.round((loading.reduce((sum, f) => sum + f.progress, 0) / loading.length) * 100) : 100;
+});
+
+const removePending = (id: string | undefined) => {
+  const file = pending.value.find((f) => f.id === id);
+  if (file) URL.revokeObjectURL(file.url);
+  pending.value = pending.value.filter((f) => f.id !== id);
+};
 
 watch(
   () => props.rows,
@@ -83,66 +99,70 @@ watch(
   { immediate: true }
 );
 
-const onFileChange = async (newFiles: File[] | null) => {
+const onFileChange = async () => {
+  const newFiles = fileInput.value?.files;
   if (!newFiles || newFiles.length === 0) return;
 
-  const fileArray = Array.from(newFiles);
+  const fileArray = Array.from(newFiles).filter((file) => file.type.startsWith("image/"));
+  const queued = fileArray.map((file) => ({ id: crypto.randomUUID(), url: URL.createObjectURL(file), progress: 0 }));
+  pending.value.push(...queued);
+  uploading.value = true;
 
-  for (const file of fileArray) {
-    if (file.type.startsWith("image/")) {
-      try {
-        const uniqueFileName = `${Date.now()}-${file.name.replace(/\s/g, "_")}`;
+  for (const [index, file] of fileArray.entries()) {
+    const queuedItem = queued[index];
+    const card = () => pending.value.find((f) => f.id === queuedItem.id); // реактивная копия; карточку могли уже удалить
+    if (!card()) continue; // карточку убрали, пока ждала очереди
+    try {
+      const uniqueFileName = `${Date.now()}-${file.name.replace(/\s/g, "_")}`;
 
-        const response = await axios.post<S3PresignedUrlResponse>(`${ApiUrl}/api/s3-presigned-url`, {
-          fileName: uniqueFileName,
-        } satisfies S3PresignedUrlRequest);
+      const response = await axios.post<S3PresignedUrlResponse>(`${ApiUrl}/api/s3-presigned-url`, {
+        fileName: uniqueFileName,
+      } satisfies S3PresignedUrlRequest);
 
-        const { presignedUrl, fileUrl, fileKey } = response.data;
+      const { presignedUrl, fileUrl, fileKey } = response.data;
 
-        await axios.put(presignedUrl, file, {
-          headers: {
-            "Content-Type": file.type,
-          },
-        });
+      await axios.put(presignedUrl, file, {
+        headers: {
+          "Content-Type": file.type,
+        },
+        onUploadProgress: (event) => {
+          const item = card();
+          if (item && event.total) item.progress = event.loaded / event.total;
+        },
+      });
 
-        isLoading.value = true;
+      if (!card()) continue; // карточку удалили во время загрузки — в заказ не добавляем
+      removePending(queuedItem.id);
 
-        const item = {
-          id: crypto.randomUUID(),
-          url: fileUrl,
-          key: fileKey,
-          description: "",
-          type: props.type,
-          isLoading: isLoading.value,
-        };
+      previewUrls.value.push({
+        id: queuedItem.id,
+        url: fileUrl,
+        key: fileKey,
+        description: "",
+        type: props.type,
+      });
 
-        previewUrls.value.push(item);
+      emit("upload", previewUrls.value, props.type);
+    } catch (e) {
+      const error = e as AxiosError; // в catch — ошибка axios
+      console.error("Ошибка загрузки файла:", error);
+      const item = card();
+      if (item) item.error = true;
+      toast.error(`Не удалось загрузить «${file.name}»`);
 
-        emit("upload", previewUrls.value, props.type);
-
-        setTimeout(() => {
-          const uploadedFile = previewUrls.value.find((f) => f.id === item.id);
-          if (uploadedFile) {
-            uploadedFile.isLoading = false;
-          }
-        }, 500);
-      } catch (e) {
-        const error = e as AxiosError; // в catch — ошибка axios
-        console.error("Ошибка загрузки файла:", error);
-
-        if (error.response) {
-          console.log("❌ Статус код:", error.response.status);
-          console.log("📌 Заголовки ответа:", error.response.headers);
-          console.log("📄 Ответ S3:", error.response.data);
-        } else if (error.request) {
-          console.log("⚠️ Нет ответа от сервера:", error.request);
-        } else {
-          console.log("🔴 Ошибка запроса:", error.message);
-        }
+      if (error.response) {
+        console.log("❌ Статус код:", error.response.status);
+        console.log("📌 Заголовки ответа:", error.response.headers);
+        console.log("📄 Ответ S3:", error.response.data);
+      } else if (error.request) {
+        console.log("⚠️ Нет ответа от сервера:", error.request);
+      } else {
+        console.log("🔴 Ошибка запроса:", error.message);
       }
     }
   }
-  files.value = null; // поле выбора пустое — загруженные видны в превью ниже
+  uploading.value = false;
+  fileInput.value!.value = ""; // поле выбора пустое — загруженные видны в превью ниже
 };
 
 const clearPreviews = () => {
@@ -162,12 +182,3 @@ const removeItem = (id: string | undefined) => {
   emit("upload", previewUrls.value, props.type);
 };
 </script>
-
-<style lang="scss" scoped>
-.file-preview,
-.preview-container {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-</style>

@@ -1,67 +1,27 @@
 <template>
-  <app-table
-    flat
-    bordered
-    :rows="storeOwner.rowsStores"
-    :columns="storeOwner.columnStores"
-    v-model:pagination="pagination"
-    row-key="id"
-  >
-    <template v-slot:body-cell-accountNumber="props">
-      <q-td :props="props">
-        {{ props.pageIndex + 1 }}
-      </q-td>
+  <app-table v-model:pagination="pagination" :rows="storeOwner.rowsStores" :columns="storeOwner.columnStores" row-key="id">
+    <template #body-cell-accountNumber="{ pageIndex }">{{ pageIndex + 1 }}</template>
+
+    <template #body-cell-createdAt="{ row }">{{ storeOwner.formatDate(row.createdAt) }}</template>
+
+    <template #body-cell="{ row, col }">
+      <Input v-model="row[col.name]" class="cell-input min-w-32" :aria-label="col.label" @focus="touchInput(row)" />
     </template>
 
-    <template v-slot:body-cell-createdAt="props">
-      <q-td :props="props">
-        {{ storeOwner.formatDate(props.row.createdAt) }}
-      </q-td>
-    </template>
-
-    <template v-slot:body-cell="props">
-      <q-td :props="props">
-        <q-input
-          v-if="props.col.name !== 'createdAt'"
-          v-model="props.row[props.col.name]"
-          input-class="text-start"
-          dense
-          borderless
-          @focus="touchInput(props.row)"
-        ></q-input>
-      </q-td>
-    </template>
-
-    <template v-slot:body-cell-delete="props">
-      <q-td :props="props">
-        <q-btn
-          :disable="!props.row.isChanged"
-          flat
-          round
-          dense
-          color="primary"
-          icon="sync"
-          @click="storeOwner.updateStore(props.row)"
-        >
-          <q-tooltip>Изменить</q-tooltip>
-        </q-btn>
-
-        <q-btn
-          flat
-          round
-          dense
-          color="negative"
-          icon="delete"
-          @click="storeOwner.handleDeleteStores(props.row)"
-        >
-          <q-tooltip>Удалить</q-tooltip>
-        </q-btn>
-      </q-td>
+    <template #body-cell-delete="{ row }">
+      <div class="flex items-center gap-1">
+        <IconButton :icon="RefreshCw" label="Сохранить изменения" :disabled="!row.isChanged" @click="storeOwner.updateStore(row)" />
+        <IconButton :icon="Trash2" label="Удалить" danger @click="confirmDelete(`Удалить магазин «${row.name}»?`, () => storeOwner.handleDeleteStores(row))" />
+      </div>
     </template>
   </app-table>
 </template>
 
 <script setup lang="ts">
+import { RefreshCw, Trash2 } from "@/lib/icons";
+import { Input } from "@/components/ui/input";
+import IconButton from "@/components/base/IconButton.vue";
+import { confirmDelete } from "@/services/confirm";
 import { ref } from "vue";
 import { useOwner } from "@/stores/Owner";
 import type { StoreTableRow } from "@/stores/Owner";

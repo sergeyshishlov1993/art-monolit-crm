@@ -1,6 +1,6 @@
 import { watch, ref } from "vue";
 import type { Ref } from "vue";
-import type { QVueGlobals } from "quasar";
+import { toast } from "vue-sonner";
 import type { RouteLocationNormalizedLoaded, Router } from "vue-router";
 import type {
   useOrders,
@@ -34,8 +34,7 @@ import { useValidation } from "@/composables/useValidation";
 export function useOrderManagement(
   dataTable: CreateOrderDataTable,
   store: ReturnType<typeof useOrders>,
-  $q: QVueGlobals,
-  selectedSource: Ref<string>,
+  selectedSource: Ref<string | null>,
   userStore: ReturnType<typeof useUserStore>,
   totalPrice: Ref<number>,
   finalPrice: Ref<number>,
@@ -44,18 +43,16 @@ export function useOrderManagement(
   route: RouteLocationNormalizedLoaded,
   router: Router,
 ) {
-  const { validateCustomerData, validationTable } = useValidation($q);
+  const { validateCustomerData, validationTable } = useValidation();
   const isOrderCreated = ref(route.query.isCreated === "false");
-  const isMoved = ref(route.query.isMoved === "true");
-  const movedId = ref(route.query.preOrderId as string); // preOrderId в URL — одна строка (moveItem)
+  const movedId = typeof route.query.preOrderId === "string" ? route.query.preOrderId : null;
 
   function addPhoto(data: OrderFormPhoto[], type: PhotoType) {
     dataTable.rowsPhotos[type] = data;
   }
 
-  // movedData — usePreOrders().movedPreOrders: после moveItem там полный просчёт, иначе {} и ниже уйдёт undefined, как и раньше
-  function addMovedOrder(movedData: Partial<PreOrderWithRelations>) {
-    const { address, comment, first_name, second_name, name, phone } =
+  function addMovedOrder(movedData: PreOrderWithRelations) {
+    const { address, comment, first_name, second_name, name, phone, source } =
       movedData;
 
     dataTable.customer = {
@@ -68,33 +65,27 @@ export function useOrderManagement(
       status: "new",
       isPublic: false,
     };
-    // расхождение с бэком: totalPrice просчёта — строка, а ref числовой; кладётся как есть
-    totalPrice.value = movedData.totalPrice as unknown as number;
-    finalPrice.value = totalPrice.value;
-    dataTable.rowsMaterials = movedData.PreOrderMaterials!;
-    dataTable.rowsServices = movedData.PreOrderServices!;
-    dataTable.rowsWorks = movedData.PreOrderWorks!;
+    selectedSource.value = source;
+    dataTable.rowsMaterials = movedData.PreOrderMaterials;
+    dataTable.rowsServices = movedData.PreOrderServices;
+    dataTable.rowsWorks = movedData.PreOrderWorks;
   }
 
-  const saveDraftToLocalStorage = () => {
-    if (dataTable.customer.isPublic) {
-      return;
-    } 
-      localStorage.setItem(
-        "orderDraft",
-        JSON.stringify({
-          ...dataTable,
-          createdAt: new Date().toISOString().replace("T", " ").slice(0, 19),
-          isDraft: true,
-          totalPrice: totalPrice.value,
-          finalPrice: finalPrice.value,
-          sale: sale.value,
-          status: "new",
-          prepayment: prepayment.value,
-        })
-      );
-    
-  };
+  watch([dataTable, selectedSource, sale, prepayment], () => {
+    if (isOrderCreated.value) return;
+    localStorage.setItem("orderDraft", JSON.stringify({
+      ...dataTable,
+      preOrderId: movedId,
+      source: selectedSource.value,
+      createdAt: new Date().toISOString().replace("T", " ").slice(0, 19),
+      isDraft: true,
+      totalPrice: totalPrice.value,
+      finalPrice: finalPrice.value,
+      sale: sale.value,
+      status: "new",
+      prepayment: prepayment.value,
+    }));
+  }, { deep: true });
   // Раскладывает фото заказа по вкладкам (type с бэка — тот, что прислал TabPhoto).
   // Бэк отдаёт fileKey, а при сохранении читает key — без него фото пропускается и описание не обновляется.
   function sortPhotos(orderPhotoLinks: OrderPhotoLink[]) {
@@ -103,19 +94,11 @@ export function useOrderManagement(
     });
   }
 
-  watch(
-    dataTable,
-    (newVal, oldVal) => {
-      saveDraftToLocalStorage();
-    },
-    { deep: true }
-  );
-
   async function saveOrder() {
     isProcessing.value = true;
 
     if (finalPrice.value < 0) {
-      $q.notify({ message: "Скидка и предоплата больше суммы заказа", color: "negative", icon: "error", position: "top-right" });
+      toast.error("Скидка и предоплата больше суммы заказа");
       isProcessing.value = false;
       return;
     }
@@ -162,12 +145,9 @@ export function useOrderManagement(
           order.dataTable.rowsMaterials,
           order.dataTable.rowsServices,
           order.dataTable.rowsWorks,
-          order.dataTable.rowsPhotos
+          order.dataTable.rowsPhotos,
+          movedId ?? undefined
         );
-
-        if (isMoved.value) {
-          await store.movePreOrderToOrder(movedId);
-        }
       } else {
         await store.updateOrder(
           route.query.id as string, // id в URL — одна строка
@@ -181,8 +161,7 @@ export function useOrderManagement(
       }
 
       // Черновик чистим и уходим только после успешного сохранения.
-      store.clearDraft();
-      isOrderCreated.value = false;
+      if (!isOrderCreated.value) store.clearDraft();
       router.push("/orders");
     } catch (error) {
       console.error("Помилка при збереженні замовлення:", error);
@@ -197,9 +176,8 @@ export function useOrderManagement(
     addMovedOrder,
     isOrderCreated,
     isProcessing,
-    saveDraftToLocalStorage,
     saveOrder,
-    isMoved,
+    movedId,
     sortPhotos,
   };
 }

@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { ref } from "vue";
+import { Plus, RefreshCw, Trash2 } from "@/lib/icons";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import IconButton from "@/components/base/IconButton.vue";
+import { confirmDelete } from "@/services/confirm";
+import SearchInput from "@/components/base/SearchInput.vue";
 import AddItemDialog from "@/components/Block/AddItemDialog.vue";
 import { useWarehouseLogic } from "./composables/useWarehouseLogic";
 import { useWarehouseSearch } from "./composables/useWarehouseSearch";
-import {
-  allowOnlyNumbers,
-  handlerFocusInput,
-} from "./composables/useWarehouseInputs";
+import { allowOnlyNumbers, handlerFocusInput } from "./composables/useWarehouseInputs";
 
 const { storeWarehouse } = useWarehouseLogic();
 const { searchQuery, pagination } = useWarehouseSearch();
@@ -18,83 +21,41 @@ const addFields = storeWarehouse.columns.filter((c) => !["accountNumber", "creat
 <template>
   <div class="page">
     <div class="page-header">
-      <h1 class="page-title">Склад</h1>
-      <div class="row items-center q-gutter-sm">
-        <q-input
-          class="search"
-          v-model="searchQuery"
-          outlined
-          dense
-          placeholder="Поиск по складу"
-          clearable
-        >
-          <template #prepend><q-icon name="search" /></template>
-        </q-input>
-        <q-btn unelevated color="primary" icon="add" label="Добавить" no-caps @click="showAdd = true" />
-      </div>
+      <SearchInput v-model="searchQuery" placeholder="Поиск по складу" />
+      <Button @click="showAdd = true"><Plus />Добавить</Button>
     </div>
 
     <app-table
+      v-model:pagination="pagination"
       :rows="storeWarehouse.rows"
       :columns="storeWarehouse.columns"
-      v-model:pagination="pagination"
       row-key="id"
+      no-data-label="На складе пока пусто"
     >
-      <template v-slot:body-cell-accountNumber="props">
-        <q-td :props="props">
-          {{ props.pageIndex + 1 }}
-        </q-td>
+      <template #body-cell-accountNumber="{ pageIndex }">{{ pageIndex + 1 }}</template>
+
+      <template #body-cell-createdAt="{ row }">{{ storeWarehouse.formatDate(row.createdAt) }}</template>
+
+      <template #body-cell="{ row, col }">
+        <Input
+          v-model.number="row[col.name]"
+          v-numeric="col.name !== 'name'"
+          class="cell-input min-w-20"
+          :aria-label="col.label"
+          @focus="handlerFocusInput(row)"
+          @keypress="allowOnlyNumbers($event, col.name)"
+        />
       </template>
 
-      <template v-slot:body-cell-createdAt="props">
-        <q-td :props="props">
-          {{ storeWarehouse.formatDate(props.row.createdAt) }}
-        </q-td>
-      </template>
-
-      <template v-slot:body-cell="props">
-        <q-td :props="props">
-          <q-input
-            v-if="props.col.name !== 'createdAt'"
-            v-model.number="props.row[props.col.name]"
-            input-class="text-start"
-            dense
-            borderless
-            @focus="handlerFocusInput(props.row)"
-            @keypress="allowOnlyNumbers($event, props.col.name)"
-          ></q-input>
-        </q-td>
-      </template>
-
-      <template v-slot:body-cell-delete="props">
-        <q-td :props="props" class="text-center">
-          <q-btn
-            :disable="!props.row.isChanged"
-            flat
-            round
-            dense
-            color="primary"
-            icon="sync"
-            @click="storeWarehouse.handleUpdate(props.row)"
-          >
-            <q-tooltip>Изменить</q-tooltip>
-          </q-btn>
-
-          <q-btn
-            flat
-            round
-            dense
-            color="negative"
-            icon="delete"
-            @click="storeWarehouse.handleDelete(props.row)"
-          >
-            <q-tooltip>Удалить</q-tooltip>
-          </q-btn>
-        </q-td>
+      <template #body-cell-delete="{ row }">
+        <div class="flex items-center gap-1">
+          <IconButton :icon="RefreshCw" label="Сохранить изменения" :disabled="!row.isChanged" @click="storeWarehouse.handleUpdate(row)" />
+          <IconButton :icon="Trash2" label="Удалить" danger @click="confirmDelete(`Удалить «${row.name || 'строку'}»?`, () => storeWarehouse.handleDelete(row))" />
+        </div>
       </template>
     </app-table>
 
-    <add-item-dialog
+    <AddItemDialog
       v-model="showAdd"
       title="Новая позиция на складе"
       :fields="addFields"
@@ -103,9 +64,3 @@ const addFields = storeWarehouse.columns.filter((c) => !["accountNumber", "creat
     />
   </div>
 </template>
-
-<style lang="scss" scoped>
-.search {
-  width: 320px;
-}
-</style>

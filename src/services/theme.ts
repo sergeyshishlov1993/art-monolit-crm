@@ -1,8 +1,13 @@
-import { Dark } from "quasar";
+import { ref } from "vue";
 
-// Тема по умолчанию тёмная; выбор пользователя хранится в localStorage.
-export const initTheme = () => Dark.set(localStorage.getItem("theme") !== "light");
+// Тема по умолчанию тёмная; выбор пользователя хранится в localStorage. Класс .dark на <html> — для Tailwind/shadcn.
+export const isDark = ref(localStorage.getItem("theme") !== "light");
+
+const apply = () => document.documentElement.classList.toggle("dark", isDark.value);
+
+export const initTheme = apply;
 export const toggleTheme = () => {
-  Dark.toggle();
-  localStorage.setItem("theme", Dark.isActive ? "dark" : "light");
+  isDark.value = !isDark.value;
+  localStorage.setItem("theme", isDark.value ? "dark" : "light");
+  apply();
 };

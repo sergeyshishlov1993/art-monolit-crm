@@ -1,4 +1,4 @@
-import { onMounted } from "vue";
+import { onMounted, ref } from "vue";
 import { useRoute } from "vue-router";
 import { useOrders } from "@/stores/Orders";
 import type {
@@ -35,15 +35,22 @@ export function useOrderData(dataTable: ReadOrderDataTable) {
   const route = useRoute();
   const store = useOrders();
   const { sortDataOrder } = useOrderHelpers();
+  // пока заказ грузится, страница показывает скелетон
+  const loading = ref(true);
 
   onMounted(async () => {
-    await store.getOrdersById(route.query.id as string); // id в URL — одна строка
+    try {
+      await store.getOrdersById(route.query.id as string); // id в URL — одна строка
 
-    sortDataOrder(store, dataTable);
+      sortDataOrder(store, dataTable);
+    } finally {
+      loading.value = false;
+    }
   });
 
   return {
     store,
+    loading,
     dataTable,
   };
 }

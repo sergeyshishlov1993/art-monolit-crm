@@ -1,7 +1,7 @@
 import { ref } from "vue";
 import { useOrders } from "@/stores/Orders";
 
-// Аргумент события @request у q-table (нужна только пагинация)
+// Аргумент запроса страницы (нужна только пагинация)
 type TableRequest = { pagination: { page: number; rowsPerPage: number } };
 
 export function useOrdersPagination() {

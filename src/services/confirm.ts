@@ -1,10 +1,10 @@
-import { Dialog } from "quasar";
+import { ref } from "vue";
 
-export const confirmDelete = (message: string, onOk: () => void) =>
-  Dialog.create({
-    title: "Удаление",
-    message,
-    cancel: { label: "Отмена", flat: true, noCaps: true, color: "grey" },
-    ok: { label: "Удалить", color: "negative", unelevated: true, noCaps: true },
-    persistent: true,
-  }).onOk(onOk);
+// Одно окно подтверждения на всё приложение (ConfirmDialog в MainLayout)
+// title/okLabel — для подтверждения не удаления (по умолчанию «Удаление» / «Удалить»)
+type ConfirmLabels = { title: string; okLabel: string };
+export const confirmState = ref<({ message: string; onOk: () => void } & Partial<ConfirmLabels>) | null>(null);
+
+export const confirmDelete = (message: string, onOk: () => void, labels?: ConfirmLabels) => {
+  confirmState.value = { message, onOk, ...labels };
+};

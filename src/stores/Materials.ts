@@ -1,9 +1,9 @@
 import { defineStore } from "pinia";
 import { ref } from "vue";
-import { useQuasar } from "quasar";
+import { toast } from "vue-sonner";
 import axios from "axios";
 import { ApiUrl } from "@/services/api";
-import type { QTableColumn } from "quasar";
+import type { TableColumn } from "@/types/table";
 import type {
   Material,
   MaterialCreateResponse,
@@ -16,31 +16,12 @@ import type {
 } from "@/types/api";
 
 // Строка таблицы с бэка + пометки из UI
-type MaterialRow = Material & { isChanged?: boolean; isCreated?: boolean };
-// Строка из addRow, ещё не сохранённая; quantity появляется из поля ввода таблицы (v-model.number)
-// расхождение с бэком: колонки count нет (есть quantity), defective в модели — строка
-export interface NewMaterialRow {
-  id: string;
-  accountNumber: number;
-  name: string;
-  length: string;
-  width: string;
-  thickness: string;
-  priceM2: string;
-  price: string;
-  weight: string;
-  count: string;
-  quantity?: number | string;
-  defective: number;
-  createdAt: Date;
-  isCreated: boolean;
-  isChanged?: boolean;
-}
-export type MaterialTableRow = MaterialRow | NewMaterialRow;
+export type MaterialTableRow = Material & { isChanged?: boolean };
+// Поля окна добавления: значения — строки (пустые не передаются)
+type MaterialForm = Partial<Record<keyof Material, string>>;
 
 export const useMaterials = defineStore("materials", () => {
-  const $q = useQuasar();
-  const columns = ref<QTableColumn[]>([
+  const columns = ref<TableColumn[]>([
     {
       name: "accountNumber",
       required: true,
@@ -112,23 +93,6 @@ export const useMaterials = defineStore("materials", () => {
 
   const rows = ref<MaterialTableRow[]>([]);
 
-  function addRow() {
-    rows.value.push({
-      id: crypto.randomUUID(),
-      accountNumber: rows.value.length + 1,
-      name: "",
-      length: "",
-      width: "",
-      thickness: "",
-      priceM2: "",
-      price: "",
-      weight: "",
-      count: "",
-      defective: 0,
-      createdAt: new Date(),
-      isCreated: true,
-    });
-  }
   function getCurrentDate() {
     const date = new Date();
 
@@ -151,7 +115,7 @@ export const useMaterials = defineStore("materials", () => {
     return rows.value.reduce((total, row) => {
       // null и число тоже уходят в parseFloat/parseInt: NaN → 0, как и раньше
       const weight = parseFloat(row.weight as string) || 0;
-      const count = parseInt(row.quantity as string, 10) || 0;
+      const count = parseInt(String(row.quantity), 10) || 0;
       return total + weight * count;
     }, 0);
   }
@@ -160,13 +124,7 @@ export const useMaterials = defineStore("materials", () => {
     try {
       await axios.delete<MaterialsClearResponse>(`${ApiUrl}/materials/clear`);
 
-      $q.notify({
-        message: "Успешно очишена таблицы Материалы",
-        color: "positive",
-        icon: "check_circle",
-        position: "top-right",
-        timeout: 2500,
-      });
+      toast.success("Успешно очишена таблицы Материалы");
     } catch (error) {
       console.error("ERROR", error);
     }
@@ -185,19 +143,11 @@ export const useMaterials = defineStore("materials", () => {
       console.error("error", error);
     }
   }
-  async function handleAdd(item: NewMaterialRow) {
+  async function createItem(item: MaterialForm) {
     try {
-      await axios.post<MaterialCreateResponse>(`${ApiUrl}/materials/create`, {
-        materialsData: item,
-      });
-
-      $q.notify({
-        message: "Успешно cоздано!",
-        color: "positive",
-        icon: "check_circle",
-        position: "top-right",
-        timeout: 2500,
-      });
+      const { data } = await axios.post<MaterialCreateResponse>(`${ApiUrl}/materials/create`, { materialsData: item });
+      rows.value.unshift(data.materials);
+      toast.success("Успешно cоздано!");
       return true;
     } catch (error) {
       console.error("error", error);
@@ -212,13 +162,7 @@ export const useMaterials = defineStore("materials", () => {
 
       row.isChanged = false;
 
-      $q.notify({
-        message: "Успешно изменено!",
-        color: "positive",
-        icon: "check_circle",
-        position: "top-right",
-        timeout: 2500,
-      });
+      toast.success("Успешно изменено!");
     } catch (error) {
       console.error("Ошибка обновления строки:", error);
     }
@@ -234,13 +178,7 @@ export const useMaterials = defineStore("materials", () => {
         `${ApiUrl}/materials/delete/${row.id}`
       );
 
-      $q.notify({
-        message: `Позиция ${row.name} ${row.length}X${row.width}X${row.thickness} удалена!`,
-        color: "positive",
-        icon: "check_circle",
-        position: "top-right",
-        timeout: 2500,
-      });
+      toast.success(`Позиция ${row.name} ${row.length}X${row.width}X${row.thickness} удалена!`);
     } catch (error) {
       console.error("Ошибка удаления:", error);
     }
@@ -251,13 +189,7 @@ export const useMaterials = defineStore("materials", () => {
         `${ApiUrl}/materials/transfer-to-arrival`
       );
 
-      $q.notify({
-        message: "Успешно внесено в приход",
-        color: "positive",
-        icon: "check_circle",
-        position: "top-right",
-        timeout: 2500,
-      });
+      toast.success("Успешно внесено в приход");
     } catch (error) {
       console.error("ERROR", error);
     }
@@ -266,13 +198,12 @@ export const useMaterials = defineStore("materials", () => {
   return {
     columns,
     rows,
-    addRow,
     formatDate,
     calculateTotalWeight,
     clearTableMaterials,
     getCurrentDate,
     fetchMaterialsData,
-    handleAdd,
+    createItem,
     handleUpdate,
     handleDelete,
     transferDataToArrival,

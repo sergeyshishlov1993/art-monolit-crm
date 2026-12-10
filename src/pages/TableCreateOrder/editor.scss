@@ -1,107 +1,54 @@
-// Общие стили страниц-редакторов: заказ, просчёт, просмотр заказа.
-.breadcrumbs {
-  margin-bottom: 4px;
-  font-size: 13px;
+// Общие стили страниц-редакторов: заказ и просчёт.
 
-  :deep(.q-breadcrumbs__el) {
-    color: var(--muted) !important;
-
-    &:hover {
-      color: var(--text) !important;
-    }
-  }
-}
-
-.section {
-  padding: 16px;
-}
-
-.section-title {
-  margin-bottom: 16px;
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.4;
-}
-
-.name-input {
-  max-width: 420px;
-}
-
-.tabs {
-  margin-bottom: 16px;
-  border-bottom: 1px solid var(--border);
-}
-
-.customer-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 4px 16px;
-}
-
-// Примечание — на всю ширину, растёт по тексту
-.note {
-  grid-column: 1 / -1;
-
-  &.q-textarea :deep(.q-field__native) {
-    min-height: 72px;
-  }
-}
-
-.summary {
-  width: 100%;
-  max-width: 480px;
-  margin-left: auto;
-}
-
+// Строка карточки «Итог»: подпись слева, сумма/поле справа
 .summary-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--border);
-
-  &--final {
-    margin-top: 4px;
-    border-bottom: none;
-    font-weight: 600;
-  }
+  gap: 12px;
 }
 
-.summary-total {
-  color: var(--gold);
-  font-size: 20px;
-  font-weight: 600;
-}
-
+// Поле суммы в «Итоге» (скидка, предоплата)
 .input-price {
-  width: 110px;
-  padding: 6px 10px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--surface-2);
-  color: var(--text);
+  width: 120px;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--secondary);
+  color: inherit;
   font: inherit;
+  font-variant-numeric: tabular-nums;
   text-align: right;
   outline: none;
 
   &:focus {
-    border-color: var(--gold);
+    border-color: var(--ring);
   }
 }
 
-.actions {
-  position: sticky;
-  bottom: 0;
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  padding: 12px 0;
-  border-top: 1px solid var(--border);
-  background: var(--bg);
+// Нативное поле с видом как у Input (телефон с маской); слева место под иконку FormField
+.native-input {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px 0 40px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--secondary);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+  transition: box-shadow 0.15s;
 
-  // на узком экране иконка не уезжает над подписью
-  :deep(.q-btn__content) {
-    flex-wrap: nowrap;
+  &::placeholder {
+    color: var(--muted-foreground);
+  }
+  &:focus-visible {
+    border-color: var(--ring);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent);
+  }
+  &[aria-invalid="true"] {
+    border-color: var(--destructive);
   }
 }

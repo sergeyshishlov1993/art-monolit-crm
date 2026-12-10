@@ -1,4 +1,5 @@
 import { reactive } from "vue";
+import { quantity } from "@/utils/money";
 
 // Таблицы формы заказа; функции ниже работают со строками любой из них по id и имени поля
 type TableName = "rowsDead" | "rowsMaterials" | "rowsServices" | "rowsWorks";
@@ -41,12 +42,15 @@ export function useTableManagement(
 
   function addSelectedValue(val: TableRow, table: TableName) {
     const existingRow = dataTable[table].find(
-        (row) => row.name === val.name && row.id !== val.id
+      (row) => row.id !== val.id && (table === "rowsMaterials"
+        ? !!val.warehouseId && row.warehouseId === val.warehouseId
+        : row.name === val.name)
     );
 
     if (existingRow) {
-      existingRow.quantity =
-          (Number(existingRow.quantity) || 0) + (Number(val.quantity) || 1);
+      existingRow.quantity = table === "rowsMaterials"
+        ? quantity(existingRow.quantity as number | string | null) + quantity(val.quantity as number | string | null)
+        : (Number(existingRow.quantity) || 0) + (Number(val.quantity) || 1);
 
       const placeholderIndex = dataTable[table].findIndex((el) => el.id === val.id);
       if (placeholderIndex !== -1) {

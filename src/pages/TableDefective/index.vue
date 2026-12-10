@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { RefreshCw, Trash2 } from "@/lib/icons";
+import { Input } from "@/components/ui/input";
+import IconButton from "@/components/base/IconButton.vue";
+import SearchInput from "@/components/base/SearchInput.vue";
 import { useDefectiveTable } from "./composables/useDefectiveTable";
 import { useDefectiveActions } from "./composables/useDefectiveActions";
 import { useDefectiveFilters } from "./composables/useDefectiveFilters";
@@ -11,87 +15,45 @@ const { searchQuery } = useDefectiveFilters();
 <template>
   <div class="page">
     <div class="page-header">
-      <h1 class="page-title">Брак</h1>
-      <q-input
-        class="search"
-        v-model="searchQuery"
-        outlined
-        dense
-        placeholder="Поиск по браку"
-        clearable
-      >
-        <template #prepend><q-icon name="search" /></template>
-      </q-input>
+      <SearchInput v-model="searchQuery" placeholder="Поиск по браку" />
     </div>
 
     <app-table
+      v-model:pagination="pagination"
       :rows="storeDefective.rows"
       :columns="storeDefective.columns"
-      v-model:pagination="pagination"
       row-key="id"
+      no-data-label="Брака нет"
     >
-      <template v-slot:body-cell-accountNumber="props">
-        <q-td :props="props">
-          {{ props.pageIndex + 1 }}
-        </q-td>
+      <template #body-cell-accountNumber="{ pageIndex }">{{ pageIndex + 1 }}</template>
+
+      <template #body-cell-createdAt="{ row }">{{ storeDefective.formatDate(row.createdAt) }}</template>
+
+      <template #body-cell="{ row, col }">
+        <Input
+          v-if="col.name === 'quantity'"
+          v-model.number="row.quantity"
+          v-numeric
+          type="number"
+          class="cell-input w-24"
+          :aria-label="col.label"
+          @focus="handlerFocusInput(row)"
+        />
+        <template v-else>{{ row[col.name] }}</template>
       </template>
 
-      <template v-slot:body-cell-createdAt="props">
-        <q-td :props="props">
-          {{ storeDefective.formatDate(props.row.createdAt) }}
-        </q-td>
-      </template>
-
-      <template v-slot:body-cell="props">
-        <q-td :props="props">
-          <template v-if="props.col.name !== 'quantity'">
-            {{ props.row[props.col.name] }}
-          </template>
-          <q-input
-            v-else
-            v-model.number="props.row.quantity"
-            input-class="text-start"
-            type="number"
-            dense
-            borderless
-            @focus="handlerFocusInput(props.row)"
-          ></q-input>
-        </q-td>
-      </template>
-
-      <template v-slot:body-cell-delete="props">
-        <q-td :props="props" class="text-center">
-          <q-btn
-            v-if="!props.row.isCreated"
-            :disable="!props.row.isChanged"
-            flat
-            round
-            dense
-            color="primary"
-            icon="sync"
-            @click="handleUpdate(props.row)"
-          >
-            <q-tooltip>Изменить</q-tooltip>
-          </q-btn>
-
-          <q-btn
-            flat
-            round
-            dense
-            color="negative"
-            icon="delete"
-            @click="handleDelete(props.row)"
-          >
-            <q-tooltip>Удалить</q-tooltip>
-          </q-btn>
-        </q-td>
+      <template #body-cell-delete="{ row }">
+        <div class="flex items-center gap-1">
+          <IconButton
+            v-if="!row.isCreated"
+            :icon="RefreshCw"
+            label="Сохранить изменения"
+            :disabled="!row.isChanged"
+            @click="handleUpdate(row)"
+          />
+          <IconButton :icon="Trash2" label="Удалить" danger @click="handleDelete(row)" />
+        </div>
       </template>
     </app-table>
   </div>
 </template>
-
-<style lang="scss" scoped>
-.search {
-  width: 320px;
-}
-</style>

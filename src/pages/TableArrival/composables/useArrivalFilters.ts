@@ -1,12 +1,12 @@
 import { ref, watch } from "vue";
-import { debounce } from "quasar";
+import { useDebounceFn } from "@vueuse/core";
 import { useArrival } from "@/stores/Arrival";
 
 export function useArrivalFilters() {
   const storeArrival = useArrival();
   const searchQuery = ref("");
 
-  const debouncedSearch = debounce(fetchSearchResults, 500);
+  const debouncedSearch = useDebounceFn(fetchSearchResults, 500);
 
   watch(searchQuery, (newValue) => {
     debouncedSearch(newValue);

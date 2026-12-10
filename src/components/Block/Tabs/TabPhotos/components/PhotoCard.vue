@@ -1,54 +1,70 @@
 <template>
-  <div class="card">
-    <div class="image-wrapper">
+  <div class="bg-secondary/50 flex flex-col gap-4 rounded-xl border p-3 sm:flex-row">
+    <div class="relative grid w-full shrink-0 place-items-center sm:w-[200px]">
       <img
+        v-if="props.url"
         :src="props.url"
         alt="Фото"
-        class="preview-image"
-        v-if="!props.isLoading"
-        @click="showImage = true"
+        class="max-w-[200px] rounded-lg object-cover transition-[transform,opacity]"
+        :class="props.isLoading || props.error ? 'opacity-50' : 'cursor-zoom-in hover:scale-105'"
+        @click="!props.isLoading && !props.error && (showImage = true)"
       />
-      <div v-else class="loading-spinner">
-        <q-spinner size="50px" color="primary" />
+      <Loader2 v-else-if="props.isLoading" class="text-muted-foreground size-10 animate-spin" aria-label="Загрузка" />
+
+      <!-- загрузка: процент и полоса прогресса поверх превью -->
+      <div v-if="props.isLoading && props.progress !== undefined" class="absolute inset-x-3 bottom-3 flex flex-col gap-1">
+        <span class="self-center rounded-md bg-black/60 px-2 py-0.5 text-xs font-medium text-white tabular-nums">
+          {{ Math.round(props.progress * 100) }}%
+        </span>
+        <div
+          class="h-2 overflow-hidden rounded-full bg-black/40"
+          role="progressbar"
+          aria-label="Загрузка фото"
+          :aria-valuenow="Math.round(props.progress * 100)"
+        >
+          <div class="bg-success h-full rounded-full transition-[width] duration-200" :style="{ width: `${Math.max(props.progress, 0.04) * 100}%` }" />
+        </div>
       </div>
+      <span v-if="props.error" class="bg-destructive absolute inset-x-3 bottom-3 rounded-md px-2 py-1 text-center text-xs font-medium text-white">
+        Не загрузилось
+      </span>
     </div>
 
-    <q-input
-      class="text-aria"
-      v-model="description"
-      type="textarea"
-      label="Описание"
-      placeholder="Введите текст для описание тут..."
-      autogrow
-      outlined
-      maxlength="500"
-      :readonly="!props.canWrite"
-    />
-
-    <div>
-      <q-btn
-        flat
-        round
-        dense
-        color="negative"
-        icon="delete"
-        @click="removeItem(props.url, props.fileKey)"
-        v-if="props.canWrite"
-      >
-        <q-tooltip>Удалить</q-tooltip>
-      </q-btn>
+    <div class="flex flex-1 flex-col gap-1.5">
+      <Label :for="`photo-${props.id}`">Описание</Label>
+      <Textarea
+        :id="`photo-${props.id}`"
+        v-model="description"
+        placeholder="Введите текст для описание тут..."
+        maxlength="500"
+        :readonly="!props.canWrite"
+        :disabled="props.isLoading || props.error"
+        class="min-h-24"
+      />
     </div>
 
-    <q-dialog v-model="showImage">
-      <div class="img">
-        <q-img :src="props.url" class="full-image" />
-      </div>
-    </q-dialog>
+    <div v-if="props.canWrite">
+      <IconButton :icon="Trash2" label="Удалить" danger @click="confirmDelete('Удалить фото?', () => removeItem(props.url, props.fileKey))" />
+    </div>
+
+    <Dialog v-model:open="showImage">
+      <DialogContent class="w-auto max-w-[95vw] sm:max-w-[95vw]">
+        <DialogHead :icon="Gallery" title="Фото" :description="description || undefined" />
+        <img :src="props.url" alt="Фото" class="max-h-[78vh] max-w-full rounded-xl" />
+      </DialogContent>
+    </Dialog>
   </div>
 </template>
 
 <script setup lang="ts">
 import { useRoute } from "vue-router";
+import { Gallery, Loader2, Trash2 } from "@/lib/icons";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import DialogHead from "@/components/base/DialogHead.vue";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import IconButton from "@/components/base/IconButton.vue";
+import { confirmDelete } from "@/services/confirm";
 import { useOrders } from "@/stores/Orders";
 
 import { ref, watch } from "vue";
@@ -60,6 +76,8 @@ const props = defineProps<{
   fileKey?: string;
   canWrite?: boolean;
   isLoading?: boolean;
+  progress?: number; // 0..1, пока файл грузится
+  error?: boolean; // загрузка не удалась — карточку можно только убрать
   description?: string;
 }>();
 const emit = defineEmits<{
@@ -81,62 +99,9 @@ watch(description, (newValue) => {
 const removeItem = async (id: string | undefined, key: string | undefined) => {
   emit("remove", props.id);
 
+  if (props.isLoading || props.error) return; // файл ещё не в S3 — удалять там нечего
   if (!isOrderCreated.value) {
     await store.removeFromS3(key!); // у новых загрузок key есть; у фото с бэка его нет — уйдёт undefined, как и раньше
   }
 };
 </script>
-
-<style lang="scss" scoped>
-.card {
-  padding: 12px;
-  display: flex;
-  align-items: stretch;
-  gap: 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface-2);
-}
-
-.image-wrapper {
-  position: relative;
-  width: 200px;
-}
-
-.preview-image {
-  max-width: 200px;
-  height: auto;
-  object-fit: cover;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: transform 0.2s ease;
-}
-
-.preview-image:hover {
-  transform: scale(1.05);
-}
-
-.text-aria {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-
-.loading-spinner {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-
-.img {
-  width: 100%;
-}
-
-.full-image {
-  max-width: 100%;
-  max-height: 100vh;
-}
-</style>

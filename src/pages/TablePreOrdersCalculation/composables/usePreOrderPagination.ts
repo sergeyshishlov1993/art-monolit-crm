@@ -1,6 +1,6 @@
 import { usePreOrders } from "@/stores/PreOrders";
 
-// Аргумент события @request у q-table (нужна только пагинация)
+// Аргумент события @request у AppTable (нужна только пагинация)
 type TableRequest = { pagination: { page: number; rowsPerPage: number } };
 
 export function usePreOrderPagination() {

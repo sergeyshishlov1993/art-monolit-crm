@@ -1,111 +1,70 @@
 <template>
-  <div class="modal" @click="closeModal">
-    <article class="modal-container" @click.stop>
-      <header class="modal-container-header">
-        <button class="icon-button" @click="closeModal">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            width="24"
-            height="24"
-          >
-            <path fill="none" d="M0 0h24v24H0z" />
-            <path
-              fill="currentColor"
-              d="M12 10.586l4.95-4.95 1.414 1.414-4.95 4.95 4.95 4.95-1.414 1.414-4.95-4.95-4.95 4.95-1.414-1.414 4.95-4.95-4.95-4.95L7.05 5.636z"
-            />
-          </svg>
-        </button>
-      </header>
+  <!-- Окно открыто, пока родитель его рендерит (v-if); закрытие — событие changeStateModal -->
+  <Dialog :open="true" @update:open="(open) => !open && closeModal()">
+    <DialogContent class="sm:max-w-[520px]">
+      <DialogHead
+        :icon="props.tab === 'rowsMaterials' ? PackagePlus : AddSquare"
+        :title="props.tab === 'rowsMaterials' ? 'Новый материал' : 'Новая позиция'"
+      />
 
-      <section
-        class="modal-container-body rtf"
-        v-if="props.tab === 'rowsMaterials'"
-      >
-        <q-input
-          v-model="newWarehouseItem.name"
-          label="Название"
-          outlined
-          clearable
-          @click.stop
-        />
+      <div v-if="props.tab === 'rowsMaterials'" class="grid grid-cols-1 gap-x-4 gap-y-[18px] sm:grid-cols-2">
+        <FormField id="mw-name" label="Название" :icon="Tag" class="sm:col-span-2">
+          <Input id="mw-name" v-model="newWarehouseItem.name as string" />
+        </FormField>
+        <FormField id="mw-length" label="Длина" :icon="Ruler">
+          <Input id="mw-length" v-numeric v-model="newWarehouseItem.length" />
+        </FormField>
+        <FormField id="mw-width" label="Ширина" :icon="Ruler">
+          <Input id="mw-width" v-numeric v-model="newWarehouseItem.width" />
+        </FormField>
+        <FormField id="mw-thickness" label="Толщина" :icon="Ruler">
+          <Input id="mw-thickness" v-numeric v-model="newWarehouseItem.thickness" />
+        </FormField>
+        <FormField id="mw-quantity" label="Количество" :icon="Hashtag">
+          <Input id="mw-quantity" v-numeric v-model.number="newWarehouseItem.quantity as string | number" />
+        </FormField>
+        <FormField id="mw-price" label="Цена" :icon="Wallet" class="sm:col-span-2">
+          <Input id="mw-price" v-numeric v-model.number="newWarehouseItem.price as string | number" />
+        </FormField>
+      </div>
 
-        <q-input
-          v-model="newWarehouseItem.length"
-          label="Длина"
-          outlined
-          @click.stop
-        />
+      <div v-else class="flex flex-col gap-[18px]">
+        <FormField v-if="props.tab === 'typeWork'" id="mi-parent" label="Расположение" :icon="MapPoint">
+          <Select v-model="newItem.parentTitle">
+            <SelectTrigger id="mi-parent" class="w-full"><SelectValue placeholder="Выберите" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem v-for="opt in ['На стелі', 'На плиті']" :key="opt" :value="opt">{{ opt }}</SelectItem>
+            </SelectContent>
+          </Select>
+        </FormField>
+        <FormField id="mi-name" label="Название материала/услуги" :icon="Tag">
+          <Input id="mi-name" v-model="newItem.name as string" />
+        </FormField>
+        <FormField id="mi-price" label="Цена" :icon="Wallet">
+          <Input id="mi-price" v-numeric v-model.number="newItem.price as string | number" />
+        </FormField>
+      </div>
 
-        <q-input
-          v-model="newWarehouseItem.width"
-          label="Ширина"
-          outlined
-          @click.stop
-        />
-
-        <q-input
-          v-model="newWarehouseItem.thickness"
-          label="Толщина"
-          outlined
-          @click.stop
-        />
-
-        <q-input
-          v-model.number="newWarehouseItem.quantity"
-          type="text"
-          label="Количество"
-          outlined
-          clearable
-          @click.stop
-        />
-
-        <q-input
-          v-model.number="newWarehouseItem.price"
-          label="Цена"
-          type="text"
-          outlined
-          @click.stop
-        />
-      </section>
-
-      <section class="modal-container-body rtf" v-else>
-        <div @click.stop>
-          <q-select
-            v-if="props.tab === 'typeWork'"
-            v-model="newItem.parentTitle"
-            :options="['На стелі', 'На плиті']"
-            label="Расположение"
-            outlined
-          />
-        </div>
-
-        <q-input
-          v-model="newItem.name"
-          label="Название материала/услуги"
-          outlined
-          clearable
-        />
-        <q-input
-          v-model.number="newItem.price"
-          label="Цена"
-          type="text"
-          outlined
-        />
-      </section>
-
-      <footer class="modal-container-footer">
-        <button class="button is-ghost" @click="resetForm">Отмена</button>
-        <button class="button is-primary" @click="createCell">Сохранить</button>
-      </footer>
-    </article>
-  </div>
+      <DialogFooter>
+        <Button variant="ghost" @click="closeModal">Отмена</Button>
+        <Button :disabled="props.tab === 'rowsMaterials' && !canSaveMaterial" @click="createCell"><Save />Сохранить</Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
+import { AddSquare, Hashtag, MapPoint, PackagePlus, Ruler, Save, Tag, Wallet } from "@/lib/icons";
+import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import DialogHead from "@/components/base/DialogHead.vue";
+import FormField from "@/components/Block/Form/FormField.vue";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { quantity } from "@/utils/money";
 
-// Поля окна (q-input: clearable даёт null, v-model.number на нечисле — строку); после «Отмена» объект сбрасывается в {}
+// Поля окна (v-model.number на нечисле — строку)
 type ModalItem = { name?: string | null; price?: number | string | null; parentTitle?: string };
 type ModalWarehouseItem = {
   name?: string | null;
@@ -135,15 +94,21 @@ const newWarehouseItem = ref<ModalWarehouseItem>({
   length: "",
   width: "",
   thickness: "",
-  quantity: 0,
+  quantity: 1,
   isCreatedMenedger: true,
   price: 0,
 });
+const canSaveMaterial = computed(() => !!newWarehouseItem.value.name?.trim() && quantity(newWarehouseItem.value.quantity) > 0);
 
 const createCell = () => {
+  if (props.tab === "rowsMaterials") {
+    if (!canSaveMaterial.value) return;
+    emit("create", { ...newWarehouseItem.value, name: newWarehouseItem.value.name!.trim() }, false, props.id);
+    return;
+  }
   emit(
     "create",
-    props.tab === "rowsMaterials" ? newWarehouseItem.value : newItem.value,
+    newItem.value,
     false,
     props.id
   );
@@ -151,122 +116,4 @@ const createCell = () => {
 const closeModal = () => {
   emit("changeStateModal", false);
 };
-const resetForm = () => {
-  if (props.tab === "rowsMaterials") newWarehouseItem.value = {};
-  else newItem.value = {};
-};
 </script>
-
-<style lang="scss" scoped>
-.modal {
-  position: fixed;
-  inset: 0;
-  z-index: 2000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(0, 0, 0, 0.55);
-}
-
-.modal-container {
-  max-height: 90vh;
-  width: 480px;
-  margin: 0 auto;
-  background: var(--surface);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
-
-  @media (max-width: 600px) {
-    width: 90%;
-  }
-}
-
-.modal-container-header {
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--border);
-  display: flex;
-  justify-content: flex-end;
-}
-
-.modal-container-body {
-  padding: 20px 24px;
-  overflow-y: auto;
-}
-
-.rtf {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-
-  > :empty {
-    display: none;
-  }
-}
-
-.modal-container-footer {
-  padding: 16px 24px;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  border-top: 1px solid var(--border);
-  gap: 8px;
-}
-
-.button {
-  padding: 8px 16px;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.15s ease;
-
-  &.is-ghost:hover,
-  &.is-ghost:focus {
-    background: var(--surface-2);
-  }
-
-  &.is-primary {
-    background: var(--q-primary);
-    color: #fff;
-
-    &:hover,
-    &:focus {
-      filter: brightness(1.08);
-    }
-  }
-}
-
-.icon-button {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-  width: 36px;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  border-radius: 50%;
-  transition: background 0.15s ease;
-
-  svg {
-    width: 22px;
-    height: 22px;
-  }
-
-  &:hover,
-  &:focus {
-    background: var(--surface-2);
-    color: var(--text);
-  }
-}
-</style>

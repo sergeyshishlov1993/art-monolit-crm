@@ -1,111 +1,73 @@
 <template>
   <app-table
-    flat
-    bordered
+    v-model:pagination="pagination"
     :rows="storeOwner.rowsUser"
     :columns="storeOwner.columnsUser"
-    v-model:pagination="pagination"
     row-key="id"
+    :loading="loading"
   >
-    <template v-slot:body-cell-accountNumber="props">
-      <q-td :props="props">
-        {{ props.pageIndex + 1 }}
-      </q-td>
+    <template #body-cell-accountNumber="{ pageIndex }">{{ pageIndex + 1 }}</template>
+
+    <template #body-cell-role="{ row }">
+      <Select
+        v-if="row.name !== 'Владелец'"
+        :model-value="selectedRoles[row.id] ?? undefined"
+        @update:model-value="(v) => { selectedRoles[row.id] = (v as string) ?? null; handleRoleChange(row.id, row); }"
+      >
+        <SelectTrigger class="min-w-40" aria-label="Роль"><SelectValue placeholder="Роль" /></SelectTrigger>
+        <SelectContent>
+          <SelectItem v-for="opt in storeOwner.optionsRole" :key="opt.id" :value="opt.id">{{ opt.name }}</SelectItem>
+        </SelectContent>
+      </Select>
     </template>
 
-    <template v-slot:body-cell-role="props">
-      <q-td :props="props">
-        <q-select
-          v-if="props.row.name !== 'Владелец'"
-          v-model="selectedRoles[props.row.id]"
-          :options="storeOwner.optionsRole"
-          outlined
-          dense
-          emit-value
-          map-options
-          option-value="id"
-          option-label="name"
-          @update:model-value="handleRoleChange(props.row.id, props.row)"
+    <template #body-cell-address="{ row }">
+      <!-- «Все магазины» — id null; в Select значение должно быть строкой -->
+      <Select
+        v-if="row.name !== 'Владелец'"
+        :model-value="toKey(selectedStores[row.id])"
+        @update:model-value="(v) => { selectedStores[row.id] = fromKey(v as string); handleStoreChange(row.id, row); }"
+      >
+        <SelectTrigger class="min-w-44" aria-label="Магазин"><SelectValue placeholder="Магазин" /></SelectTrigger>
+        <SelectContent>
+          <SelectItem v-for="opt in storeOwner.storeOptions" :key="toKey(opt.id)" :value="toKey(opt.id)">{{ opt.name }}</SelectItem>
+        </SelectContent>
+      </Select>
+    </template>
+
+    <template #body-cell-createdAt="{ row }">{{ storeOwner.formatDate(row.createdAt) }}</template>
+
+    <template #body-cell="{ row, col }">
+      <Input
+        :model-value="row[col.name]"
+        class="cell-input min-w-32"
+        :aria-label="col.label"
+        :readonly="col.name === 'name' && row.name === 'Владелец'"
+        @update:model-value="(value) => (row[col.name] = String(value ?? '').trim())"
+        @focus="touchInput(row)"
+      />
+    </template>
+
+    <template #body-cell-delete="{ row }">
+      <div class="flex items-center gap-1">
+        <IconButton
+          :icon="RefreshCw"
+          label="Сохранить изменения"
+          :disabled="!row.isChanged"
+          @click="storeOwner.updateUser({ ...row, selectedRoleId: selectedRoles[row.id] })"
         />
-      </q-td>
-    </template>
-
-    <template v-slot:body-cell-address="props">
-      <q-td :props="props">
-        <q-select
-          v-if="props.row.name !== 'Владелец'"
-          v-model="selectedStores[props.row.id]"
-          :options="storeOwner.storeOptions"
-          outlined
-          dense
-          emit-value
-          map-options
-          option-value="id"
-          option-label="name"
-          @update:model-value="handleStoreChange(props.row.id, props.row)"
-        />
-      </q-td>
-    </template>
-
-    <template v-slot:body-cell-createdAt="props">
-      <q-td :props="props">
-        {{ storeOwner.formatDate(props.row.createdAt) }}
-      </q-td>
-    </template>
-
-    <template v-slot:body-cell="props">
-      <q-td :props="props">
-        <q-input
-          v-if="props.col.name !== 'createdAt'"
-          v-model="props.row[props.col.name]"
-          input-class="text-start"
-          dense
-          borderless
-          :readonly="props.col.name === 'name' && props.row.name === 'Владелец'"
-          @update:model-value="
-            (value) => (props.row[props.col.name] = String(value ?? '').trim())
-          "
-          @focus="touchInput(props.row)"
-        ></q-input>
-      </q-td>
-    </template>
-
-    <template v-slot:body-cell-delete="props">
-      <q-td :props="props">
-        <q-btn
-          :disable="!props.row.isChanged"
-          flat
-          round
-          dense
-          color="primary"
-          icon="sync"
-          @click="
-            storeOwner.updateUser({
-              ...props.row,
-              selectedRoleId: selectedRoles[props.row.id],
-            })
-          "
-        >
-          <q-tooltip>Изменить</q-tooltip>
-        </q-btn>
-
-        <q-btn
-          flat
-          round
-          dense
-          color="negative"
-          icon="delete"
-          v-if="props.row.name !== 'Владелец'"
-          @click="storeOwner.handleDeleteUser(props.row)"
-        >
-          <q-tooltip>Удалить</q-tooltip>
-        </q-btn>
-      </q-td>
+        <IconButton v-if="row.name !== 'Владелец'" :icon="Trash2" label="Удалить" danger @click="confirmDelete(`Удалить пользователя «${row.name}»?`, () => storeOwner.handleDeleteUser(row))" />
+      </div>
     </template>
   </app-table>
 </template>
 
 <script setup lang="ts">
+import { RefreshCw, Trash2 } from "@/lib/icons";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import IconButton from "@/components/base/IconButton.vue";
+import { confirmDelete } from "@/services/confirm";
 import { ref, reactive, onMounted, watch } from "vue";
 import { useOwner } from "@/stores/Owner";
 import type { UserTableRow } from "@/stores/Owner";
@@ -120,6 +82,9 @@ const pagination = ref({
 // id пользователя → id выбранной роли / магазина
 const selectedRoles = reactive<Record<string, string | null>>({});
 const selectedStores = reactive<Record<string, string | null>>({});
+const ALL = "__all__";
+const toKey = (id: string | null | undefined) => id ?? ALL;
+const fromKey = (key: string) => (key === ALL ? null : key);
 
 const handleStoreChange = (userId: string, row: UserTableRow) => {
   const storeId = selectedStores[userId];
@@ -159,13 +124,16 @@ watch(
   }
 );
 
-onMounted(() => {
-  storeOwner.getAllUsers().then(() => {
-    initializeRoles();
-    initializeStores();
-  });
-
-  storeOwner.getAllRows();
+// пока пользователи и роли не пришли и не проставлены в селекты — скелетон (иначе таблица моргает)
+const loading = ref(true);
+onMounted(async () => {
+  await Promise.all([
+    storeOwner.getAllUsers().then(() => {
+      initializeRoles();
+      initializeStores();
+    }),
+    storeOwner.getAllRows(),
+  ]).finally(() => (loading.value = false));
 });
 
 const touchInput = (row: UserTableRow) => {

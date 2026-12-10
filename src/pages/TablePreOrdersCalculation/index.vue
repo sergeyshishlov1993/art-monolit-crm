@@ -1,212 +1,173 @@
 <template>
   <div class="page">
+    <!-- Панель как у заказов: поиск и число просчётов слева, новый просчёт справа -->
     <div class="page-header">
-      <h1 class="page-title">Просчёты</h1>
-      <div class="row items-center q-gutter-sm">
-        <q-input
-          class="search"
-          v-model="searchQuery"
-          @update:model-value="handlerSearch()"
-          outlined
-          dense
-          placeholder="Поиск по просчетам"
-          clearable
-        >
-          <template #prepend><q-icon name="search" /></template>
-        </q-input>
-        <q-btn unelevated color="primary" icon="add" label="Новый просчет" no-caps @click="addItem" />
+      <div class="flex w-full flex-wrap items-center gap-3 sm:w-auto">
+        <SearchInput v-model="searchQuery" placeholder="Поиск по просчетам" @update:model-value="handlerSearch()" />
+        <span class="bg-secondary text-muted-foreground rounded-full px-3 py-1 text-sm">
+          Всего: <span class="text-foreground font-semibold tabular-nums">{{ store.pagination.rowsNumber }}</span>
+        </span>
       </div>
+      <Button @click="addItem"><Plus />Новый просчет</Button>
     </div>
 
-    <div class="filters">
-      <div>
-        <q-input
-          class="filter"
-          v-model="formattedDateRange"
-          outlined
-          dense
-          label="Период"
-          readonly
-          @focus="showCalendar = true"
-        >
-          <template v-slot:prepend>
-            <q-icon
-              name="event"
-              class="cursor-pointer"
-              @click="showCalendar = true"
-            />
-          </template>
-        </q-input>
-
-        <q-popup-proxy
-          v-model="showCalendar"
-          transition-show="scale"
-          transition-hide="scale"
-        >
-          <q-date
-            v-model="selectedDateRange"
-            range
-            mask="YYYY-MM-DD"
-            default-year-month="2025/01"
-            @update:model-value="updateFormattedDateRange"
+    <!-- колонка панели плавно раскрывается/сворачивается вместе с панелью -->
+    <div
+      class="grid gap-y-6 transition-[grid-template-columns,column-gap] duration-300 ease-out"
+      :class="
+        !inlinePanel
+          ? 'grid-cols-1'
+          : selected
+            ? 'grid-cols-[minmax(0,1fr)_400px] gap-x-6'
+            : 'grid-cols-[minmax(0,1fr)_0px] gap-x-0'
+      "
+    >
+      <div class="flex min-w-0 flex-col gap-4">
+        <!-- Фильтры как у заказов: статусы полосой, магазин и период — в панели под кнопкой -->
+        <div class="flex items-center gap-2">
+          <StatusTabs
+            class="flex-1"
+            :options="statusOptions"
+            :model-value="typeof selectedStatus === 'string' ? null : selectedStatus.value"
+            @update:model-value="onStatusFilter"
           />
-        </q-popup-proxy>
+
+          <FilterPopover v-model:open="filtersOpen" :count="filterCount" @reset="onReset">
+            <div v-if="isAllStores" class="field">
+              <span>Магазин</span>
+              <DropdownMenu>
+                <DropdownMenuTrigger as-child>
+                  <Button variant="secondary" class="field__control">
+                    {{ storeOwner.storeOptions.find((s) => s.id === selectedStores)?.name || "Все" }}<ChevronDown class="ml-auto" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" class="w-(--reka-dropdown-menu-trigger-width)">
+                  <!-- «Все магазины» — id null; в радио-группе значение должно быть строкой -->
+                  <DropdownMenuRadioGroup :model-value="selectedStores ?? ''" @update:model-value="onStoreFilter">
+                    <DropdownMenuRadioItem v-for="opt in storeOwner.storeOptions" :key="opt.id ?? ''" :value="opt.id ?? ''">
+                      {{ opt.name }}
+                    </DropdownMenuRadioItem>
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+
+            <div class="field">
+              <span>
+                Период<template v-if="formattedDateRange">: <b class="text-foreground font-medium">{{ formattedDateRange }}</b></template>
+              </span>
+              <RangeCalendar v-model="period" class="-mx-1 p-0" locale="ru" :week-starts-on="1" @update:model-value="onPeriod" />
+            </div>
+          </FilterPopover>
+        </div>
+
+        <ListTable
+          :columns="columns"
+          :rows="store.rows"
+          :row-key="(row) => row.id"
+          :selected="selected"
+          :loading="pending > 0"
+          :empty-text="searchQuery || hasFilters ? 'Ничего не найдено. Измените поиск или фильтры.' : 'Просчётов нет'"
+          :pagination="store.pagination"
+          @select="(row) => (selected = selected && selected.id === row.id ? null : row)"
+          @page="(p, perPage) => onRequest({ pagination: { page: p, rowsPerPage: perPage } })"
+        >
+          <template #cell="{ row, col, index }">
+            <template v-if="col.name === 'number'">
+              <div class="font-semibold">№{{ index + 1 }}</div>
+              <div class="text-muted-foreground text-[13px]">{{ new Date(row.createdAt).toLocaleDateString("ru-RU") }}</div>
+            </template>
+
+            <div v-else-if="col.name === 'client'" class="flex items-center gap-3">
+              <span :class="avatarClass" :style="avatarStyle(clientName(row))">{{ initial(clientName(row)) }}</span>
+              <div class="min-w-0">
+                <div class="truncate font-medium">{{ clientName(row) || "—" }}</div>
+                <div class="text-muted-foreground text-[13px]">{{ row.phone }}</div>
+              </div>
+            </div>
+
+            <span v-else-if="col.name === 'status'" class="status-badge" :class="row.isDraft ? 'is-draft' : 'is-ordered'">
+              {{ row.isDraft ? "На этапе просчёта" : "Заказан" }}
+            </span>
+
+            <div v-else-if="col.name === 'action'" class="inline-flex" @click.stop @keydown.enter.stop>
+              <DropdownMenu>
+                <DropdownMenuTrigger as-child>
+                  <Button variant="ghost" size="icon-sm" aria-label="Действия с просчётом"><Ellipsis /></Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem @select="openOrder(row)"><ExternalLink />Открыть просчёт</DropdownMenuItem>
+                  <DropdownMenuItem :disabled="!row.isDraft" @select="moveItem(row)">
+                    <ArrowLeftRight />{{ row.isDraft ? "Внести в заказы" : "В заказах" }}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem variant="destructive" @select="onRemove(row)"><Trash2 />Удалить</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+
+            <template v-else-if="col.name === 'totalPrice'">{{ formatUAH(row.totalPrice) }}</template>
+            <template v-else-if="col.name === 'name'">{{ row.name || "—" }}</template>
+            <template v-else-if="col.name === 'source'">{{ row.source || "—" }}</template>
+            <template v-else-if="col.name === 'storeAddress'">{{ row.storeAddress || "—" }}</template>
+          </template>
+        </ListTable>
       </div>
 
-      <q-select
-        v-model="selectedStatus"
-        :options="statusOptions"
-        outlined
-        dense
-        class="filter"
-        @update:model-value="filterStatus(selectedStatus as PreOrderStatusOption)"
-      ></q-select>
-
-      <q-select
-        v-if="storeUser.user && storeUser.user.address === 'Все магазины'"
-        v-model="selectedStores"
-        :options="storeOwner.storeOptions"
-        outlined
-        dense
-        emit-value
-        map-options
-        option-value="id"
-        option-label="name"
-        label="Магазин"
-        class="filter"
-        @update:model-value="handleStoreChange"
-      />
-
-      <q-btn flat color="primary" icon="clear" label="Сбросить" no-caps @click="resetFilters" />
+      <!-- Широкий экран: панель просчёта рядом с таблицей; пока список не пришёл — заглушка -->
+      <!-- Открытие, закрытие и смена строки — панель плавно выезжает/уезжает вправо (key: новая строка — новая панель) -->
+      <transition name="panel" mode="out-in">
+        <PreOrderDetails
+          v-if="inlinePanel && selected"
+          :key="selected.id"
+          v-bind="detailsProps"
+          class="sticky top-6 max-h-[calc(100vh-160px)] min-h-[440px] w-[400px]"
+          @keydown.esc="selected = null"
+        />
+      </transition>
     </div>
 
-    <div>
-      <app-table
-        class="my-sticky-header-table"
-        :rows="store.rows"
-        :columns="store.columns"
-        row-key="accountNumber"
-        v-model:pagination="store.pagination"
-        @request="onRequest"
-      >
-        <template v-slot:header="props">
-          <q-tr :props="props">
-            <q-th auto-width></q-th>
-            <q-th v-for="col in props.cols" :key="col.name" :props="props">
-              {{ col.label }}
-            </q-th>
-          </q-tr>
-        </template>
-
-        <template v-slot:body="props">
-          <q-tr :props="props">
-            <q-td>
-              <q-btn
-                flat
-                round
-                dense
-                @click.stop="props.expand = !props.expand"
-                :icon="props.expand ? 'expand_less' : 'expand_more'"
-              ></q-btn>
-            </q-td>
-
-            <q-td
-              v-for="col in props.cols"
-              :key="col.name"
-              :props="props"
-              @click="openOrder(props.row)"
-            >
-              <template v-if="col.name === 'accountNumber'">
-                <q-td>{{ props.pageIndex + 1 }}</q-td>
-              </template>
-
-              <template v-if="col.name === 'isDraft'">
-                <q-icon
-                  name="edit_document"
-                  size="20px"
-                  :color="!props.row.isDraft ? 'positive' : 'warning'"
-                >
-                  <q-tooltip>
-                    {{ !props.row.isDraft ? "Заказан" : "На этапе просчета" }}
-                  </q-tooltip>
-                </q-icon>
-              </template>
-
-              <template v-else-if="col.name === 'move'">
-                <div @click.stop>
-                  <q-btn
-                    flat
-                    round
-                    dense
-                    color="primary"
-                    icon="swap_horiz"
-                    :disable="!props.row.isDraft"
-                    @click="moveItem(props.row)"
-                  >
-                    <q-tooltip>
-                      {{ !props.row.isDraft ? "В заказах" : "Внести в заказы" }}
-                    </q-tooltip>
-                  </q-btn>
-                </div>
-              </template>
-
-              <template v-else-if="col.name === 'action'">
-                <div @click.stop>
-                  <q-btn
-                    flat
-                    round
-                    dense
-                    color="negative"
-                    icon="delete"
-                    @click="removeItem(props.row.id)"
-                  >
-                    <q-tooltip>Удалить</q-tooltip>
-                  </q-btn>
-                </div>
-              </template>
-
-              <template v-else>
-                {{ col.value }}
-              </template>
-            </q-td>
-          </q-tr>
-
-          <q-tr v-show="props.expand" :props="props">
-            <q-td :colspan="store.columns.length">
-              <div class="details">
-                <p><strong>Детали просчета</strong></p>
-                <p>
-                  Имя: {{ props.row.first_name }} {{ props.row.second_name }}
-                </p>
-                <p>Телефон: {{ props.row.phone }}</p>
-                <p>Название: {{ props.row.name }}</p>
-                <p>
-                  Дата:
-                  {{
-                    new Date(props.row.createdAt).toLocaleString("ru-RU", {
-                      day: "2-digit",
-                      month: "2-digit",
-                      year: "numeric",
-                    })
-                  }}
-                </p>
-                <p>Цена: {{ props.row.totalPrice }} грн</p>
-              </div>
-            </q-td>
-          </q-tr>
-        </template>
-      </app-table>
-    </div>
+    <!-- Узкий экран: панель поверх, справа -->
+    <Sheet v-if="!inlinePanel" :open="!!selected" @update:open="(open) => !open && (selected = null)">
+      <SheetContent side="right" class="w-full gap-0 border-0 p-0 sm:max-w-[440px] [&>button:last-child]:hidden">
+        <SheetTitle class="sr-only">Просчёт</SheetTitle>
+        <PreOrderDetails v-if="selected" v-bind="detailsProps" class="h-full rounded-none border-0" />
+      </SheetContent>
+    </Sheet>
   </div>
 </template>
 
 <script setup lang="ts">
+import { computed, ref, shallowRef, watch } from "vue";
+import type { DateRange } from "reka-ui";
+import { useMediaQuery } from "@vueuse/core";
+import { ArrowLeftRight, ChevronDown, Ellipsis, ExternalLink, Plus, Trash2 } from "@/lib/icons";
+import { Button } from "@/components/ui/button";
+import { RangeCalendar } from "@/components/ui/range-calendar";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import SearchInput from "@/components/base/SearchInput.vue";
+import type { PreOrderWithRelations } from "@/types/api";
 import { usePreOrders } from "@/stores/PreOrders";
 import { useUserStore } from "@/stores/User";
 import { useOwner } from "@/stores/Owner";
+import { pending } from "@/services/loading";
+import { formatUAH } from "@/utils/money";
+import StatusTabs from "@/pages/TableOrders/components/StatusTabs.vue";
+import FilterPopover from "@/pages/TableOrders/components/FilterPopover.vue";
+import ListTable from "@/pages/TableOrders/components/ListTable.vue";
+import type { ListColumn } from "@/pages/TableOrders/components/ListTable.vue";
+import { confirmDelete } from "@/services/confirm";
+import { avatarStyle, initial } from "@/pages/TableOrders/avatar";
+import PreOrderDetails from "./components/PreOrderDetails.vue";
 
 import { usePreOrderFilters } from "./composables/usePreOrderFilters";
-import type { PreOrderStatusOption } from "./composables/usePreOrderFilters";
 import { usePreOrderActions } from "./composables/usePreOrderActions";
 import { usePreOrderPagination } from "./composables/usePreOrderPagination";
 import { usePreOrderStoreInit } from "./composables/usePreOrderStoreInit";
@@ -218,17 +179,15 @@ const {
   statusOptions,
   selectedStatus,
   searchQuery,
-  showCalendar,
   updateFormattedDateRange,
   handleStoreChange,
   filterStatus,
+  clearStatus,
   handlerSearch,
   resetFilters,
 } = usePreOrderFilters();
-// в шаблоне selectedStatus приводится к PreOrderStatusOption: к @update:model-value q-select (без emit-value) уже положил объект опции
 
-const { addItem, openOrder, moveItem, removeItem } =
-  usePreOrderActions();
+const { addItem, openOrder, moveItem, removeItem } = usePreOrderActions();
 
 const { onRequest } = usePreOrderPagination();
 
@@ -237,40 +196,106 @@ usePreOrderStoreInit();
 const store = usePreOrders();
 const storeOwner = useOwner();
 const storeUser = useUserStore();
+const isAllStores = computed(() => storeUser.user?.address === "Все магазины");
+const filtersOpen = ref(false);
+
+// Фильтры в панели (без статуса): их число — на кнопке
+const filterCount = computed(() => [selectedStores.value != null, formattedDateRange.value].filter(Boolean).length);
+const hasFilters = computed(() => typeof selectedStatus.value !== "string" || filterCount.value > 0);
+
+// null — «Все»
+const onStatusFilter = (value: string | null) => {
+  if (value === null) return clearStatus();
+  const option = statusOptions.value.find((o) => o.value === value);
+  if (option) filterStatus(option);
+};
+const onStoreFilter = (value: unknown) => {
+  selectedStores.value = value ? String(value) : null;
+  handleStoreChange(selectedStores.value);
+};
+
+// Период: календарь отдаёт даты, фильтр ждёт строки YYYY-MM-DD
+const period = shallowRef<DateRange>({ start: undefined, end: undefined });
+const onPeriod = (range: DateRange) => {
+  if (!range.start || !range.end) return;
+  selectedDateRange.value = { from: range.start.toString(), to: range.end.toString() };
+  updateFormattedDateRange(selectedDateRange.value);
+  filtersOpen.value = false;
+};
+const onReset = () => {
+  period.value = { start: undefined, end: undefined };
+  selectedStores.value = null;
+  filtersOpen.value = false;
+  resetFilters();
+};
+
+// Просчёт в панели справа: открывается по клику на строку, по умолчанию закрыта (как у заказов).
+const selected = ref<PreOrderWithRelations | null>(null);
+const inlinePanel = useMediaQuery("(min-width: 1280px)");
+// Список перезапросили (фильтр, страница, удаление): в панели — та же строка из нового списка, нет её — панель закрывается.
+watch(
+  () => store.rows,
+  (list) => {
+    if (selected.value) selected.value = list.find((r) => r.id === selected.value?.id) ?? null;
+  }
+);
+
+const onRemove = (row: PreOrderWithRelations) =>
+  confirmDelete(`Удалить просчёт «${row.name || "без названия"}»?`, () => {
+    if (selected.value?.id === row.id) selected.value = null;
+    removeItem(row.id);
+  });
+const detailsProps = computed(() => {
+  const row = selected.value as PreOrderWithRelations;
+  return {
+    row,
+    onClose: () => (selected.value = null),
+    onOpen: () => openOrder(row),
+    onMove: () => moveItem(row),
+    onRemove: () => onRemove(row),
+  };
+});
+
+const clientName = (row: PreOrderWithRelations) => `${row.first_name ?? ""} ${row.second_name ?? ""}`.trim();
+const avatarClass = "grid size-9 shrink-0 place-items-center rounded-full text-sm font-semibold text-white";
+
+// Колонки как у заказов. При открытой панели — короткий набор: остальное видно в панели.
+const compactColumns = ["number", "client", "totalPrice", "status", "action"];
+const columns = computed<ListColumn[]>(() => {
+  const all: ListColumn[] = [
+    { name: "number", label: "Номер", skeleton: "order" },
+    { name: "client", label: "Клиент", skeleton: "client" },
+    { name: "name", label: "Название" },
+    { name: "totalPrice", label: "Сумма", class: "text-right tabular-nums font-semibold", skeleton: "amount" },
+    { name: "status", label: "Статус", skeleton: "badge" },
+    { name: "source", label: "Источник" },
+    { name: "storeAddress", label: "Магазин" },
+    { name: "action", label: "", class: "w-12 text-right", skeleton: "action" },
+  ];
+  return inlinePanel.value && selected.value ? all.filter((col) => compactColumns.includes(col.name)) : all;
+});
 </script>
 
-<style lang="scss" scoped>
-.search {
-  width: 320px;
+<style scoped>
+.is-draft {
+  --pill: var(--warning);
+}
+.is-ordered {
+  --pill: var(--success);
 }
 
-.filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-
-  .filter {
-    width: 240px;
-  }
-
-  @media (max-width: 600px) {
-    > *,
-    .filter {
-      width: 100%;
-    }
-  }
-}
-
-.details {
+.field {
   display: grid;
-  gap: 4px;
-  padding: 8px 12px;
-  color: var(--muted);
-  white-space: normal;
-
-  strong {
-    color: var(--text);
-  }
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.field__control {
+  height: 40px;
+  justify-content: flex-start;
+  border-radius: 10px;
+  color: var(--foreground);
+  font-size: 14px;
+  font-weight: 400;
 }
 </style>

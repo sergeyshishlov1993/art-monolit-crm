@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { toNumber, round2, quantity } from "./money";
+import { toNumber, toMoney, round2, quantity } from "./money";
 
 describe("money", () => {
   it("десятичные и пробелы", () => {
@@ -20,5 +20,11 @@ describe("money", () => {
   it("округление до копеек", () => {
     expect(round2(0.1 + 0.2)).toBe(0.3);
     expect(round2(3 * 33.33)).toBe(99.99);
+  });
+  it("половина копейки — вверх, как в базе (DECIMAL)", () => {
+    expect(round2(10.555)).toBe(10.56);
+    expect(round2(1.005)).toBe(1.01);
+    expect(round2(-10.555)).toBe(-10.56);
+    expect(toMoney("10,555")).toBe(10.56);
   });
 });

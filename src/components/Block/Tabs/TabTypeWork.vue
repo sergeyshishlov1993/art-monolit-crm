@@ -1,6 +1,14 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, reactive, watchEffect } from "vue";
-import type { QTableColumn } from "quasar";
+import { round2, toMoney } from "@/utils/money";
+import { Plus, Trash2 } from "@/lib/icons";
+import type { TableColumn } from "@/types/table";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { TableCell, TableRow } from "@/components/ui/table";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import IconButton from "@/components/base/IconButton.vue";
+import { confirmDelete } from "@/services/confirm";
 import TabTableSelector from "@/components/Block/Tabs/TabTableSelector/index.vue";
 import TheModalWindow from "@/components/Block/Tabs/TabTableSelector/components/TheModalWindow.vue";
 import { useTableState } from "./composables/useTableState";
@@ -59,8 +67,13 @@ const sortedRows = computed(() => {
 
 const groupCount = (title: string) => data.value.filter((row) => row.parentTitle === title).length;
 
+// Группы — табами над таблицей: видны строки текущего таба, новая строка и список вариантов — тоже его
+const groups = ["На стелі", "На плиті"];
+const activeGroup = ref(groups[0]);
+const visibleRows = computed(() => data.value.filter((row) => !row.header && row.parentTitle === activeGroup.value));
+
 const selected = ref("Выбрать");
-const columns = ref<QTableColumn[]>([
+const columns = ref<TableColumn[]>([
   {
     name: "name",
     align: "left",
@@ -118,7 +131,7 @@ function addItem() {
     accountNumber: data.value.length + 1,
     name: "Выбрать",
     price: 0,
-    parentTitle: "На плиті",
+    parentTitle: activeGroup.value,
   });
   data.value.push(newItem);
 
@@ -188,10 +201,8 @@ function createCell(val: TabRow, state: boolean, id: string | undefined) {
 }
 
 const calcTotalPrice = () => {
-  totalPrice.value = data.value.reduce((sum, row) => {
-    const price = parseFloat(row.price as string) || 0; // число и null тоже уходят в parseFloat, как и раньше
-    return sum + price;
-  }, 0);
+  // Как итог заказа: цена до копеек, «1 000,50» = 1000.5
+  totalPrice.value = round2(data.value.reduce((sum, row) => sum + toMoney(row.price as string), 0));
 };
 
 const openWindol = (val: boolean, id: string | undefined) => {
@@ -234,91 +245,67 @@ onMounted(() => {
     @create="createCell"
   />
 
-  <div>
-    <q-btn
-      flat
-      no-caps
-      color="primary"
-      icon="add"
-      label="Добавить строку"
-      class="add-row"
-      @click="addItem"
-    />
+  <div class="flex flex-col gap-3">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <Tabs v-model="activeGroup">
+        <TabsList>
+          <TabsTrigger v-for="group in groups" :key="group" :value="group" class="px-3.5">
+            {{ group }}
+            <span class="text-muted-foreground text-xs tabular-nums">{{ groupCount(group) }}</span>
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
+      <Button variant="ghost" @click="addItem"><Plus />Добавить строку</Button>
+    </div>
 
-    <app-table
-      :key="tableKey"
-      :rows="sortedRows"
-      :columns="columns"
-      row-key="id"
-      hide-bottom
-      v-model:pagination="pagination"
-    >
-      <template v-slot:body="props">
-        <q-tr v-if="props.row.header" class="group-row">
-          <q-td :colspan="columns.length">
-            {{ props.row.header }}
-            <span class="group-row__count">{{ groupCount(props.row.header) }}</span>
-          </q-td>
-        </q-tr>
+    <!-- смена таба: таблица группы плавно проявляется -->
+    <transition name="tab">
+      <div :key="activeGroup">
+        <app-table
+          :key="tableKey"
+          :rows="visibleRows"
+          :columns="columns"
+          row-key="id"
+          hide-bottom
+          no-data-label="Пока пусто — добавьте строку"
+          v-model:pagination="pagination"
+        >
+          <template #body="{ row }">
+            <TableRow>
+              <TableCell>
+                <TabTableSelector
+                  :options="options.filter((group) => group.title === activeGroup)"
+                  v-model="row.name"
+                  :selected="row.name || selected"
+                  :accountNumber="data.length"
+                  tab="typeWork"
+                  :id="row.id"
+                  @selectedValue="addSelectedValue"
+                  @showModal="openWindol"
+                />
+              </TableCell>
+              <TableCell>
+                <Input
+                  v-model.number="row.price"
+                  v-numeric
+                  class="cell-input min-w-24"
+                  aria-label="Цена"
+                  @keypress="allowOnlyNumbers"
+                  @update:model-value="emitValue(row, 'price', row.id)"
+                />
+              </TableCell>
+              <TableCell>
+                <IconButton :icon="Trash2" label="Удалить" danger @click="confirmDelete('Удалить строку?', () => removeItem(row.id))" />
+              </TableCell>
+            </TableRow>
+          </template>
+        </app-table>
+      </div>
+    </transition>
 
-        <q-tr v-else>
-          <q-td>
-            <TabTableSelector
-              :options="options"
-              v-model="props.row.name"
-              :selected="props.row.name || selected"
-              :accountNumber="data.length"
-              tab="typeWork"
-              :id="props.row.id"
-              @selectedValue="addSelectedValue"
-              @showModal="openWindol"
-            />
-          </q-td>
-
-          <q-td>
-            <q-input
-              v-model.number="props.row.price"
-              input-class="text-left"
-              dense
-              borderless
-              @keypress="allowOnlyNumbers"
-              @update:modelValue="
-                emitValue(props.row, 'price', props.row.id)
-              "
-            />
-          </q-td>
-          <q-td>
-            <q-btn
-              flat
-              round
-              dense
-              color="negative"
-              icon="delete"
-              @click="removeItem(props.row.id)"
-            ></q-btn>
-          </q-td>
-        </q-tr>
-      </template>
-    </app-table>
-
-    <div class="total">
-      <span class="text-muted">Общая сумма</span>
-      <strong>{{ formatTotalPrice }} ₴</strong>
+    <div class="flex items-baseline justify-end gap-3 border-t pt-4">
+      <span class="text-muted-foreground">Общая сумма</span>
+      <strong class="text-success text-xl font-semibold tabular-nums">{{ formatTotalPrice }} ₴</strong>
     </div>
   </div>
 </template>
-
-<style lang="scss" scoped>
-.add-row {
-  margin-bottom: 8px;
-}
-
-.total {
-  display: flex;
-  justify-content: flex-end;
-  align-items: baseline;
-  gap: 12px;
-  margin-top: 12px;
-  font-size: 15px;
-}
-</style>

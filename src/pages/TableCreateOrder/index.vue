@@ -1,12 +1,36 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, onUnmounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { useQuasar } from "quasar";
-import type { QForm } from "quasar";
+import { toast } from "vue-sonner";
+import {
+  Discount,
+  FileDown,
+  Loader2,
+  MapPoint,
+  Notes,
+  Phone,
+  Save,
+  Store,
+  Tag,
+  User,
+  Users,
+  Wallet,
+  X,
+} from "@/lib/icons";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import FormSection from "@/components/Block/Form/FormSection.vue";
+import FormField from "@/components/Block/Form/FormField.vue";
+import SummaryCard from "@/components/Block/Form/SummaryCard.vue";
+import OrderFormSkeleton from "@/components/Block/Form/OrderFormSkeleton.vue";
+import OrderTabs from "@/components/Block/Tabs/OrderTabs.vue";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { OrderWithRelations } from "@/types/api";
 import { useOrders } from "@/stores/Orders";
 import { usePreOrders } from "@/stores/PreOrders";
 import { useUserStore } from "@/stores/User";
+import { toNumber } from "@/utils/money";
 
 import TabDead from "@/components/Block/Tabs/TabDead.vue";
 import TabMaterials from "@/components/Block/Tabs/TabMaterials.vue";
@@ -14,7 +38,6 @@ import TabTypeWork from "@/components/Block/Tabs/TabTypeWork.vue";
 import TabServices from "@/components/Block/Tabs/TabServices.vue";
 import TabPhotos from "@/components/Block/Tabs/TabPhotos/index.vue";
 
-const $q = useQuasar();
 const route = useRoute();
 const router = useRouter();
 const store = useOrders();
@@ -80,22 +103,17 @@ const dataTable = reactive<CreateOrderDataTable>({
 
 const order = ref<Partial<OrderWithRelations>>({});
 const orderNumber = ref<string>();
-const selectedSource = ref("Магазин");
+const selectedSource = ref<string | null>("Магазин");
 const source = ["Google", "Facebook", "Instagram", "Рекомендация", "Магазин"];
 
-const tabs = [
-  { name: "Умерший" },
-  { name: "Материалы" },
-  { name: "Виды работ" },
-  { name: "Услуги" },
-  { name: "Фото" },
-];
+const tabs = [{ name: "Умерший" }, { name: "Материалы" }, { name: "Виды работ" }, { name: "Услуги" }, { name: "Фото" }];
 
 import { useOrderManagement } from "./composables/useOrderManagement";
 import type { CreateOrderDataTable } from "./composables/useOrderManagement";
 import { useCalcTotalPrice } from "./composables/useCalcTotalPrice";
 import { useTableManagement } from "./composables/useTableManagement";
 import { usePDFGenerator } from "./composables/usePDFGenerator";
+import { maskPhone, phoneRegex, useFormRules } from "./composables/useFormRules";
 
 const {
   calcFinalPrice,
@@ -111,27 +129,15 @@ const {
 } = useCalcTotalPrice(dataTable);
 // в шаблоне событие input скидки/предоплаты приводится к Event с target: HTMLInputElement — обработчик висит на <input>
 
-const {
-  addItem,
-  removeItem,
-  updateInput,
-  createCell,
-  addSelectedValue,
-  saveState,
-} = useTableManagement(dataTable, calcTotalPrice, calcFinalPrice);
+const { addItem, removeItem, updateInput, createCell, addSelectedValue, saveState } = useTableManagement(
+  dataTable,
+  calcTotalPrice,
+  calcFinalPrice,
+);
 
-const {
-  addMovedOrder,
-  saveOrder,
-  isProcessing,
-  isMoved,
-  isOrderCreated,
-  sortPhotos,
-  addPhoto,
-} = useOrderManagement(
+const { addMovedOrder, saveOrder, isProcessing, movedId, isOrderCreated, sortPhotos, addPhoto } = useOrderManagement(
   dataTable,
   store,
-  $q,
   selectedSource,
   userStore,
   totalPrice,
@@ -139,8 +145,10 @@ const {
   prepayment,
   sale,
   route,
-  router
+  router,
 );
+
+const isLoading = ref(isOrderCreated.value || !!movedId);
 
 const { generatePDF } = usePDFGenerator(
   accountNumber,
@@ -149,7 +157,7 @@ const { generatePDF } = usePDFGenerator(
   prepayment,
   sale,
   finalPrice,
-  orderNumber
+  orderNumber,
 );
 
 const activeTabComponent = computed(() => {
@@ -185,9 +193,35 @@ const activeTabProps = computed(() => {
   }
 });
 
-// Подсветить незаполненные поля, затем обычная проверка и сохранение.
-const form = ref<QForm | null>(null);
-const onSave = () => form.value!.validate().then(saveOrder); // q-form смонтирован: onSave зовут кнопка и Ctrl+S на странице
+// Правила полей (как были у q-input)
+const filled = (val?: string | null) => !!val && val.length > 0;
+const { error, touch, validate } = useFormRules({
+  name: () => filled(dataTable.customer.name) || "Введите название",
+  first_name: () => filled(dataTable.customer.first_name) || "Введите имя",
+  second_name: () => filled(dataTable.customer.second_name) || "Введите фамилию",
+  phone: () =>
+    (!filled(dataTable.customer.phone) && "Введите номер телефона") ||
+    phoneRegex.test(dataTable.customer.phone ?? "") ||
+    "Неверный формат номера",
+  address: () => filled(dataTable.customer.address) || "Введите адрес",
+  comment: () =>
+    (!filled(dataTable.customer.comment) && "Введите комментарий к заказу") ||
+    (dataTable.customer.comment ?? "").length >= 3 ||
+    "Минимум 3 символа",
+});
+const onPhoneInput = (event: Event) => {
+  const input = event.target as HTMLInputElement;
+  input.value = maskPhone(input.value);
+  dataTable.customer.phone = input.value;
+};
+
+// Подсветить незаполненные поля, затем обычная проверка и сохранение (как q-form validate().then(saveOrder): сохраняет в любом случае,
+// свою проверку делает saveOrder). onSave зовут кнопка и Ctrl+S на странице.
+const onSave = () => {
+  if (isLoading.value) return;
+  validate();
+  return saveOrder();
+};
 
 // «Отменить» у нового заказа выбрасывает черновик (у сохранённого заказа черновика нет).
 const onCancel = () => {
@@ -208,61 +242,62 @@ const handleSaveShortcut = (event: KeyboardEvent) => {
 onMounted(async () => {
   window.addEventListener("keydown", handleSaveShortcut);
 
-  if (isOrderCreated.value) {
-    await distributeData();
+  try {
+    if (isOrderCreated.value) {
+      await distributeData();
+      return;
+    }
 
-    store.clearDraft();
-  }
-
-  const savedData = store.getSavedDraft();
-  if (!order.value.isPublic && savedData) {
-    Object.assign(dataTable, savedData);
-
-    // в черновике суммы — то, что лежало в ref (число или строка с бэка); кладутся как есть
-    totalPrice.value = savedData.totalPrice as number;
-    prepayment.value = savedData.prepayment as number;
-    finalPrice.value = savedData.finalPrice as number;
-    sale.value = savedData.sale as number;
-    $q.notify({
-      message: "Черновик заказа восстановлен",
-      color: "positive",
-      icon: "restore",
-      position: "top-right",
-      timeout: 2000,
-    });
-    return;
-  }
-
-  if (isMoved.value) {
-    addMovedOrder(storePreOrder.movedPreOrders);
+    const savedData = store.getSavedDraft();
+    if (savedData && (savedData.preOrderId ?? null) === movedId) {
+      dataTable.customer = savedData.customer;
+      dataTable.rowsDead = savedData.rowsDead ?? dataTable.rowsDead;
+      dataTable.rowsMaterials = savedData.rowsMaterials ?? dataTable.rowsMaterials;
+      dataTable.rowsServices = savedData.rowsServices ?? dataTable.rowsServices;
+      dataTable.rowsWorks = savedData.rowsWorks ?? dataTable.rowsWorks;
+      if (savedData.rowsPhotos.carvings && savedData.rowsPhotos.artistic) {
+        dataTable.rowsPhotos = { carvings: savedData.rowsPhotos.carvings, artistic: savedData.rowsPhotos.artistic };
+      }
+      if (savedData.source !== undefined) selectedSource.value = savedData.source;
+      prepayment.value = toNumber(savedData.prepayment);
+      sale.value = toNumber(savedData.sale);
+      calcTotalPrice();
+      toast.success("Черновик заказа восстановлен", { duration: 2000 });
+    } else if (movedId) {
+      addMovedOrder(await storePreOrder.fetchPreOrder(movedId));
+      calcTotalPrice();
+    }
+  } catch (error) {
+    console.error("Ошибка загрузки формы заказа:", error);
+    await router.replace(movedId ? "/calculate" : "/orders");
+  } finally {
+    isLoading.value = false;
   }
 });
 
-if (isMoved.value) {
-  addMovedOrder(storePreOrder.movedPreOrders);
-}
-
 function changeTab(name: string) {
   currentTab.value = name;
-}
-
-function selectSource(select: string) {
-  selectedSource.value = select;
 }
 
 async function distributeData() {
   await store.getOrdersById(route.query.id as string); // id в URL — одна строка
 
   order.value = store.oneOrder;
+  if (order.value.archivedAt) {
+    await router.replace({ name: "readOrder", query: { id: order.value.id } });
+    return;
+  }
   // расхождение с бэком: pay/prepayment/sale с бэка — строки, а ref числовой; кладутся как есть
   finalPrice.value = order.value.pay as unknown as number;
   prepayment.value = order.value.prepayment as unknown as number;
   sale.value = order.value.sale as unknown as number;
   totalPrice.value = +order.value.totalPrice!; // null с бэка даёт 0, как и раньше
+  // «Итого» пересчитывается из суммы, скидки и предоплаты: в сохранённом pay бывает устаревшее значение
+  calcFinalPrice();
   orderNumber.value = order.value.order_number;
+  selectedSource.value = order.value.source ?? null;
 
-  const { address, comment, first_name, second_name, name, phone, isPublic } =
-    order.value;
+  const { address, comment, first_name, second_name, name, phone, isPublic } = order.value;
   dataTable.customer = {
     address,
     comment,
@@ -286,189 +321,172 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <q-form ref="form" greedy class="page">
-    <div>
-      <q-breadcrumbs class="breadcrumbs" align="left">
-        <template #separator>
-          <q-icon name="chevron_right" />
+  <div class="page">
+    <div class="page-header">
+      <div class="min-w-0">
+        <h2 class="text-xl font-semibold tracking-tight">
+          Заказ №{{ orderNumber ? String(orderNumber).toUpperCase() : "Новый" }}
+        </h2>
+        <p class="text-muted-foreground truncate text-sm">
+          Заказ {{ accountNumber }}<template v-if="dataTable.customer.name"> · {{ dataTable.customer.name }}</template>
+        </p>
+      </div>
+    </div>
+
+    <OrderFormSkeleton v-if="isLoading" />
+
+    <div v-else class="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div class="flex min-w-0 flex-col gap-5">
+        <FormSection :icon="Tag" title="Название продукта">
+          <FormField id="order-name" label="Название" :icon="Tag" :error="error('name')" class="max-w-md">
+            <Input
+              id="order-name"
+              v-model="dataTable.customer.name as string"
+              :aria-invalid="!!error('name') || undefined"
+              @blur="touch('name')"
+            />
+          </FormField>
+        </FormSection>
+
+        <FormSection>
+          <OrderTabs :tabs="tabs" :model-value="currentTab" class="mb-4" @update:model-value="changeTab" />
+
+          <transition name="tab">
+            <keep-alive>
+              <component
+                :is="activeTabComponent"
+                v-bind="activeTabProps"
+                @addItem="addItem"
+                @selectValue="addSelectedValue"
+                @updateInput="updateInput"
+                @createCell="createCell"
+                @remove="removeItem"
+                @updateParents="addPhoto"
+                @updateRows="saveState"
+              />
+            </keep-alive>
+          </transition>
+        </FormSection>
+
+        <FormSection :icon="Users" title="Заказчик">
+          <div class="grid gap-x-4 gap-y-[18px] sm:grid-cols-2 lg:grid-cols-3">
+            <FormField id="order-first-name" label="Имя заказчика" :icon="User" :error="error('first_name')">
+              <Input
+                id="order-first-name"
+                v-model="dataTable.customer.first_name as string"
+                :aria-invalid="!!error('first_name') || undefined"
+                @blur="touch('first_name')"
+              />
+            </FormField>
+            <FormField id="order-second-name" label="Фамилия заказчика" :icon="User" :error="error('second_name')">
+              <Input
+                id="order-second-name"
+                v-model="dataTable.customer.second_name as string"
+                :aria-invalid="!!error('second_name') || undefined"
+                @blur="touch('second_name')"
+              />
+            </FormField>
+            <FormField id="order-phone" label="Номер телефона *" :icon="Phone" :error="error('phone')">
+              <!-- Нативное поле (вид как у Input): маска переписывает значение прямо в input -->
+              <input
+                id="order-phone"
+                :value="dataTable.customer.phone ?? ''"
+                type="tel"
+                class="native-input"
+                placeholder="+380(__)-___-__-__"
+                :aria-invalid="!!error('phone') || undefined"
+                @input="onPhoneInput"
+                @blur="touch('phone')"
+              />
+            </FormField>
+            <FormField
+              id="order-address"
+              label="Адрес доставки"
+              :icon="MapPoint"
+              :error="error('address')"
+              class="lg:col-span-2"
+            >
+              <Input
+                id="order-address"
+                v-model="dataTable.customer.address as string"
+                :aria-invalid="!!error('address') || undefined"
+                @blur="touch('address')"
+              />
+            </FormField>
+            <FormField id="order-source" label="Источник" :icon="Store">
+              <Select v-model="selectedSource">
+                <SelectTrigger id="order-source" class="w-full"><SelectValue placeholder="Выберите источник" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem v-if="selectedSource && !source.includes(selectedSource)" :value="selectedSource">{{ selectedSource }}</SelectItem>
+                  <SelectItem v-for="opt in source" :key="opt" :value="opt">{{ opt }}</SelectItem>
+                </SelectContent>
+              </Select>
+            </FormField>
+            <FormField
+              id="order-comment"
+              label="Примечание"
+              :icon="Notes"
+              :error="error('comment')"
+              class="sm:col-span-2 lg:col-span-3"
+            >
+              <Textarea
+                id="order-comment"
+                v-model="dataTable.customer.comment as string"
+                class="min-h-24"
+                :aria-invalid="!!error('comment') || undefined"
+                @blur="touch('comment')"
+              />
+            </FormField>
+          </div>
+        </FormSection>
+      </div>
+
+      <SummaryCard :total="formatFinalPrice">
+        <div class="summary-row">
+          <span class="text-muted-foreground flex items-center gap-2"><Wallet class="size-4" />Сумма</span>
+          <span class="font-medium tabular-nums">{{ formatTotalPrice }} ₴</span>
+        </div>
+        <div class="summary-row">
+          <label for="order-sale" class="text-muted-foreground flex items-center gap-2"
+            ><Discount class="size-4" />Скидка</label
+          >
+          <div class="text-destructive flex items-center gap-1.5">
+            −<input
+              id="order-sale"
+              placeholder="0"
+              v-numeric
+              class="input-price"
+              :value="formatSale"
+              @input="(event) => calcFinalPrice(event as unknown as Event & { target: HTMLInputElement }, 'sale')"
+            />₴
+          </div>
+        </div>
+        <div class="summary-row">
+          <label for="order-prepayment" class="text-muted-foreground flex items-center gap-2"
+            ><Wallet class="size-4" />Предоплата</label
+          >
+          <div class="flex items-center gap-1.5">
+            <input
+              id="order-prepayment"
+              placeholder="0"
+              v-numeric
+              class="input-price"
+              :value="formattedPrepayment"
+              @input="(event) => calcFinalPrice(event as unknown as Event & { target: HTMLInputElement }, 'prepayment')"
+            />₴
+          </div>
+        </div>
+
+        <template #actions>
+          <Button class="w-full" :disabled="isProcessing" @click="onSave">
+            <Loader2 v-if="isProcessing" class="animate-spin" /><Save v-else />Сохранить
+          </Button>
+          <Button variant="outline" class="w-full" @click="generatePDF"><FileDown />PDF</Button>
+          <Button variant="ghost" class="w-full" @click="onCancel"><X class="size-5" />Отменить</Button>
         </template>
-        <q-breadcrumbs-el to="/orders" clickable> Заказы </q-breadcrumbs-el>
-        <q-breadcrumbs-el to="/create" clickable>
-          Заказ {{ accountNumber }} ({{ dataTable.customer.name }})
-        </q-breadcrumbs-el>
-      </q-breadcrumbs>
-      <h1 class="page-title">
-        Заказ №{{ orderNumber ? String(orderNumber).toUpperCase() : "Новый" }}
-      </h1>
+      </SummaryCard>
     </div>
-
-    <q-card flat class="section">
-      <h2 class="section-title">Название продукта</h2>
-      <q-input
-        class="name-input"
-        outlined
-        dense
-        v-model="dataTable.customer.name"
-        label="Название"
-        lazy-rules
-        :rules="[(val) => (val && val.length > 0) || 'Введите название']"
-      ></q-input>
-    </q-card>
-
-    <q-card flat class="section">
-      <q-tabs
-        :model-value="currentTab"
-        @update:model-value="changeTab"
-        dense
-        no-caps
-        align="left"
-        active-color="primary"
-        indicator-color="primary"
-        class="tabs text-muted"
-      >
-        <q-tab v-for="tab in tabs" :key="tab.name" :name="tab.name" :label="tab.name" />
-      </q-tabs>
-
-      <keep-alive>
-        <component
-          :is="activeTabComponent"
-          v-bind="activeTabProps"
-          @addItem="addItem"
-          @selectValue="addSelectedValue"
-          @updateInput="updateInput"
-          @createCell="createCell"
-          @remove="removeItem"
-          @updateParents="addPhoto"
-          @updateRows="saveState"
-        />
-      </keep-alive>
-    </q-card>
-
-    <q-card flat class="section">
-      <h2 class="section-title">Заказчик</h2>
-      <div class="customer-grid">
-        <q-input
-          outlined
-          dense
-          v-model="dataTable.customer.first_name"
-          label="Имя заказчика"
-          lazy-rules
-          :rules="[(val) => (val && val.length > 0) || 'Введите имя']"
-        ></q-input>
-        <q-input
-          outlined
-          dense
-          v-model="dataTable.customer.second_name"
-          label="Фамилия заказчика"
-          lazy-rules
-          :rules="[(val) => (val && val.length > 0) || 'Введите фамилию']"
-        ></q-input>
-        <q-input
-          outlined
-          dense
-          v-model="dataTable.customer.phone"
-          label="Номер телефона *"
-          lazy-rules
-          mask="+380(##)-###-##-##"
-          :rules="[
-            (val) => (val !== null && val !== '') || 'Введите номер телефона',
-            (val) =>
-              /^\+380\(\d{2}\)-\d{3}-\d{2}-\d{2}$/.test(val) ||
-              'Неверный формат номера',
-          ]"
-          type="tel"
-        ></q-input>
-        <q-input
-          outlined
-          dense
-          v-model="dataTable.customer.address"
-          label="Адрес доставки"
-          lazy-rules
-          :rules="[(val) => (val && val.length > 0) || 'Введите адрес']"
-        ></q-input>
-        <q-select
-          outlined
-          dense
-          v-model="selectedSource"
-          :options="source"
-          label="Источник"
-          @update:model-value="selectSource(selectedSource)"
-        ></q-select>
-        <q-input
-          outlined
-          dense
-          v-model="dataTable.customer.comment"
-          label="Примечание"
-          type="textarea"
-          autogrow
-          class="note"
-          lazy-rules
-          :rules="[
-            (val) => (val && val.length > 0) || 'Введите комментарий к заказу',
-            (val) => val.length >= 3 || 'Минимум 3 символа',
-          ]"
-        ></q-input>
-      </div>
-    </q-card>
-
-    <q-card flat class="section summary">
-      <h2 class="section-title">Итого</h2>
-      <div class="summary-row">
-        <span class="text-muted">Общая сумма</span>
-        <span>{{ formatTotalPrice }} ₴</span>
-      </div>
-      <div class="summary-row">
-        <span class="text-muted">Скидка</span>
-        <div>
-          <input
-            placeholder="0"
-            class="input-price"
-            :value="formatSale"
-            @input="(event) => calcFinalPrice(event as Event & { target: HTMLInputElement }, 'sale')"
-          />
-          ₴
-        </div>
-      </div>
-      <div class="summary-row">
-        <span class="text-muted">Предоплата</span>
-        <div>
-          <input
-            placeholder="0"
-            class="input-price"
-            :value="formattedPrepayment"
-            @input="(event) => calcFinalPrice(event as Event & { target: HTMLInputElement }, 'prepayment')"
-          />
-          ₴
-        </div>
-      </div>
-      <div class="summary-row summary-row--final">
-        <span>Итоговая сумма</span>
-        <span class="summary-total">{{ formatFinalPrice }} ₴</span>
-      </div>
-    </q-card>
-
-    <div class="actions">
-      <q-btn
-        outline
-        color="primary"
-        no-caps
-        label="PDF"
-        icon="picture_as_pdf"
-        @click="generatePDF"
-      />
-      <q-btn flat no-caps label="Отменить" @click="onCancel" />
-      <q-btn
-        :disable="isProcessing"
-        unelevated
-        color="primary"
-       
-        no-caps
-        label="Сохранить"
-        icon="save"
-        @click="onSave"
-      />
-    </div>
-  </q-form>
+  </div>
 </template>
 
 <style lang="scss" scoped>

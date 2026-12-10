@@ -1,6 +1,6 @@
 import axios from "axios";
 import type { AxiosError, AxiosResponse, InternalAxiosRequestConfig } from "axios";
-import { Notify } from "quasar";
+import { toast } from "vue-sonner";
 import { ApiUrl } from "@/services/api";
 import { logout } from "@/services/authService";
 import router from "@/router";
@@ -37,7 +37,7 @@ axios.interceptors.response.use((response) => {
   if (!isApi(config) || config.url!.includes("/auth/")) throw error;
   if (response?.status !== 401 || config._retried) {
     // Единый тост для любой ошибки API — в компонентах свои тосты ошибок не нужны.
-    Notify.create({ type: "negative", message: response?.data?.message || response?.data?.error || "Сервер недоступен" });
+    toast.error(response?.data?.message || response?.data?.error || "Сервер недоступен");
     throw error;
   }
 

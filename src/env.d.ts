@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+/// <reference types="unplugin-icons/types/vue" />
 
 // В pdfmake нет типов: описано только то, что вызывает utils/pdf.ts
 declare module "pdfmake/build/pdfmake" {

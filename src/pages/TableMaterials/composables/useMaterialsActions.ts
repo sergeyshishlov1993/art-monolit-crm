@@ -1,18 +1,10 @@
 import { ref } from "vue";
 import { useMaterials } from "@/stores/Materials";
-import type { MaterialTableRow, NewMaterialRow } from "@/stores/Materials";
+import type { MaterialTableRow } from "@/stores/Materials";
 
 export function useMaterialsActions() {
   const storeMaterials = useMaterials();
   const isProcessing = ref(false);
-
-  async function handleAdd(item: NewMaterialRow) {
-    // строка остаётся новой (с кнопкой «Добавить»), если бэк не сохранил
-    if (!(await storeMaterials.handleAdd(item))) return;
-
-    const row = storeMaterials.rows.find((el) => el.id === item.id);
-    if (row) row.isCreated = false;
-  }
 
   async function handleUpdate(row: MaterialTableRow) {
     try {
@@ -46,7 +38,6 @@ export function useMaterialsActions() {
   }
 
   return {
-    handleAdd,
     handleUpdate,
     allowOnlyNumbers,
     handlerFocusInput,

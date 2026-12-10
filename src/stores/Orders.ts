@@ -1,8 +1,7 @@
 import { defineStore } from "pinia";
 import { ref } from "vue";
-import type { Ref } from "vue";
-import { useQuasar } from "quasar";
-import type { QTableColumn } from "quasar";
+import { toast } from "vue-sonner";
+import type { TableColumn } from "@/types/table";
 
 import axios from "axios";
 import type { AxiosError } from "axios";
@@ -20,6 +19,7 @@ import type {
   OrderRemoveResponse,
   OrderResponse,
   OrderService,
+  OrdersCalcQuery,
   OrdersCalcResponse,
   OrdersListQuery,
   OrdersListResponse,
@@ -28,7 +28,6 @@ import type {
   OrderUpdateResponse,
   OrderWithRelations,
   OrderWork,
-  PreOrderStatusResponse,
 } from "@/types/api";
 
 // Сумма в форме: число из калькулятора или строка с бэка
@@ -68,6 +67,8 @@ interface OrderDraft {
   id?: undefined; // id у черновика нет: в dataTable его не кладут
   isDraft: true;
   customer: Partial<Order>;
+  preOrderId?: string | null;
+  source?: string | null;
   rowsDead: OrderFormDead[];
   rowsMaterials: OrderFormMaterial[];
   rowsServices: OrderFormService[];
@@ -82,15 +83,8 @@ interface OrderDraft {
 }
 type OrderRow = OrderListRow | OrderDraft;
 
-// Query GET /orders в том виде, как его собирает getOrders
-type OrdersQueryParams = Omit<OrdersListQuery, "storeAddress" | "source"> & {
-  storeAddress: string | null;
-  source: string | null;
-};
-
 export const useOrders = defineStore("orders", () => {
-  const $q = useQuasar();
-  const columns: QTableColumn[] = [
+  const columns: TableColumn[] = [
     {
       name: "accountNumber",
       required: true,
@@ -193,7 +187,8 @@ export const useOrders = defineStore("orders", () => {
     materials: OrderFormMaterial[],
     services: OrderFormService[],
     works: OrderFormWork[],
-    photo: OrderFormPhotos
+    photo: OrderFormPhotos,
+    preOrderId?: string
   ) {
     const serializablePhoto: OrderFormPhotos = JSON.parse(JSON.stringify(photo));
     await axios.post<OrderCreateResponse>(`${ApiUrl}/orders/create`, {
@@ -203,67 +198,40 @@ export const useOrders = defineStore("orders", () => {
       orderServices: services,
       orderWorks: works,
       rowsPhotos: serializablePhoto,
+      preOrderId,
     });
 
-    $q.notify({
-      message: "Заказ добавлен!",
-      color: "positive",
-      icon: "check_circle",
-      position: "top-right",
-      timeout: 2500,
-    });
+    toast.success("Заказ добавлен!");
   }
 
-  // у черновика id, name и isPublic нет — приходят undefined
-  async function deleteOrder(
-    id: string | undefined,
-    name: string | null | undefined,
-    isDraft: boolean | undefined,
-    isPublic: boolean | null | undefined
-  ) {
+  function deleteDraft() {
+    clearDraft();
+    rows.value = rows.value.filter((row) => !row.isDraft);
+  }
+
+  async function setOrderArchived(id: string, archived: boolean) {
     try {
-      if (isDraft || !isPublic) {
-        rows.value = rows.value.filter((r) => r.id !== id);
-
-        clearDraft();
-      } else {
-        await axios.delete<OrderRemoveResponse>(
-          `${ApiUrl}/orders/remove-order/${id}`
-        );
-
-        rows.value = rows.value.filter((r) => r.id !== id);
-
-        $q.notify({
-          message: `Заказ ${name} удален`,
-          color: "positive",
-          icon: "check_circle",
-          position: "top-right",
-          timeout: 2500,
-        });
+      const { data } = await axios.put<OrderRemoveResponse>(`${ApiUrl}/orders/${archived ? "archive" : "restore"}/${id}`);
+      const { page, rowsPerPage } = pagination.value;
+      await getOrdersPage(page, rowsPerPage);
+      const lastPage = Math.max(1, Math.ceil(pagination.value.rowsNumber / rowsPerPage));
+      if (page > lastPage && page === pagination.value.page) {
+        await getOrdersPage(lastPage, rowsPerPage);
       }
+      toast.success(data.message);
     } catch (error) {
       console.error(error);
     }
   }
 
-  async function calculateOrders(
-    startDate: string | null = null,
-    endDate: string | null = null,
-    storeAddress: string | null = null,
-    source: string | null = null
-  ) {
-    const params = {
-      startDate: startDate || undefined,
-      endDate: endDate || undefined,
-      storeAddress: storeAddress,
-      source: source,
-    };
-
+  let latestTotalsRequest = 0;
+  async function calculateOrders(params: OrdersCalcQuery) {
+    const request = ++latestTotalsRequest;
     try {
       const response = await axios.get<OrdersCalcResponse>(`${ApiUrl}/orders/calc-orders`, {
         params,
       });
-
+      if (request !== latestTotalsRequest) return;
       totalOrders.value = response.data.totalOrders;
       totalSum.value = response.data.totalSum;
     } catch (error) {
@@ -280,71 +248,42 @@ export const useOrders = defineStore("orders", () => {
         name: name,
       });
 
-      $q.notify({
-        message: `Статусы для заказа ${name} изменены`,
-        color: "positive",
-        icon: "check_circle",
-        timeout: 2500,
-      });
+      toast.success(`Статусы для заказа ${name} изменены`);
+      return true;
     } catch (error) {
       console.error("ERROR", error);
+      toast.error((error as AxiosError<{ message?: string }>).response?.data?.message || "Статус не изменён");
+      return false;
     }
   }
 
   // Фильтры последнего запроса списка: перелистывание страниц идёт с ними же
-  let lastFilters = {
-    status: null as OrdersListQuery["status"] | null,
-    startDate: null as string | null,
-    endDate: null as string | null,
-    search: null as string | null,
-    storeAddress: null as string | null,
-    source: null as string | null,
-  };
+  let lastFilters: OrdersCalcQuery = {};
+  let latestListRequest = 0;
 
-  async function getOrders(
-    status: OrdersListQuery["status"] | null = null,
-    startDate: string | null = null,
-    endDate: string | null = null,
-    search: string | null = null,
-    page: number | null = pagination.value.page,
-    per_page: number | null = pagination.value.rowsPerPage,
-    storeAddress: string | null = null,
-    source: string | null = null
-  ) {
-    lastFilters = { status, startDate, endDate, search, storeAddress, source };
+  async function getOrders({ page = 1, per_page = pagination.value.rowsPerPage, ...filters }: OrdersListQuery = {}) {
+    lastFilters = filters;
+    const request = ++latestListRequest;
     try {
-      const params: OrdersQueryParams = {
-        status: status || undefined,
-        startDate: startDate || undefined,
-        endDate: endDate || undefined,
-        search: search || undefined,
-        page: page || 1,
-        per_page: per_page || 10,
-        storeAddress: storeAddress,
-        source: source,
-      };
-
       const response = await axios.get<OrdersListResponse>(`${ApiUrl}/orders`, {
-        params,
+        params: { ...filters, page, per_page },
       });
+      if (request !== latestListRequest) return;
 
       rows.value = response.data.orders.map((order) => ({
         ...order,
-        activeStatuses: getActiveStatuses(order.OrderStatuses[0] || {}),
+        activeStatuses: getActiveStatuses(order.OrderStatuses[0] || {}, order.status),
       }));
 
       pagination.value.page = response.data.currentPage;
       pagination.value.rowsPerPage = response.data.perPage;
       pagination.value.rowsNumber = response.data.totalOrders;
+      if (page === 1 && !filters.archived && !filters.status && !filters.search && !filters.source && !filters.startDate) getSavedDraft();
     } catch (error) {
       console.error("❌ Ошибка при получении данных:", error);
     }
   }
-  // Другая страница или размер страницы с текущими фильтрами (q-table @request)
-  const getOrdersPage = (page: number, perPage: number) => {
-    const f = lastFilters;
-    return getOrders(f.status, f.startDate, f.endDate, f.search, page, perPage, f.storeAddress, f.source);
-  };
+  const getOrdersPage = (page: number, perPage: number) => getOrders({ ...lastFilters, page, per_page: perPage });
   async function getOrdersById(orderId: string) {
     try {
       const order = await axios.get<OrderResponse>(`${ApiUrl}/orders/${orderId}`);
@@ -356,7 +295,6 @@ export const useOrders = defineStore("orders", () => {
     }
   }
   // Ошибка уходит вызывающему — он покажет её и не уйдёт со страницы.
-  const movePreOrderToOrder = (id: Ref<string>) => axios.put<PreOrderStatusResponse>(`${ApiUrl}/pre-orders/update-preorder-status/${id.value}`);
   async function updateOrder(
     id: string,
     order: OrderFormData,
@@ -375,13 +313,7 @@ export const useOrders = defineStore("orders", () => {
       rowsPhotos: photo,
     });
 
-    $q.notify({
-      message: `${order.name} успешно был обновлен!`,
-      color: "positive",
-      icon: "check_circle",
-      position: "top-right",
-      timeout: 2500,
-    });
+    toast.success(`${order.name} успешно был обновлен!`);
   }
 
   function formatDate(dateString: string | number | Date) {
@@ -393,7 +325,7 @@ export const useOrders = defineStore("orders", () => {
 
     return `${day}.${month}.${year}`;
   }
-  function getActiveStatuses(statusObject: Partial<OrderStatus>) {
+  function getActiveStatuses(statusObject: Partial<OrderStatus>, mainStatus: string | null) {
     const activeStatuses: OrderStatusKey[] = [];
     for (const [key, value] of Object.entries(statusObject)) {
       if (
@@ -406,6 +338,9 @@ export const useOrders = defineStore("orders", () => {
         activeStatuses.push(key as OrderStatusKey); // остальные true-поля OrderStatus — статусы
       }
     }
+    // При изменении отметок API считает последнюю главным статусом.
+    const mainIndex = activeStatuses.findIndex((status) => status === mainStatus);
+    if (mainIndex >= 0) activeStatuses.push(...activeStatuses.splice(mainIndex, 1));
     return activeStatuses;
   }
   function getCurrentDate() {
@@ -454,12 +389,12 @@ export const useOrders = defineStore("orders", () => {
     columns,
     createOrder,
     changeStatusOrder,
-    deleteOrder,
+    deleteDraft,
+    setOrderArchived,
     rows,
     getOrders,
     getCurrentDate,
     getOrdersById,
-    movePreOrderToOrder,
     updateOrder,
     removeFromS3,
     pagination,

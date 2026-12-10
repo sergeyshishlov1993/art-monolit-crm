@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from "vue";
-import type { QTableColumn } from "quasar";
+import { Plus, Trash2 } from "@/lib/icons";
+import type { TableColumn } from "@/types/table";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import IconButton from "@/components/base/IconButton.vue";
+import { confirmDelete } from "@/services/confirm";
 import TabTableSelector from "@/components/Block/Tabs/TabTableSelector/index.vue";
 import TheModalWindow from "@/components/Block/Tabs/TabTableSelector/components/TheModalWindow.vue";
 import { useWarehouse } from "@/stores/Warehouse";
@@ -9,6 +14,7 @@ import type { TabRow } from "./composables/useTableState";
 import type { OrderFormMaterial } from "@/stores/Orders";
 import type { PreOrderFormItem } from "@/stores/PreOrders";
 import type { PreOrderMaterial } from "@/types/api";
+import { quantity, round2, toMoney } from "@/utils/money";
 
 const emit = defineEmits<{
   addItem: [tableName: "rowsMaterials"];
@@ -24,7 +30,7 @@ const props = defineProps<{
   isCreated?: boolean;
 }>();
 
-const columns = ref<QTableColumn[]>([
+const columns = ref<TableColumn[]>([
   {
     name: "accountNumber",
     required: true,
@@ -74,12 +80,9 @@ const formatTotalPrice = computed(() => {
 });
 
 const calcTotalPrice = () => {
-  totalPrice.value = data.value.reduce((acc, row) => {
-    // число и null тоже уходят в parseFloat, как и раньше
-    const price = parseFloat(row.price as string) || 0;
-    const quantity = parseFloat(row.quantity as string) || 1;
-    return acc + price * quantity;
-  }, 0);
+  totalPrice.value = round2(data.value
+    .filter((row) => row.name !== "Выбрать" || row.warehouseId || row.isCreatedMenedger)
+    .reduce((acc, row) => acc + toMoney(row.price as string) * Math.max(0, quantity(row.quantity as string)), 0));
 };
 
 const changeStateModal = (val: boolean) => {
@@ -184,16 +187,8 @@ onMounted(() => {
     @create="createCell"
   />
 
-  <div @click.stop="showModal = false">
-    <q-btn
-      flat
-      no-caps
-      color="primary"
-      icon="add"
-      label="Добавить строку"
-      class="add-row"
-      @click="addItem"
-    />
+  <div class="flex flex-col gap-3" @click.stop="showModal = false">
+    <Button variant="ghost" class="self-end" @click="addItem"><Plus />Добавить строку</Button>
 
     <app-table
       :key="tableKey"
@@ -203,86 +198,51 @@ onMounted(() => {
       hide-bottom
       v-model:pagination="pagination"
     >
-      <template v-slot:body-cell-accountNumber="props">
-        <q-td :props="props">
-          {{ props.pageIndex + 1 }}
-        </q-td>
+      <template #body-cell-accountNumber="{ pageIndex }">{{ pageIndex + 1 }}</template>
+
+      <template #body-cell-name="{ row }">
+        <TabTableSelector
+          :options="storeWarehouse.rows"
+          v-model="row.name"
+          :selected="row.name || selected"
+          :accountNumber="data.length"
+          tab="rowsMaterials"
+          :id="row.id"
+          @selectedValue="addSelectedValue"
+          @showModal="openWindol"
+        />
       </template>
 
-      <template v-slot:body-cell-name="props">
-        <q-td :props="props">
-          <TabTableSelector
-            :options="storeWarehouse.rows"
-            v-model="props.row.name"
-            :selected="props.row.name || selected"
-            :accountNumber="data.length"
-            tab="rowsMaterials"
-            :id="props.row.id"
-            @selectedValue="addSelectedValue"
-            @showModal="openWindol"
-          />
-        </q-td>
+      <template #body-cell="{ row, col }">
+        <Input
+          v-model.number="row[col.name]"
+          v-numeric
+          class="cell-input min-w-24"
+          :aria-label="col.label"
+          @update:model-value="emitValue(row, col.name, row.id)"
+          @keypress="allowOnlyNumbers"
+        />
       </template>
 
-      <template v-slot:body-cell="props">
-        <q-td :props="props">
-          <q-input
-            v-model.number="props.row[props.col.name]"
-            input-class="text-left"
-            dense
-            borderless
-            @update:modelValue="
-              emitValue(props.row, props.col.name, props.row.id)
-            "
-            @keypress="allowOnlyNumbers"
-          ></q-input>
-        </q-td>
+      <template #body-cell-quantity="{ row, col }">
+        <Input
+          v-model.number="row.quantity"
+          v-numeric
+          type="number"
+          class="cell-input w-24"
+          :aria-label="col.label"
+          @update:model-value="changeQuantity(row)"
+        />
       </template>
 
-      <template v-slot:body-cell-quantity="props">
-        <q-td :props="props">
-          <q-input
-            v-model.number="props.row.quantity"
-            type="number"
-            dense
-            borderless
-            @update:modelValue="changeQuantity(props.row)"
-          />
-        </q-td>
-      </template>
-
-      <template v-slot:body-cell-delete="props">
-        <q-td :props="props" class="text-left">
-          <q-btn
-            flat
-            round
-            dense
-            color="negative"
-            icon="delete"
-            @click="removeItem(props.row.id)"
-          ></q-btn>
-        </q-td>
+      <template #body-cell-delete="{ row }">
+        <IconButton :icon="Trash2" label="Удалить" danger @click="confirmDelete('Удалить строку?', () => removeItem(row.id))" />
       </template>
     </app-table>
 
-    <div class="total">
-      <span class="text-muted">Общая сумма</span>
-      <strong>{{ formatTotalPrice }} ₴</strong>
+    <div class="flex items-baseline justify-end gap-3 border-t pt-4">
+      <span class="text-muted-foreground">Общая сумма</span>
+      <strong class="text-success text-xl font-semibold tabular-nums">{{ formatTotalPrice }} ₴</strong>
     </div>
   </div>
 </template>
-
-<style lang="scss" scoped>
-.add-row {
-  margin-bottom: 8px;
-}
-
-.total {
-  display: flex;
-  justify-content: flex-end;
-  align-items: baseline;
-  gap: 12px;
-  margin-top: 12px;
-  font-size: 15px;
-}
-</style>

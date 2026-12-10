@@ -1,9 +1,9 @@
 import { defineStore } from "pinia";
 import { ref, computed } from "vue";
-import { useQuasar } from "quasar";
+import { toast } from "vue-sonner";
 import axios from "axios";
 import { ApiUrl } from "@/services/api";
-import type { QTableColumn } from "quasar";
+import type { TableColumn } from "@/types/table";
 import type {
   Arrival,
   ArrivalClearResponse,
@@ -23,8 +23,7 @@ export type ArrivalRow = Arrival & { isChanged?: boolean; isCreated?: boolean };
 type ArrivalForm = Partial<Record<keyof Arrival, string>>;
 
 export const useArrival = defineStore("arrival", () => {
-  const $q = useQuasar();
-  const columns = ref<QTableColumn[]>([
+  const columns = ref<TableColumn[]>([
     {
       name: "accountNumber",
       required: true,
@@ -130,13 +129,7 @@ export const useArrival = defineStore("arrival", () => {
     try {
       await axios.delete<ArrivalClearResponse>(`${ApiUrl}/arrival/clear`);
 
-      $q.notify({
-        message: "Успешно очишена таблицы Материалы",
-        color: "positive",
-        icon: "check_circle",
-        position: "top-right",
-        timeout: 2500,
-      });
+      toast.success("Успешно очишена таблицы Материалы");
     } catch (error) {
       console.error("ERROR", error);
     }
@@ -160,13 +153,7 @@ export const useArrival = defineStore("arrival", () => {
       const { data } = await axios.post<ArrivalCreateResponse>(`${ApiUrl}/arrival/create`, { arrivalData: { defective: 0, ...item } });
       rows.value.unshift(data.materials);
 
-      $q.notify({
-        message: "Успешно cоздано!",
-        color: "positive",
-        icon: "check_circle",
-        position: "top-right",
-        timeout: 2500,
-      });
+      toast.success("Успешно cоздано!");
       return true;
     } catch (error) {
       console.error("error", error);
@@ -180,13 +167,7 @@ export const useArrival = defineStore("arrival", () => {
       } satisfies ArrivalUpdateRequest);
       row.isChanged = false;
 
-      $q.notify({
-        message: "Успешно изменено!",
-        color: "positive",
-        icon: "check_circle",
-        position: "top-right",
-        timeout: 2500,
-      });
+      toast.success("Успешно изменено!");
     } catch (error) {
       console.error("Ошибка обновления строки:", error);
     }
@@ -199,13 +180,7 @@ export const useArrival = defineStore("arrival", () => {
         );
         rows.value = rows.value.filter((r) => r !== row);
 
-        $q.notify({
-          message: `Позиция ${row.name} ${row.length}X${row.width}X${row.thickness} удалена!`,
-          color: "positive",
-          icon: "check_circle",
-          position: "top-right",
-          timeout: 2500,
-        });
+        toast.success(`Позиция ${row.name} ${row.length}X${row.width}X${row.thickness} удалена!`);
       } catch (error) {
         console.error("Ошибка удаления:", error);
       }
@@ -219,13 +194,7 @@ export const useArrival = defineStore("arrival", () => {
       await axios.post<ArrivalTransferResponse>(`${ApiUrl}/arrival/transfer-to-warehouse`);
       rows.value = []; // бэк очищает приход вместе с переносом
 
-      $q.notify({
-        message: "Успешно внесено в склад",
-        color: "positive",
-        icon: "check_circle",
-        position: "top-right",
-        timeout: 2500,
-      });
+      toast.success("Успешно внесено в склад");
 
     } catch (error) {
       console.error("ERROR", error);

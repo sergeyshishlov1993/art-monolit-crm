@@ -1,19 +1,25 @@
 <script setup lang="ts">
 import { ref, computed } from "vue";
 import { usePermissionStore } from "@/stores/PermissionStore";
+import OrderTabs from "../OrderTabs.vue";
 import TabPhoto from "./components/TabPhoto.vue";
 import type { OrderFormPhoto, OrderFormPhotos } from "@/stores/Orders";
 import type { PhotoType } from "@/pages/TableCreateOrder/composables/useOrderManagement";
 
 // rows — dataTable.rowsPhotos: { carvings, artistic }
 const props = defineProps<{ rows?: OrderFormPhotos }>();
-const emit = defineEmits<{ updateParents: [item: OrderFormPhoto[], type: PhotoType | undefined] }>();
+const emit = defineEmits<{
+  updateParents: [item: OrderFormPhoto[], type: PhotoType | undefined];
+}>();
 
 const permissionStore = usePermissionStore();
 
 const canWrite = permissionStore.hasPermission("can_write_orders");
 
-const tabTypes: Record<string, PhotoType> = { "Резные работы": "carvings", "Художественые работы": "artistic" };
+const tabTypes: Record<string, PhotoType> = {
+  "Резные работы": "carvings",
+  "Художественые работы": "artistic",
+};
 const activeTabProps = computed(() => {
   const type = tabTypes[currentTab.value];
   return { type, rows: props.rows![type], canWrite }; // rows не обязательный, как и раньше — родители передают его всегда
@@ -22,8 +28,8 @@ const activeTabProps = computed(() => {
 const currentTab = ref("Резные работы");
 const tabs = [{ name: "Резные работы" }, { name: "Художественые работы" }];
 
-function changeTab(name: string) {
-  currentTab.value = name;
+function changeTab(name: string | number) {
+  currentTab.value = String(name);
 }
 
 function addPhoto(item: OrderFormPhoto[], type: PhotoType | undefined) {
@@ -32,27 +38,11 @@ function addPhoto(item: OrderFormPhoto[], type: PhotoType | undefined) {
 </script>
 
 <template>
-  <q-tabs
-    :model-value="currentTab"
-    @update:model-value="changeTab"
-    dense
-    no-caps
-    align="left"
-    active-color="primary"
-    indicator-color="primary"
-    class="tabs text-muted"
-  >
-    <q-tab v-for="tab in tabs" :key="tab.name" :name="tab.name" :label="tab.name" />
-  </q-tabs>
+  <OrderTabs :tabs="tabs" :model-value="currentTab" class="mb-4" @update:model-value="changeTab" />
 
-  <keep-alive>
-    <TabPhoto :key="activeTabProps.type" v-bind="activeTabProps" @upload="addPhoto" />
-  </keep-alive>
+  <transition name="tab">
+    <keep-alive>
+      <TabPhoto :key="activeTabProps.type" v-bind="activeTabProps" @upload="addPhoto" />
+    </keep-alive>
+  </transition>
 </template>
-
-<style lang="scss" scoped>
-.tabs {
-  margin-bottom: 16px;
-  border-bottom: 1px solid var(--border);
-}
-</style>

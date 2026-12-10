@@ -1,34 +1,27 @@
-import { debounce } from "quasar";
-import { ref } from "vue";
+import { useDebounceFn } from "@vueuse/core";
+import { computed, ref, shallowRef } from "vue";
+import type { DateRange } from "reka-ui";
+import { useRoute } from "vue-router";
 import { useOrders } from "@/stores/Orders";
 import { useOwner } from "@/stores/Owner";
-import type { OrderStatusKey, PublicUser } from "@/types/api";
+import { useUserStore } from "@/stores/User";
+import type { OrderStatusKey, OrdersCalcQuery } from "@/types/api";
 
-// Вариант статуса в q-select (фильтр и колонка статуса)
+// Вариант статуса (фильтр и колонка статуса)
 export type OrderStatusOption = { label: string; value: OrderStatusKey };
-// Диапазон из q-date range (mask YYYY-MM-DD)
-type DateRange = { from: string; to: string };
-
 export function useOrdersFilters() {
-  const formattedDateRange = ref("");
-  const selectedDateRange = ref({ from: "", to: "" });
+  const period = shallowRef<DateRange>({ start: undefined, end: undefined });
+  const selectedDateRange = ref<{ from: string; to: string }>();
   const selectedStores = ref<string | null>(null);
-  const selectedStatus = ref<string | OrderStatusOption>("Новый");
+  const selectedStatus = ref<OrderStatusKey | null>(null);
   const searchQuery = ref("");
-  const showCalendar = ref(false);
+  // Архив — отдельный экран /orders/archive с тем же списком
+  const route = useRoute();
+  const showArchive = computed(() => route.name === "orders-archive");
   const store = useOrders();
   const storeOwner = useOwner();
+  const storeUser = useUserStore();
   const selectedSource = ref("");
-
-  const user = ref<PublicUser | null>(null);
-
-  if (typeof window !== "undefined") {
-    const userData = localStorage.getItem("user");
-    user.value = userData ? JSON.parse(userData) : null;
-  }
-
-  // Адрес (имя) магазина для фильтра storeAddress; "" — все магазины
-  const storeAdress = ref<string>(user.value?.address || "");
 
   const statusOptions: OrderStatusOption[] = [
     { label: "Новый", value: "new" },
@@ -43,142 +36,71 @@ export function useOrdersFilters() {
     { label: "Укладка плитки", value: "laying_tiles" },
     { label: "Установка", value: "installation" },
     { label: "Завершен", value: "completed" },
+    { label: "Отменён", value: "cancelled" },
   ];
 
-  const formatDate = (date: string) => {
-    const [year, month, day] = date.split("-");
-    return `${day}.${month}.${year}`;
+  const formattedDateRange = computed(() => {
+    const range = selectedDateRange.value;
+    return range ? [range.from, range.to].map((date) => date.split("-").reverse().join(".")).join(" - ") : "";
+  });
+  const query = computed<OrdersCalcQuery>(() => ({
+    status: selectedStatus.value ?? undefined,
+    startDate: selectedDateRange.value?.from,
+    endDate: selectedDateRange.value?.to,
+    search: searchQuery.value.trim() || undefined,
+    storeAddress: storeOwner.storeOptions.find((store) => store.id === selectedStores.value)?.name ?? storeUser.user?.address ?? undefined,
+    source: selectedSource.value || undefined,
+    archived: showArchive.value || undefined,
+  }));
+
+  const applyFilters = () => store.getOrders(query.value);
+  const handlerSearch = useDebounceFn(applyFilters, 500);
+  const handlerCalculationOrder = () => store.calculateOrders(query.value);
+
+  const selectPeriod = (range: DateRange) => {
+    if (!range.start || !range.end) return;
+    selectedDateRange.value = { from: range.start.toString(), to: range.end.toString() };
+    return applyFilters();
   };
-
-  const updateFormattedDateRange = async (range: DateRange | null) => {
-    if (range?.from && range?.to) {
-      formattedDateRange.value = `${formatDate(range.from)} - ${formatDate(
-        range.to
-      )}`;
-      await store.getOrders(
-        null,
-        selectedDateRange.value.from,
-        selectedDateRange.value.to,
-        null,
-        null,
-        null,
-        storeAdress.value
-      );
-
-      await store.calculateOrders(
-        selectedDateRange.value.from,
-        selectedDateRange.value.to
-      );
-    } else {
-      formattedDateRange.value = "";
-    }
-    showCalendar.value = false;
+  const selectStatus = (value: string | null) => {
+    selectedStatus.value = statusOptions.find((option) => option.value === value)?.value ?? null;
+    return applyFilters();
   };
-
-  const filterStatus = async (status: OrderStatusOption) => {
-    await store.getOrders(
-      status.value,
-      null,
-      null,
-      null,
-      null,
-      null,
-      storeAdress.value
-    );
+  const handleStoreChange = (value: unknown) => {
+    selectedStores.value = value ? String(value) : null;
+    return applyFilters();
   };
-
-  const handlerCalculationOrder = async () => {
-    await store.calculateOrders(
-      selectedDateRange.value.from,
-      selectedDateRange.value.to,
-      storeAdress.value,
-      selectedSource.value
-    );
+  const selectSource = (value: string) => {
+    selectedSource.value = value;
+    return applyFilters();
   };
-
-  const handleStoreChange = async (storeId: string | null) => {
-    // «Все магазины» — name null → ""
-    storeAdress.value = storeOwner.storeOptions.find((s) => s.id === storeId)?.name ?? "";
-    await store.getOrders(
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      storeAdress.value
-    );
-
-    await store.calculateOrders(null, null, storeAdress.value);
-  };
-
-  const handlerSearch = debounce(async () => {
-    await store.getOrders(
-      null,
-      null,
-      null,
-      searchQuery.value,
-      null,
-      null,
-      storeAdress.value
-    );
-  }, 500);
-
-  const resetFilters = async () => {
-    selectedDateRange.value = { from: "", to: "" };
-    formattedDateRange.value = "";
-    selectedStatus.value = "Новый";
+  const resetFilters = () => {
+    period.value = { start: undefined, end: undefined };
+    selectedDateRange.value = undefined;
+    selectedStores.value = null;
+    selectedStatus.value = null;
     searchQuery.value = "";
-    storeAdress.value =
-      storeAdress.value !== "Все магазины" ? storeAdress.value : "";
     selectedSource.value = "";
-
-    store.totalOrders = 0;
-    store.totalSum = 0;
-
-    await store.getOrders(
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      storeAdress.value
-    );
-  };
-
-  const selectSource = async (select: string) => {
-    selectedSource.value = select;
-
-    await store.getOrders(
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      selectedSource.value
-    );
-
-    await store.calculateOrders(null, null, null, selectedSource.value);
+    return applyFilters();
   };
 
   return {
+    showArchive,
     formattedDateRange,
-    selectedDateRange,
+    period,
     selectedStores,
     selectedStatus,
     searchQuery,
     statusOptions,
-    updateFormattedDateRange,
-    filterStatus,
+    selectPeriod,
+    selectStatus,
     handleStoreChange,
     handlerSearch,
     resetFilters,
-    formatDate,
     selectedSource,
     selectSource,
     handlerCalculationOrder,
+    applyFilters,
+    query,
   };
 }

@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { ref, computed } from "vue";
-import type { QTableColumn } from "quasar";
+import { TableCell, TableRow } from "@/components/ui/table";
+import type { TableColumn } from "@/types/table";
 import type { OrderFormWork } from "@/stores/Orders";
 
 const props = defineProps<{
   rows?: OrderFormWork[];
 }>();
 
-const columns = ref<QTableColumn[]>([
+const columns = ref<TableColumn[]>([
   {
     name: "name",
     align: "left",
@@ -47,32 +48,20 @@ const sortedRows = computed(() => {
 
 <template>
   <div>
-    <app-table
-      :rows="sortedRows"
-      :columns="columns"
-      row-key="id"
-      hide-bottom
-      :pagination="{ rowsPerPage: 0 }"
-    >
-      <template v-slot:body="props">
-        <q-tr v-if="props.row.header" class="group-row">
-          <q-td :colspan="columns.length">
-            {{ props.row.header }}
-            <span class="group-row__count">{{ groupCount(props.row.header) }}</span>
-          </q-td>
-        </q-tr>
+    <app-table :rows="sortedRows" :columns="columns" row-key="id" hide-bottom :pagination="{ rowsPerPage: 0 }">
+      <template #body="{ row }">
+        <TableRow v-if="row.header" class="group-row">
+          <TableCell :colspan="columns.length">
+            {{ row.header }}
+            <span class="group-row__count">{{ groupCount(row.header) }}</span>
+          </TableCell>
+        </TableRow>
 
-        <q-tr v-else>
-          <q-td>
-            {{ props.row.name }}
-          </q-td>
-
-          <q-td>
-            {{ props.row.price }}
-          </q-td>
-        </q-tr>
+        <TableRow v-else>
+          <TableCell>{{ row.name }}</TableCell>
+          <TableCell>{{ row.price }}</TableCell>
+        </TableRow>
       </template>
     </app-table>
   </div>
 </template>
-

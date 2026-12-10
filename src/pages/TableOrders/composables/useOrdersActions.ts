@@ -1,46 +1,42 @@
-import { ref } from "vue";
 import { useRouter } from "vue-router";
 import { useOrders } from "@/stores/Orders";
+import type { OrderListRow } from "@/stores/Orders";
 import { confirmDelete } from "@/services/confirm";
 
 export function useOrdersActions(canWrite: boolean) {
   const router = useRouter();
   const store = useOrders();
-  const isCreated = ref(false);
 
   const addItem = () => {
     router.push(
       `/create?id=id&accountNumber=${store.rows.length + 1}&isCreated=true`
     );
     store.clearDraft();
-    isCreated.value = true;
   };
 
-  // у черновика id нет — уходит undefined
-  const openOrder = (id: string | undefined, isDraft?: boolean) => {
-    if (isDraft) isCreated.value = true;
-
+  const openOrder = ({ id, isDraft, preOrderId, archivedAt }: OrderListRow) => {
     router.push(
-      canWrite
-        ? `/create?id=${id}&accountNumber=${store.rows.length}&isCreated=${isCreated.value}`
+      canWrite && !archivedAt
+        ? { name: "orders-create", query: { id, accountNumber: store.rows.length, isCreated: String(!!isDraft), preOrderId: isDraft ? preOrderId : undefined } }
         : `/read-order?id=${id}`
     );
   };
 
-  const removeOrder = (
-    id: string | undefined,
-    name: string | null | undefined,
-    isDraft: boolean | undefined,
-    isPublic: boolean | null | undefined
-  ) =>
-    confirmDelete(`Удалить заказ «${name}»?`, () =>
-      store.deleteOrder(id, name, isDraft, isPublic)
+  const manageOrder = (row: OrderListRow) => {
+    if (row.isDraft) return confirmDelete("Удалить черновик заказа?", store.deleteDraft);
+    if (row.archivedAt) return store.setOrderArchived(row.id, false);
+
+    const stockMessage = row.status === "completed" || row.status === "cancelled" ? "" : " Резерв материалов вернётся на склад.";
+    return confirmDelete(
+      `Перенести заказ «${row.name || row.order_number}» в архив?${stockMessage}`,
+      () => store.setOrderArchived(row.id, true),
+      { title: "Архивация заказа", okLabel: "В архив" }
     );
+  };
 
   return {
     addItem,
     openOrder,
-    removeOrder,
-    isCreated,
+    manageOrder,
   };
 }

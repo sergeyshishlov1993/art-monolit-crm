@@ -1,12 +1,12 @@
-import { debounce } from "quasar";
+import { useDebounceFn } from "@vueuse/core";
 import { ref } from "vue";
 import { usePreOrders } from "@/stores/PreOrders";
 import { useOwner } from "@/stores/Owner";
 import type { PreOrdersListQuery } from "@/types/api";
 
-// Вариант статуса в q-select фильтра
+// Вариант статуса в фильтре
 export type PreOrderStatusOption = { label: string; value: NonNullable<PreOrdersListQuery["status"]> };
-// Диапазон из q-date range (mask YYYY-MM-DD)
+// Диапазон периода (строки YYYY-MM-DD)
 type DateRange = { from: string; to: string };
 
 export function usePreOrderFilters() {
@@ -64,7 +64,13 @@ export function usePreOrderFilters() {
     await store.getPreOrders(status.value);
   };
 
-  const handlerSearch = debounce(async () => {
+  // «Все» в полосе статусов: запрос без статуса
+  const clearStatus = async () => {
+    selectedStatus.value = "Просчет";
+    await store.getPreOrders();
+  };
+
+  const handlerSearch = useDebounceFn(async () => {
     await store.getPreOrders(null, null, null, searchQuery.value);
   }, 500);
 
@@ -88,6 +94,7 @@ export function usePreOrderFilters() {
     updateFormattedDateRange,
     handleStoreChange,
     filterStatus,
+    clearStatus,
     handlerSearch,
     resetFilters,
     formatDate,

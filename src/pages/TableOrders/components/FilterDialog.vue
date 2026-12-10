@@ -1,137 +1,116 @@
 <template>
-  <q-dialog
-    :model-value="props.showFilters"
-    position="right"
-    full-height
-    @update:model-value="closeDialog"
-  >
-    <q-card class="filter-modal column no-wrap">
-      <q-card-section class="row justify-between items-center">
-        <div class="text-h6">Фильтры</div>
-        <q-btn
-          icon="close"
-          flat
-          round
-          dense
-          @click="emit('update:showFilters', false)"
-        />
-      </q-card-section>
+  <Sheet :open="props.showFilters" @update:open="(open) => !open && emit('update:showFilters', false)">
+    <SheetContent side="right" class="w-full gap-0 p-0 sm:max-w-[420px]">
+      <SheetHeader class="border-b px-6 py-5">
+        <DialogHead :icon="SlidersHorizontal" title="Все фильтры" description="Количество и сумма заказов по выбранным фильтрам" />
+      </SheetHeader>
 
-      <q-separator />
+      <div class="flex flex-1 flex-col gap-5 overflow-y-auto px-6 py-5">
+        <label class="field">
+          <span>Период</span>
+          <Popover v-model:open="periodOpen">
+            <PopoverTrigger as-child>
+              <Button variant="secondary" class="field__control">
+                <CalendarDays />{{ formattedDateRange || "Выберите период" }}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent class="w-auto p-0" align="start">
+              <RangeCalendar v-model="period" locale="ru" :week-starts-on="1" @update:model-value="onPeriod" />
+            </PopoverContent>
+          </Popover>
+        </label>
 
-      <q-card-section class="col scroll filters">
-        <div>
-          <q-input
-            v-model="formattedDateRange"
-            outlined
-            dense
-            label="Выберите период"
-            readonly
-            @click="toggleCalendar"
-          >
-            <template v-slot:prepend>
-              <q-icon
-                name="event"
-                class="cursor-pointer"
-                @click="toggleCalendar"
-              />
-            </template>
-          </q-input>
+        <label class="field">
+          <span>Статус</span>
+          <DropdownMenu>
+            <DropdownMenuTrigger as-child>
+              <Button variant="secondary" class="field__control">
+                {{ statusOptions?.find((option) => option.value === selectedStatus)?.label || "Все" }}<ChevronDown class="ml-auto" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" class="w-(--reka-dropdown-menu-trigger-width)">
+              <DropdownMenuRadioGroup
+                :model-value="selectedStatus ?? ''"
+                @update:model-value="(value) => selectStatus(String(value))"
+              >
+                <DropdownMenuRadioItem value="">Все</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem v-for="opt in statusOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </label>
 
-          <q-popup-proxy
-            v-model="showCalendar"
-            transition-show="scale"
-            transition-hide="scale"
-          >
-            <q-date
-              v-model="selectedDateRange"
-              range
-              mask="YYYY-MM-DD"
-              default-year-month="2025/01"
-              @update:model-value="updateAndCloseCalendar"
-            />
-          </q-popup-proxy>
+        <label v-if="props.isAllStores" class="field">
+          <span>Магазины</span>
+          <DropdownMenu>
+            <DropdownMenuTrigger as-child>
+              <Button variant="secondary" class="field__control">
+                {{ storeOptions?.find((s) => s.id === selectedStores)?.name || "Все" }}<ChevronDown class="ml-auto" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" class="w-(--reka-dropdown-menu-trigger-width)">
+              <DropdownMenuRadioGroup :model-value="selectedStores ?? ''" @update:model-value="handleStoreChange">
+                <DropdownMenuRadioItem v-for="opt in storeOptions" :key="opt.id ?? ''" :value="opt.id ?? ''">{{ opt.name }}</DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </label>
+
+        <label class="field">
+          <span>Источник</span>
+          <DropdownMenu>
+            <DropdownMenuTrigger as-child>
+              <Button variant="secondary" class="field__control">{{ selectedSource || "Все" }}<ChevronDown class="ml-auto" /></Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" class="w-(--reka-dropdown-menu-trigger-width)">
+              <DropdownMenuRadioGroup :model-value="selectedSource" @update:model-value="(v) => selectSource(String(v))">
+                <DropdownMenuRadioItem v-for="opt in sourceOptions" :key="opt" :value="opt">{{ opt }}</DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </label>
+
+        <div class="bg-secondary mt-1 grid gap-2.5 rounded-xl border p-4 text-sm">
+          <div class="flex justify-between">
+            <span class="text-muted-foreground">Количество заказов</span>
+            <span class="font-semibold">{{ props.totalOrders }} шт</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-muted-foreground">Общая сумма заказов</span>
+            <span class="font-semibold">{{ props.formattedTotalSum }}</span>
+          </div>
         </div>
+      </div>
 
-        <q-select
-          v-model="selectedStatus"
-          :options="statusOptions"
-          outlined
-          dense
-          label="Статус"
-          @update:model-value="filterStatus"
-          @popup-show="closeCalendar"
-        />
-
-        <q-select
-          v-if="props.isAllStores"
-          v-model="selectedStores"
-          :options="storeOptions"
-          emit-value
-          map-options
-          option-value="id"
-          option-label="name"
-          outlined
-          dense
-          label="Магазины"
-          @update:model-value="handleStoreChange"
-          @popup-show="closeCalendar"
-        />
-
-        <q-select
-          v-model="selectedSource"
-          :options="sourceOptions"
-          outlined
-          dense
-          label="Источник"
-          @update:model-value="selectSource"
-          @popup-show="closeCalendar"
-        />
-
-        <q-card flat class="q-pa-md totals">
-          <div class="row justify-between">
-            <span class="text-muted">Количество заказов</span>
-            <span class="total">{{ props.totalOrders }} шт</span>
-          </div>
-          <div class="row justify-between">
-            <span class="text-muted">Общая сумма заказов</span>
-            <span class="total">{{ props.formattedTotalSum }}</span>
-          </div>
-        </q-card>
-      </q-card-section>
-
-      <q-separator />
-
-      <q-card-actions align="right" class="q-pa-md">
-        <q-btn
-          flat
-          color="negative"
-          icon="clear"
-          label="Сбросить"
-          no-caps
-          @click="resetFilters"
-        />
-        <q-btn
-          unelevated
-          color="primary"
-         
-          icon="calculate"
-          label="Пересчитать"
-          no-caps
-          @click="handlerCalculationOrder"
-        />
-      </q-card-actions>
-    </q-card>
-  </q-dialog>
+      <SheetFooter class="bg-secondary/40 flex-row justify-end gap-2 border-t px-6 py-4">
+        <Button variant="ghost" class="text-destructive hover:text-destructive" @click="resetFilters"><X class="size-5" />Сбросить</Button>
+        <Button @click="handlerCalculationOrder"><Calculator />Пересчитать</Button>
+      </SheetFooter>
+    </SheetContent>
+  </Sheet>
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
-import { useOrdersFilters } from "../composables/useOrdersFilters";
-import type { OrderStatusOption } from "../composables/useOrdersFilters";
+import { ref, watch } from "vue";
+import type { DateRange } from "reka-ui";
+import { CalendarDays, Calculator, ChevronDown, SlidersHorizontal, X } from "@/lib/icons";
+import DialogHead from "@/components/base/DialogHead.vue";
+import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { RangeCalendar } from "@/components/ui/range-calendar";
+import { Sheet, SheetContent, SheetFooter, SheetHeader } from "@/components/ui/sheet";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import type { OrderStatusOption, useOrdersFilters } from "../composables/useOrdersFilters";
 import type { StoreOption } from "@/stores/Owner";
 
 const props = defineProps<{
+  filters: ReturnType<typeof useOrdersFilters>;
   showFilters?: boolean;
   totalOrders?: number;
   formattedTotalSum?: string;
@@ -145,55 +124,45 @@ const emit = defineEmits<{ "update:showFilters": [value: boolean] }>();
 
 const {
   formattedDateRange,
-  selectedDateRange,
+  period,
   selectedStores,
   selectedStatus,
-  updateFormattedDateRange,
+  selectPeriod,
   handleStoreChange,
-  filterStatus,
+  selectStatus,
   resetFilters,
   selectedSource,
   selectSource,
   handlerCalculationOrder,
-} = useOrdersFilters();
+  query,
+} = props.filters;
 
-const showCalendar = ref(false);
-const toggleCalendar = (event: Event) => {
-  event.stopPropagation();
-  showCalendar.value = !showCalendar.value;
-};
-const closeCalendar = () => {
-  showCalendar.value = false;
-};
-const updateAndCloseCalendar = (value: Parameters<typeof updateFormattedDateRange>[0]) => {
-  updateFormattedDateRange(value);
-  closeCalendar();
-};
-const closeDialog = (value: boolean) => {
-  if (!value) {
-    emit("update:showFilters", false);
-  }
+watch(() => props.showFilters ? query.value : null, (filters) => {
+  if (filters) handlerCalculationOrder();
+});
+
+// Период: календарь отдаёт даты, фильтр ждёт строки YYYY-MM-DD
+const periodOpen = ref(false);
+const onPeriod = (range: DateRange) => {
+  if (!range.start || !range.end) return;
+  selectPeriod(range);
+  periodOpen.value = false;
 };
 </script>
 
-<style lang="scss" scoped>
-.filter-modal {
-  width: 420px;
-  max-width: 100vw;
-}
-
-.filters {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.totals {
+<style scoped>
+.field {
   display: grid;
-  gap: 8px;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted-foreground);
 }
-
-.total {
-  font-weight: 600;
+.field__control {
+  height: 44px;
+  justify-content: flex-start;
+  border-radius: 12px;
+  color: var(--foreground);
+  font-size: 14px;
+  font-weight: 400;
 }
 </style>

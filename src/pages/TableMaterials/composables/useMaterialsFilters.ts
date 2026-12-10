@@ -1,11 +1,11 @@
 import { ref, watch } from "vue";
-import { debounce } from "quasar";
+import { useDebounceFn } from "@vueuse/core";
 import { useMaterials } from "@/stores/Materials";
 
 export function useMaterialsFilters() {
   const storeMaterials = useMaterials();
   const searchQuery = ref("");
-  const debouncedSearch = debounce(fetchSearchResults, 500);
+  const debouncedSearch = useDebounceFn(fetchSearchResults, 500);
 
   watch(searchQuery, (newValue) => {
     debouncedSearch(newValue);

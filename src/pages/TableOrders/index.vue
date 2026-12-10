@@ -1,293 +1,418 @@
 <template>
   <div class="page">
+    <!-- Панель: поиск и число заказов слева, новый заказ справа (заголовок и аккаунт — в общей шапке) -->
     <div class="page-header">
-      <h1 class="page-title">Заказы <span class="text-muted">· {{ store.pagination.rowsNumber }}</span></h1>
-      <div class="row items-center q-gutter-sm">
-        <q-input
-          class="search"
-          v-model="searchQuery"
-          @update:model-value="handlerSearch()"
-          outlined
-          dense
-          placeholder="Поиск по заказам"
-          clearable
-        >
-          <template #prepend><q-icon name="search" /></template>
-        </q-input>
-        <q-btn outline color="primary" icon="tune" label="Фильтры" no-caps @click="showFilters = true" />
-        <q-btn v-if="canWrite" unelevated color="primary" icon="add" label="Новый заказ" no-caps @click="addItem" />
+      <div class="flex w-full flex-wrap items-center gap-3 sm:w-auto">
+        <SearchInput v-model="searchQuery" placeholder="Поиск по заказам" @update:model-value="handlerSearch()" />
+        <span class="bg-secondary text-muted-foreground rounded-full px-3 py-1 text-sm">
+          Всего: <span class="text-foreground font-semibold tabular-nums">{{ store.pagination.rowsNumber }}</span>
+        </span>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <Button :variant="showArchive ? 'secondary' : 'outline'" :aria-pressed="showArchive" @click="toggleArchive"><Package />Архив заказов</Button>
+        <Button v-if="canWrite && !showArchive" @click="addItem"><Plus />Новый заказ</Button>
       </div>
     </div>
 
+    <!-- колонка панели плавно раскрывается/сворачивается вместе с панелью -->
+    <div
+      class="grid gap-y-6 transition-[grid-template-columns,column-gap] duration-300 ease-out"
+      :class="
+        !inlinePanel
+          ? 'grid-cols-1'
+          : selected
+            ? 'grid-cols-[minmax(0,1fr)_400px] gap-x-6'
+            : 'grid-cols-[minmax(0,1fr)_0px] gap-x-0'
+      "
+    >
+      <div class="flex min-w-0 flex-col gap-4">
+        <!-- Фильтры как в референсе: статусы полосой, остальное — в панели под кнопкой -->
+        <div class="flex items-center gap-2">
+          <StatusTabs
+            class="flex-1"
+            dots
+            :options="statusOptions"
+            :model-value="selectedStatus"
+            @update:model-value="selectStatus"
+          />
+
+          <FilterPopover v-model:open="filtersOpen" :count="filterCount" @reset="onReset">
+            <div class="field">
+              <span>Источник</span>
+              <DropdownMenu>
+                <DropdownMenuTrigger as-child>
+                  <Button variant="secondary" class="field__control">{{ selectedSource || "Все" }}<ChevronDown class="ml-auto" /></Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" class="w-(--reka-dropdown-menu-trigger-width)">
+                  <DropdownMenuRadioGroup :model-value="selectedSource" @update:model-value="(v) => selectSource(String(v))">
+                    <DropdownMenuRadioItem v-for="opt in source" :key="opt" :value="opt">{{ opt }}</DropdownMenuRadioItem>
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+
+            <div v-if="isAllStores" class="field">
+              <span>Магазин</span>
+              <DropdownMenu>
+                <DropdownMenuTrigger as-child>
+                  <Button variant="secondary" class="field__control">
+                    {{ storeOwner.storeOptions.find((s) => s.id === selectedStores)?.name || "Все" }}<ChevronDown class="ml-auto" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" class="w-(--reka-dropdown-menu-trigger-width)">
+                  <!-- «Все магазины» — id null; в радио-группе значение должно быть строкой -->
+                  <DropdownMenuRadioGroup :model-value="selectedStores ?? ''" @update:model-value="handleStoreChange">
+                    <DropdownMenuRadioItem v-for="opt in storeOwner.storeOptions" :key="opt.id ?? ''" :value="opt.id ?? ''">
+                      {{ opt.name }}
+                    </DropdownMenuRadioItem>
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+
+            <div class="field">
+              <span>
+                Период<template v-if="formattedDateRange">: <b class="text-foreground font-medium">{{ formattedDateRange }}</b></template>
+              </span>
+              <RangeCalendar v-model="period" class="-mx-1 p-0" locale="ru" :week-starts-on="1" @update:model-value="onPeriod" />
+            </div>
+          </FilterPopover>
+
+          <DropdownMenu>
+            <Tooltip>
+              <TooltipTrigger as-child>
+                <DropdownMenuTrigger as-child>
+                  <Button variant="outline" size="icon-lg" class="shrink-0 rounded-xl" aria-label="Ещё"><Ellipsis /></Button>
+                </DropdownMenuTrigger>
+              </TooltipTrigger>
+              <TooltipContent>Ещё</TooltipContent>
+            </Tooltip>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem @select="showFilters = true"><SlidersHorizontal />Все фильтры</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+
+        <ListTable
+          :columns="columns"
+          :rows="rows"
+          :row-key="(row) => row.id ?? 'draft'"
+          :selected="selected"
+          :loading="pending > 0"
+          :empty-text="searchQuery || hasFilters ? 'Ничего не найдено. Измените поиск или фильтры.' : showArchive ? 'Архив заказов пуст' : 'Заказов пока нет'"
+          :pagination="store.pagination"
+          @select="(row) => (selected = selected && selected.id === row.id ? null : row)"
+          @page="(p, perPage) => onRequest({ pagination: { page: p, rowsPerPage: perPage } })"
+        >
+          <template #cell="{ row, col }">
+            <template v-if="col.name === 'order_number'">
+              <div class="flex items-center gap-1.5 font-semibold">
+                <FilePen v-if="row.isDraft" class="text-warning size-4" aria-label="Черновик" />#{{ row.order_number || "—" }}
+              </div>
+              <div class="text-muted-foreground text-[13px]">{{ new Date(row.createdAt).toLocaleDateString("ru-RU") }}</div>
+            </template>
+
+            <div v-else-if="col.name === 'client'" class="flex items-center gap-3">
+              <span :class="avatarClass" :style="avatarStyle(clientName(row))">{{ initial(clientName(row)) }}</span>
+              <div class="min-w-0">
+                <div class="truncate font-medium">{{ clientName(row) || "—" }}</div>
+                <div class="text-muted-foreground text-[13px]">{{ row.phone }}</div>
+              </div>
+            </div>
+
+            <span v-else-if="col.name === 'payment'" class="inline-flex items-center gap-1.5 font-medium" :class="payment(row).color">
+              <component :is="payment(row).icon" class="size-4" />{{ payment(row).label }}
+            </span>
+
+            <!-- Статус: несколько отметок, показывается последняя -->
+            <!-- inline-flex: клик гасится только на значке, пустое место ячейки открывает заказ -->
+            <div v-else-if="col.name === 'status'" class="inline-flex" @click.stop @keydown.enter.stop>
+              <DropdownMenu v-if="!row.isDraft && !row.archivedAt">
+                <!-- Отменённый заказ не меняется (отмена окончательная); «Отменён» закрывает меню — поверх него окно подтверждения -->
+                <DropdownMenuTrigger
+                  class="status-badge status-trigger"
+                  :class="getStatusClass(row.status)"
+                  :disabled="row.status === 'cancelled'"
+                  aria-label="Статус заказа"
+                >
+                  {{ statusLabel(row.status) }}<ChevronDown class="size-3.5" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" class="w-56">
+                  <DropdownMenuCheckboxItem
+                    v-for="opt in editableStatusOptions"
+                    :key="opt.value"
+                    :model-value="row.activeStatuses.includes(opt.value)"
+                    :disabled="updatingStatuses.has(row.id)"
+                    @select="(e: Event) => opt.value !== 'cancelled' && e.preventDefault()"
+                    @update:model-value="toggleStatus(row, opt.value)"
+                  >
+                    <span class="status-dot size-2.5 rounded-full" :class="`status-${opt.value}`" />{{ opt.label }}
+                  </DropdownMenuCheckboxItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <span v-else class="status-badge" :class="getStatusClass(row.isDraft ? null : row.status)">{{ row.isDraft ? 'Черновик' : statusLabel(row.status) }}</span>
+            </div>
+
+            <div v-else-if="col.name === 'action'" class="inline-flex" @click.stop @keydown.enter.stop>
+              <DropdownMenu v-if="canArchive || row.isDraft">
+                <DropdownMenuTrigger as-child>
+                  <Button variant="ghost" size="icon-sm" aria-label="Действия с заказом"><Ellipsis /></Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem @select="openOrder(row)"><ExternalLink />Открыть заказ</DropdownMenuItem>
+                  <DropdownMenuItem :variant="row.isDraft ? 'destructive' : 'default'" @select="manageOrder(row)">
+                    <component :is="row.isDraft ? Trash2 : row.archivedAt ? RefreshCw : Package" />
+                    {{ row.isDraft ? "Удалить черновик" : row.archivedAt ? "Восстановить" : "В архив" }}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+
+            <template v-else-if="col.name === 'prepayment'">{{ formatUAH(row.prepayment) }}</template>
+            <template v-else-if="col.name === 'totalPrice'">{{ formatUAH(row.totalPrice) }}</template>
+            <template v-else-if="col.name === 'name'">{{ row.name || "—" }}</template>
+            <template v-else-if="col.name === 'source'">{{ row.source || "—" }}</template>
+            <template v-else-if="col.name === 'storeAddress'">{{ row.storeAddress || "—" }}</template>
+          </template>
+        </ListTable>
+      </div>
+
+      <!-- Широкий экран: панель заказа рядом с таблицей; пока список не пришёл — заглушка -->
+      <!-- Открытие, закрытие и смена строки — панель плавно выезжает/уезжает вправо (key: новая строка — новая панель) -->
+      <transition name="panel" mode="out-in">
+        <OrderDetails
+          v-if="inlinePanel && selected"
+          :key="selected.id"
+          v-bind="detailsProps"
+          class="sticky top-6 max-h-[calc(100vh-160px)] min-h-[480px] w-[400px]"
+          @keydown.esc="selected = null"
+        />
+      </transition>
+    </div>
+
+    <!-- Узкий экран: панель заказа поверх, справа -->
+    <Sheet v-if="!inlinePanel" :open="!!selected" @update:open="(open) => !open && (selected = null)">
+      <SheetContent side="right" class="w-full gap-0 border-0 p-0 sm:max-w-[440px] [&>button:last-child]:hidden">
+        <SheetTitle class="sr-only">Заказ</SheetTitle>
+        <OrderDetails v-if="selected" v-bind="detailsProps" class="h-full rounded-none border-0" />
+      </SheetContent>
+    </Sheet>
+
     <FilterDialog
       v-model:showFilters="showFilters"
+      :filters="filters"
       :totalOrders="store.totalOrders"
-      :formattedTotalSum="formattedTotalSum"
+      :formattedTotalSum="formatUAH(store.totalSum)"
       :storeOptions="storeOwner.storeOptions"
       :sourceOptions="source"
       :statusOptions="statusOptions"
-      :isAllStores="storeUser.user?.address === 'Все магазины'"
+      :isAllStores="isAllStores"
     />
-
-    <div>
-      <app-table
-        class="my-sticky-header-table"
-        flat
-        bordered
-        dense
-        :rows="store.rows"
-        :columns="filteredColumns"
-        row-key="accountNumber"
-        v-model:pagination="store.pagination"
-        @request="onRequest"
-      >
-        <template v-slot:header="props">
-          <q-tr :props="props">
-            <q-th auto-width></q-th>
-            <q-th v-for="col in props.cols" :key="col.name" :props="props">
-              {{ col.label }}
-            </q-th>
-          </q-tr>
-        </template>
-
-        <template v-slot:body="props">
-          <q-tr :props="props">
-            <q-td>
-              <q-btn
-                flat
-                round
-                dense
-                @click.stop="props.expand = !props.expand"
-                :icon="props.expand ? 'expand_less' : 'expand_more'"
-              ></q-btn>
-            </q-td>
-
-            <q-td
-              v-for="col in props.cols"
-              :key="col.name"
-              :props="props"
-              @click="openOrder(props.row.id, props.row.isDraft)"
-            >
-              <template v-if="col.name === 'accountNumber'">
-                <q-td>
-                  <div class="account-number">
-                    <q-icon v-if="props.row.isDraft" name="edit_note" size="20px" color="warning">
-                      <q-tooltip>Черновик</q-tooltip>
-                    </q-icon>
-                    {{ props.pageIndex + 1 }}
-                  </div>
-                </q-td>
-              </template>
-
-              <template v-if="col.name === 'status'">
-                <div @click.stop>
-                  <div style="max-width: 220px">
-                    <q-select
-                      dense
-                      borderless
-                      options-dense
-                      v-model="props.row.activeStatuses"
-                      :options="statusOptions"
-                      multiple
-                      emit-value
-                      map-options
-                      :display-value="
-                        lastActiveStatus(props.row.activeStatuses)
-                      "
-                      @update:model-value="updateStatuses(props.row)"
-                      :class="getStatusClass(props.row.activeStatuses)"
-                    >
-                      <template
-                        v-slot:option="{
-                          itemProps,
-                          opt,
-                          selected,
-                          toggleOption,
-                        }"
-                      >
-                        <q-item v-bind="itemProps">
-                          <q-item-section>
-                            <q-item-label>{{ opt.label }}</q-item-label>
-                          </q-item-section>
-                          <q-item-section side>
-                            <q-toggle
-                              :model-value="selected"
-                              @update:model-value="toggleOption(opt)"
-                            ></q-toggle>
-                          </q-item-section>
-                        </q-item>
-                      </template>
-                    </q-select>
-                  </div>
-                </div>
-              </template>
-
-              <template v-else-if="col.name === 'action'">
-                <div @click.stop>
-                  <q-btn
-                    v-if="permissionStore.isOwner || props.row.isDraft"
-                    flat
-                    color="negative"
-                    icon="delete"
-                    round
-                    dense
-                    @click="
-                      removeOrder(
-                        props.row.id,
-                        props.row.name,
-                        props.row.isDraft,
-                        props.row.isPublic
-                      )
-                    "
-                  ></q-btn>
-                </div>
-              </template>
-              <template v-else>
-                {{ col.value }}
-              </template>
-            </q-td>
-          </q-tr>
-
-          <q-tr v-show="props.expand" :props="props">
-            <q-td :colspan="store.columns.length">
-              <div class="details">
-                <p><strong>Детали заказа</strong></p>
-                <p>Название: {{ props.row.name }}</p>
-                <p>
-                  Имя: {{ props.row.first_name }} {{ props.row.second_name }}
-                </p>
-                <p>Телефон: {{ props.row.phone }}</p>
-                <p>Адрес: {{ props.row.address }}</p>
-                <p class="comment">Комментарий: {{ props.row.comment }}</p>
-                <p>
-                  Цена:
-                  {{ parseFloat(props.row.totalPrice).toLocaleString("ru-RU") }}
-                  грн
-                </p>
-                <p>
-                  Дата создания:
-                  {{
-                    new Date(props.row.createdAt).toLocaleString("ru-RU", {
-                      year: "numeric",
-                      month: "long",
-                      day: "numeric",
-                    })
-                  }}
-                </p>
-              </div>
-            </q-td>
-          </q-tr>
-        </template>
-      </app-table>
-    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, reactive, ref, watch } from "vue";
+import type { DateRange } from "reka-ui";
+import { useMediaQuery } from "@vueuse/core";
+import { useRouter } from "vue-router";
+import { Check, ChevronDown, Clock, Ellipsis, ExternalLink, FilePen, Package, Plus, RefreshCw, SlidersHorizontal, Trash2, X } from "@/lib/icons";
+import { Button } from "@/components/ui/button";
+import { RangeCalendar } from "@/components/ui/range-calendar";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import SearchInput from "@/components/base/SearchInput.vue";
 import { useUserStore } from "@/stores/User";
 import { usePermissionStore } from "@/stores/PermissionStore";
 import { useOrders } from "@/stores/Orders";
+import type { OrderListRow } from "@/stores/Orders";
+import { useOwner } from "@/stores/Owner";
+import type { OrderStatusKey } from "@/types/api";
+import { pending } from "@/services/loading";
+import { confirmDelete } from "@/services/confirm";
+import { formatUAH, toNumber } from "@/utils/money";
 import { useOrdersFilters } from "./composables/useOrdersFilters";
 import { useOrdersActions } from "./composables/useOrdersActions";
 import { useOrdersPagination } from "./composables/useOrdersPagination";
 import { useOrdersStoreInit } from "./composables/useOrdersStoreInit";
 import { useOrdersStatus } from "./composables/useOrdersStatus";
-import { useOwner } from "@/stores/Owner";
 
 import FilterDialog from "./components/FilterDialog.vue";
+import FilterPopover from "./components/FilterPopover.vue";
+import StatusTabs from "./components/StatusTabs.vue";
+import ListTable from "./components/ListTable.vue";
+import type { ListColumn } from "./components/ListTable.vue";
+import OrderDetails from "./components/OrderDetails.vue";
+import { avatarStyle, initial } from "./avatar";
 
 const source = ["Google", "Facebook", "Instagram", "Рекомендация", "Магазин"];
 const store = useOrders();
 const storeOwner = useOwner();
 const storeUser = useUserStore();
 const showFilters = ref(false);
+const filtersOpen = ref(false);
 const permissionStore = usePermissionStore();
 const canWrite = permissionStore.hasPermission("can_write_orders");
+const canArchive = canWrite && permissionStore.hasPermission("can_delete_orders");
+const isAllStores = computed(() => storeUser.user?.address === "Все магазины");
+const rows = computed(() => store.rows as OrderListRow[]);
 
+const filters = useOrdersFilters();
 const {
+  showArchive,
   statusOptions,
   searchQuery,
   handlerSearch,
-} = useOrdersFilters();
+  selectedStatus,
+  selectStatus,
+  selectedSource,
+  selectSource,
+  selectedStores,
+  handleStoreChange,
+  period,
+  formattedDateRange,
+  selectPeriod,
+  resetFilters,
+} = filters;
+const router = useRouter();
+const toggleArchive = () => router.push(showArchive.value ? "/orders" : "/orders/archive");
+// Список и архив — один компонент: при переходе между ними он не пересоздаётся, поэтому сбрасываем фильтры и перезапрашиваем
+watch(showArchive, () => resetFilters());
 
-const { addItem, openOrder, removeOrder } = useOrdersActions(canWrite);
-const { onRequest } = useOrdersPagination();
-const { getStatusClass, lastActiveStatus, updateStatuses } = useOrdersStatus(
-  statusOptions,
-  store
+// Фильтры в панели (без статуса): их число — на кнопке
+const filterCount = computed(
+  () => [selectedSource.value, selectedStores.value != null, formattedDateRange.value].filter(Boolean).length
 );
+const hasFilters = computed(() => !!selectedStatus.value || filterCount.value > 0);
 
-useOrdersStoreInit();
+// Период: календарь отдаёт даты, фильтр ждёт строки YYYY-MM-DD
+const onPeriod = (range: DateRange) => {
+  if (!range.start || !range.end) return;
+  selectPeriod(range);
+  filtersOpen.value = false;
+};
+const onReset = () => {
+  filtersOpen.value = false;
+  resetFilters();
+};
 
-const filteredColumns = computed(() => {
-  if (canWrite) {
-    return store.columns;
+const { addItem, openOrder, manageOrder } = useOrdersActions(canWrite);
+const { onRequest } = useOrdersPagination();
+const { getStatusClass, statusLabel, updateStatuses } = useOrdersStatus(statusOptions, store);
+const updatingStatuses = reactive(new Set<string>());
+
+// Как было в старом множественном выборе: снятая отметка убирается, новая — в конец (последняя = текущий статус)
+const applyStatus = async (row: OrderListRow, value: OrderStatusKey) => {
+  if (updatingStatuses.has(row.id)) return;
+  updatingStatuses.add(row.id);
+  const previous = row.activeStatuses;
+  const previousStatus = row.status;
+  row.activeStatuses = row.activeStatuses.includes(value)
+    ? row.activeStatuses.filter((s) => s !== value)
+    : [...row.activeStatuses, value];
+  // Сервер отказал (сеть, нет права, заказ уже отменён) — возвращаем строку как была.
+  row.status = row.activeStatuses.at(-1) ?? null;
+  try {
+    if (!(await updateStatuses(row))) {
+      row.activeStatuses = previous;
+      row.status = previousStatus;
+    }
+  } finally {
+    updatingStatuses.delete(row.id);
   }
-  return store.columns.filter((col) => col.name !== "action");
+};
+// «Отменён» — только с правом удаления и отмены; отмена окончательная, поэтому с подтверждением
+const editableStatusOptions = canArchive ? statusOptions : statusOptions.filter((o) => o.value !== "cancelled");
+const toggleStatus = (row: OrderListRow, value: OrderStatusKey) =>
+  value === "cancelled"
+    ? confirmDelete(
+        `Отменить заказ «${row.name}»? Камень вернётся на склад, изменить заказ после отмены будет нельзя.`,
+        () => applyStatus(row, value),
+        { title: "Отмена заказа", okLabel: "Отменить заказ" }
+      )
+    : applyStatus(row, value);
+
+useOrdersStoreInit(filters.applyFilters);
+
+// Заказ в панели справа: открывается по клику на строку, по умолчанию закрыта.
+const selected = ref<OrderListRow | null>(null);
+const inlinePanel = useMediaQuery("(min-width: 1280px)");
+// Список перезапросили (фильтр, страница, удаление): в панели — та же строка из нового списка, нет её — панель закрывается.
+watch(rows, (list) => {
+  if (selected.value) selected.value = list.find((r) => r.id === selected.value?.id) ?? null;
 });
-const formattedTotalSum = computed(() => {
-  return new Intl.NumberFormat("ru-RU").format(store.totalSum) + " грн";
+const detailsProps = computed(() => {
+  const row = selected.value as OrderListRow;
+  return {
+    row,
+    statusLabel: row?.isDraft ? "Черновик" : statusLabel(row?.status),
+    statusClass: getStatusClass(row?.isDraft ? null : row?.status),
+    canManage: canWrite && (canArchive || !!row?.isDraft),
+    onClose: () => (selected.value = null),
+    onOpen: () => openOrder(row),
+    onManage: () => manageOrder(row),
+  };
 });
 
+const clientName = (row: OrderListRow) => `${row.first_name ?? ""} ${row.second_name ?? ""}`.trim();
+const avatarClass = "grid size-9 shrink-0 place-items-center rounded-full text-sm font-semibold text-white";
+
+// Оплата по остатку: 0 — оплачен, есть предоплата — частично, иначе — не оплачен
+const payment = (row: OrderListRow) => {
+  if (toNumber(row.pay) <= 0) return { icon: Check, color: "text-success", label: "Оплачен" };
+  if (toNumber(row.prepayment) > 0) return { icon: Clock, color: "text-warning", label: `Остаток ${formatUAH(row.pay)}` };
+  return { icon: X, color: "text-destructive", label: "Не оплачен" };
+};
+
+// Колонки. При открытой панели — короткий набор, как в референсе: остальное видно в панели.
+const compactColumns = ["order_number", "client", "payment", "totalPrice", "status", "action"];
+const columns = computed<ListColumn[]>(() => {
+  const all: ListColumn[] = [
+    { name: "order_number", label: "Заказ", skeleton: "order" },
+    { name: "client", label: "Клиент", skeleton: "client" },
+    { name: "name", label: "Название" },
+    { name: "payment", label: "Оплата" },
+    { name: "prepayment", label: "Предоплата", class: "text-right tabular-nums", skeleton: "amount" },
+    { name: "totalPrice", label: "Сумма", class: "text-right tabular-nums font-semibold", skeleton: "amount" },
+    { name: "status", label: "Статус", skeleton: "badge" },
+    { name: "source", label: "Источник" },
+    { name: "storeAddress", label: "Магазин" },
+    ...(canWrite ? [{ name: "action", label: "", class: "w-12 text-right", skeleton: "action" as const }] : []),
+  ];
+  return inlinePanel.value && selected.value ? all.filter((col) => compactColumns.includes(col.name)) : all;
+});
 </script>
 
-<style lang="scss" scoped>
-.search {
-  width: 320px;
-}
-
-.account-number {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.details {
-  display: grid;
+<style scoped>
+.status-trigger {
   gap: 4px;
-  padding: 8px 12px;
-  color: var(--muted);
-  white-space: normal;
-
-  strong {
-    color: var(--text);
-  }
+  cursor: pointer;
+}
+.status-dot {
+  background: var(--pill);
 }
 
-// Статусы: цветная точка + цвет текста, без заливки
-@mixin status($color) {
-  :deep(.q-field__native),
-  :deep(.q-field__append) {
-    color: $color !important;
-    font-weight: 500;
-  }
-  :deep(.q-field__native) {
-    flex-wrap: nowrap;
-    align-items: center;
-  }
-  :deep(.q-field__native)::before {
-    content: "";
-    display: inline-block;
-    width: 7px;
-    height: 7px;
-    margin-right: 8px;
-    border-radius: 50%;
-    background: $color;
-    flex-shrink: 0;
-  }
+.field {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted-foreground);
 }
-.status-new { @include status(#e3a008); }
-.status-layout { @include status(#3e8ef7); }
-.status-layout_accepted { @include status(#3fb97f); }
-.status-engraving_front { @include status(#e8853d); }
-.status-engraving_reverse { @include status(#e0702a); }
-.status-engraving_plate { @include status(#e5603f); }
-.status-engraving_stand { @include status(#8b6fe0); }
-.status-milling { @include status(#a084f0); }
-.status-concreting { @include status(#3bb7e0); }
-.status-laying_tiles { @include status(#e0609a); }
-.status-installation { @include status(#7cbf3f); }
-.status-completed { @include status(#c9a24d); }
-.status-default { @include status(#8a8a93); }
+.field__control {
+  height: 40px;
+  justify-content: flex-start;
+  border-radius: 10px;
+  color: var(--foreground);
+  font-size: 14px;
+  font-weight: 400;
+}
 </style>

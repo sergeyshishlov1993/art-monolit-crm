@@ -1,9 +1,9 @@
 import { defineStore } from "pinia";
 import { ref, computed } from "vue";
-import { useQuasar } from "quasar";
+import { toast } from "vue-sonner";
 import axios from "axios";
 import { ApiUrl } from "@/services/api";
-import type { QTableColumn } from "quasar";
+import type { TableColumn } from "@/types/table";
 import type {
   OwnerCreateRoleRequest,
   OwnerCreateRoleResponse,
@@ -73,8 +73,7 @@ interface NewStoreRow {
 export type StoreTableRow = StoreRow | NewStoreRow;
 
 export const useOwner = defineStore("owner", () => {
-  const $q = useQuasar();
-  const columnsUser = ref<QTableColumn[]>([
+  const columnsUser = ref<TableColumn[]>([
     {
       name: "accountNumber",
       required: true,
@@ -135,7 +134,7 @@ export const useOwner = defineStore("owner", () => {
       style: "width: 50px",
     },
   ]);
-  const columnRols = ref<QTableColumn[]>([
+  const columnRols = ref<TableColumn[]>([
     {
       name: "accountNumber",
       required: true,
@@ -192,6 +191,15 @@ export const useOwner = defineStore("owner", () => {
     },
 
     {
+      name: "can_delete_orders",
+      align: "left",
+      label: "Архивация и отмена заказов",
+      field: "can_delete_orders",
+      sortable: true,
+      style: "width: 50px",
+    },
+
+    {
       name: "defective",
       align: "left",
       label: "Брак",
@@ -236,7 +244,7 @@ export const useOwner = defineStore("owner", () => {
       style: "width: 50px",
     },
   ]);
-  const columnStores = ref<QTableColumn[]>([
+  const columnStores = ref<TableColumn[]>([
     {
       name: "accountNumber",
       required: true,
@@ -310,7 +318,7 @@ export const useOwner = defineStore("owner", () => {
   }
 
   const notifyCreated = (message: string) =>
-    $q.notify({ message, color: "positive", icon: "check_circle", position: "top-right", timeout: 2500 });
+    toast.success(message);
 
   // Создание из окна: после успеха перечитываем список, ошибку показывает общий перехватчик axios.
   async function createUser(data: OwnerCreateUserRequest) {
@@ -407,13 +415,7 @@ export const useOwner = defineStore("owner", () => {
           value, // расхождение с бэком: value бэк не читает
         } satisfies OwnerUpdateRolePermissionsRequest & { value: unknown });
 
-        $q.notify({
-          message: "Роль успешно изменина !",
-          color: "positive",
-          icon: "check_circle",
-          position: "top-right",
-          timeout: 2500,
-        });
+        toast.success("Роль успешно изменина !");
       }
     } catch (error) {
       console.error("Error updating permission:", error);
@@ -425,13 +427,7 @@ export const useOwner = defineStore("owner", () => {
         await axios.delete<OwnerDeleteRoleResponse>(`${ApiUrl}/owner/delete-role/${row.id}`);
         rowsRole.value = rowsRole.value.filter((r) => r.id !== row.id);
 
-        $q.notify({
-          message: "Удалено !",
-          color: "positive",
-          icon: "check_circle",
-          position: "top-right",
-          timeout: 2500,
-        });
+        toast.success("Удалено !");
       } catch (error) {
         console.error("Error deleting role:", error);
       }
@@ -444,13 +440,7 @@ export const useOwner = defineStore("owner", () => {
       try {
         await axios.delete<OwnerDeleteUserResponse>(`${ApiUrl}/owner/delete-user/${row.id}`);
         rowsUser.value = rowsUser.value.filter((r) => r.id !== row.id);
-        $q.notify({
-          message: "Удалено !",
-          color: "positive",
-          icon: "check_circle",
-          position: "top-right",
-          timeout: 2500,
-        });
+        toast.success("Удалено !");
       } catch (error) {
         console.error("Error deleting role:", error);
       }
@@ -464,13 +454,7 @@ export const useOwner = defineStore("owner", () => {
       try {
         await axios.delete<OwnerDeleteStoreResponse>(`${ApiUrl}/owner/delete-store/${row.id}`);
         rowsStores.value = rowsStores.value.filter((r) => r.id !== row.id);
-        $q.notify({
-          message: "Удалено !",
-          color: "positive",
-          icon: "check_circle",
-          position: "top-right",
-          timeout: 2500,
-        });
+        toast.success("Удалено !");
       } catch (error) {
         console.error("Error deleting role:", error);
       }
@@ -491,13 +475,7 @@ export const useOwner = defineStore("owner", () => {
         }
       );
 
-      $q.notify({
-        message: "Пользователь обновлен !",
-        color: "positive",
-        icon: "check_circle",
-        position: "top-right",
-        timeout: 2500,
-      });
+      toast.success("Пользователь обновлен !");
 
       return response.data;
     } catch (err) {
@@ -514,13 +492,7 @@ export const useOwner = defineStore("owner", () => {
         }
       );
 
-      $q.notify({
-        message: "Адрес магазина обновлен !",
-        color: "positive",
-        icon: "check_circle",
-        position: "top-right",
-        timeout: 2500,
-      });
+      toast.success("Адрес магазина обновлен !");
 
       return response.data;
     } catch (err) {

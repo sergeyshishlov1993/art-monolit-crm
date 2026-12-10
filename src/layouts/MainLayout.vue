@@ -152,7 +152,7 @@ onUnmounted(() => stopHooks.forEach((stop) => stop()));
   inset: 0 0 auto;
   z-index: 9999;
   height: 2px;
-  background: linear-gradient(90deg, transparent, var(--success), transparent);
+  background: linear-gradient(90deg, transparent, var(--primary), transparent); /* цвет темы: светлая полоса в тёмной, тёмная в светлой */
   background-size: 50% 100%;
   background-repeat: no-repeat;
   /* полоса видна, только если загрузка дольше 0.3 с: быстрые запросы не мигают ей (лоадер в таблице и так есть) */

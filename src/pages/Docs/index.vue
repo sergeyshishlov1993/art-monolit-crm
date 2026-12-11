@@ -3,13 +3,14 @@ import { computed, ref, watch } from "vue";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import SearchInput from "@/components/base/SearchInput.vue";
-import { Book, Code } from "@/lib/icons";
+import { Book, Check, Code } from "@/lib/icons";
 import { usePermissionStore } from "@/stores/PermissionStore";
 import { fetchApiDocs } from "@/services/docs";
 import type { ApiAccess, ApiDocs } from "@/services/docs";
-import { USER_DOCS, visibleDocs } from "./userDocs";
+import { MATRIX_COLUMNS, MATRIX_ROWS, USER_DOCS, visibleDocs } from "./userDocs";
 
-// Документация: сотрудник видит разделы по своим правам, владелец — всё. Вкладка API — право docs_dev или владелец.
+// Документация: оглавление слева, текст статьёй справа. Сотрудник видит разделы по своим правам, владелец — всё.
+// Вкладка API — право docs_dev или владелец.
 const permissionStore = usePermissionStore();
 const tabs = computed(() => [
   { name: "users", label: "Сотрудникам", icon: Book },
@@ -20,18 +21,22 @@ const search = ref("");
 const q = computed(() => (search.value ?? "").trim().toLowerCase());
 const hit = (...parts: (string | undefined)[]) => !q.value || parts.some((p) => p?.toLowerCase().includes(q.value));
 
+// Сотрудникам
+const MATRIX_TITLE = "Кто что может";
+const matrixRows = computed(() => (hit(MATRIX_TITLE) ? MATRIX_ROWS : MATRIX_ROWS.filter((r) => hit(r.action, r.note))));
+// Свои столбцы подсвечиваем сотруднику; у владельца — только «Владелец».
+const mine = (key: string) => !permissionStore.isOwner && permissionStore.permissions.includes(key);
 const userSections = computed(() => visibleDocs(USER_DOCS, permissionStore.hasPermission, permissionStore.isOwner, search.value ?? ""));
 
+// Разработчику
 const api = ref<ApiDocs | null>(null);
 watch(tab, async (name) => {
   if (name === "dev" && !api.value) api.value = await fetchApiDocs().catch(() => null); // ошибку показывает общий перехватчик
 });
-
 const label = (key: string) => api.value?.permissions.find((p) => p.key === key)?.label ?? key;
 const accessText = (access: ApiAccess) =>
   access === "public" ? "Без входа" : access === "auth" ? "Любой вошедший" : access === "owner" ? "Только владелец" : access.map(label).join(" или ");
 const METHOD_VARIANT = { GET: "secondary", POST: "default", PUT: "default", DELETE: "destructive" } as const;
-
 const schema = computed(() => (api.value?.schema ?? []).filter((s) => hit(s.title, ...s.text)));
 const permissions = computed(() => (api.value?.permissions ?? []).filter((p) => hit(p.key, p.label, p.gives)));
 // Методы по группам в порядке документации
@@ -43,6 +48,20 @@ const groups = computed(() => {
   }
   return [...map];
 });
+
+const toc = computed(() =>
+  tab.value === "users"
+    ? [...(matrixRows.value.length ? [{ id: "matrix", title: MATRIX_TITLE }] : []), ...userSections.value.map((s, i) => ({ id: `u${i}`, title: s.title }))]
+    : [
+        ...schema.value.map((s, i) => ({ id: `s${i}`, title: s.title })),
+        ...(permissions.value.length ? [{ id: "perm", title: "Ключи прав" }] : []),
+        ...groups.value.map(([g], i) => ({ id: `g${i}`, title: g })),
+      ],
+);
+const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+
+const sectionClass = "scroll-mt-6 border-t pt-8 mt-8 first:mt-0 first:border-t-0 first:pt-0";
+const textClass = "text-foreground/90 max-w-3xl text-[15px] leading-7 sm:text-base";
 </script>
 
 <template>
@@ -56,55 +75,124 @@ const groups = computed(() => {
       <SearchInput v-model="search" placeholder="Поиск по документации" />
     </div>
 
-    <div v-if="tab === 'users'" class="grid gap-4 xl:grid-cols-2">
-      <section v-for="s in userSections" :key="s.title" class="bg-card flex flex-col gap-3 rounded-2xl border p-4">
-        <h3 class="font-medium">{{ s.title }}</h3>
-        <ul class="text-muted-foreground flex list-disc flex-col gap-1.5 pl-5 text-sm">
-          <li v-for="item in s.items" :key="item">{{ item }}</li>
-        </ul>
-      </section>
-      <p v-if="!userSections.length" class="text-muted-foreground text-sm">Ничего не найдено</p>
-    </div>
+    <div class="grid gap-5 lg:grid-cols-[230px_minmax(0,1fr)]">
+      <nav aria-label="Оглавление" class="flex gap-1 overflow-x-auto lg:sticky lg:top-6 lg:flex-col lg:self-start">
+        <button
+          v-for="item in toc"
+          :key="item.id"
+          type="button"
+          class="text-foreground/80 hover:bg-secondary hover:text-foreground shrink-0 rounded-lg px-3 py-2 text-left text-[15px] transition-colors"
+          @click="scrollTo(item.id)"
+        >
+          {{ item.title }}
+        </button>
+      </nav>
 
-    <div v-else class="flex flex-col gap-4">
-      <p v-if="!api" class="text-muted-foreground text-sm">Загружаем…</p>
-      <template v-else>
-        <div v-if="schema.length || permissions.length" class="grid gap-4 xl:grid-cols-2">
-          <section v-for="s in schema" :key="s.title" class="bg-card flex flex-col gap-3 rounded-2xl border p-4">
-            <h3 class="font-medium">{{ s.title }}</h3>
-            <p v-for="line in s.text" :key="line" class="text-muted-foreground text-sm">{{ line }}</p>
-          </section>
-          <section v-if="permissions.length" class="bg-card flex flex-col gap-3 rounded-2xl border p-4 xl:col-span-2">
-            <h3 class="font-medium">Ключи прав</h3>
-            <div v-for="p in permissions" :key="p.key" class="grid gap-1 border-t pt-2 text-sm first-of-type:border-t-0 sm:grid-cols-[180px_200px_1fr]">
-              <code class="font-mono text-xs">{{ p.key }}</code>
-              <span>{{ p.label }}</span>
-              <span class="text-muted-foreground">{{ p.gives }}</span>
+      <article class="bg-card min-w-0 rounded-2xl border p-5 sm:p-8">
+        <template v-if="tab === 'users'">
+          <section v-if="matrixRows.length" id="matrix" :class="sectionClass">
+            <h2 class="mb-2 text-xl font-semibold">{{ MATRIX_TITLE }}</h2>
+            <p :class="[textClass, 'mb-4']">
+              Роль — набор прав, её собирает владелец. Столбцы — права, строки — что они открывают.
+              {{ permissionStore.isOwner ? "Владелец может всё." : "Ваши права подсвечены." }}
+            </p>
+            <div class="overflow-x-auto rounded-xl border">
+              <table class="w-full min-w-[990px] text-[15px] sm:min-w-[1100px]">
+                <thead>
+                  <tr class="bg-secondary/60">
+                    <th class="bg-card sticky left-0 z-10 w-[150px] px-3 py-3 text-left font-medium sm:w-[280px]">Что можно</th>
+                    <th
+                      v-for="c in MATRIX_COLUMNS"
+                      :key="c.key"
+                      class="w-[84px] px-2 py-3 text-center text-[13px] leading-4 font-medium"
+                      :class="mine(c.key) && 'bg-primary/15'"
+                    >
+                      {{ c.label }}
+                    </th>
+                    <th class="w-[84px] px-2 py-3 text-center text-[13px] font-medium" :class="permissionStore.isOwner && 'bg-primary/15'">Владелец</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="r in matrixRows" :key="r.action" class="border-t">
+                    <td class="bg-card sticky left-0 z-10 px-3 py-3 text-sm sm:text-[15px]">
+                      {{ r.action }}
+                      <span v-if="r.note" class="text-muted-foreground block text-sm">{{ r.note }}</span>
+                    </td>
+                    <td v-for="c in MATRIX_COLUMNS" :key="c.key" class="px-2 py-3 text-center" :class="mine(c.key) && 'bg-primary/10'">
+                      <Check v-if="r.keys.includes(c.key)" class="text-primary inline size-5" aria-label="да" />
+                      <span v-else class="text-muted-foreground/50">—</span>
+                    </td>
+                    <td class="px-2 py-3 text-center" :class="permissionStore.isOwner && 'bg-primary/10'">
+                      <Check class="text-primary inline size-5" aria-label="да" />
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
           </section>
-        </div>
 
-        <section v-for="[group, endpoints] in groups" :key="group" class="bg-card flex flex-col gap-3 rounded-2xl border p-4">
-          <h3 class="font-medium">{{ group }}</h3>
-          <div v-for="e in endpoints" :key="e.method + e.path" class="flex flex-col gap-1.5 border-t pt-3 text-sm first-of-type:border-t-0 first-of-type:pt-0">
-            <div class="flex flex-wrap items-center gap-2">
-              <Badge :variant="METHOD_VARIANT[e.method as keyof typeof METHOD_VARIANT]" class="font-mono">{{ e.method }}</Badge>
-              <code class="font-mono text-[13px] break-all">{{ e.path }}</code>
-              <Badge variant="outline">{{ accessText(e.access) }}</Badge>
-            </div>
-            <p>{{ e.about }}</p>
-            <dl class="text-muted-foreground grid gap-x-3 gap-y-1 sm:grid-cols-[110px_1fr]">
-              <template v-for="[name, value] in [['Параметры', e.params], ['Query', e.query], ['Тело', e.body], ['Ответ', e.returns]]" :key="name">
-                <template v-if="value">
-                  <dt class="text-foreground/80">{{ name }}</dt>
-                  <dd class="font-mono text-xs leading-5 break-words">{{ value }}</dd>
-                </template>
-              </template>
-            </dl>
-          </div>
-        </section>
-        <p v-if="!groups.length && !schema.length && !permissions.length" class="text-muted-foreground text-sm">Ничего не найдено</p>
-      </template>
+          <section v-for="(s, i) in userSections" :id="`u${i}`" :key="s.title" :class="sectionClass">
+            <h2 class="mb-4 text-xl font-semibold">{{ s.title }}</h2>
+            <ul :class="[textClass, 'flex list-disc flex-col gap-2 pl-5']">
+              <li v-for="item in s.items" :key="item">{{ item }}</li>
+            </ul>
+          </section>
+        </template>
+
+        <template v-else>
+          <p v-if="!api" class="text-muted-foreground">Загружаем…</p>
+          <template v-else>
+            <section v-for="(s, i) in schema" :id="`s${i}`" :key="s.title" :class="sectionClass">
+              <h2 class="mb-4 text-xl font-semibold">{{ s.title }}</h2>
+              <p v-for="line in s.text" :key="line" :class="[textClass, 'mb-3 last:mb-0']">{{ line }}</p>
+            </section>
+
+            <section v-if="permissions.length" id="perm" :class="sectionClass">
+              <h2 class="mb-4 text-xl font-semibold">Ключи прав</h2>
+              <div class="overflow-x-auto rounded-xl border">
+                <table class="w-full min-w-[640px] text-[15px]">
+                  <thead>
+                    <tr class="bg-secondary/60 text-left">
+                      <th class="px-3 py-3 font-medium">Ключ</th>
+                      <th class="px-3 py-3 font-medium">В CRM</th>
+                      <th class="px-3 py-3 font-medium">Что даёт</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="p in permissions" :key="p.key" class="border-t align-top">
+                      <td class="px-3 py-3 font-mono text-sm">{{ p.key }}</td>
+                      <td class="px-3 py-3">{{ p.label }}</td>
+                      <td class="text-foreground/80 px-3 py-3">{{ p.gives }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section v-for="([group, endpoints], i) in groups" :id="`g${i}`" :key="group" :class="sectionClass">
+              <h2 class="mb-2 text-xl font-semibold">{{ group }}</h2>
+              <div v-for="e in endpoints" :key="e.method + e.path" class="flex flex-col gap-2 border-t py-5 first-of-type:border-t-0 last:pb-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <Badge :variant="METHOD_VARIANT[e.method as keyof typeof METHOD_VARIANT]" class="font-mono text-[13px]">{{ e.method }}</Badge>
+                  <code class="font-mono text-[15px] font-medium break-all">{{ e.path }}</code>
+                  <Badge variant="outline" class="text-[13px]">{{ accessText(e.access) }}</Badge>
+                </div>
+                <p :class="textClass">{{ e.about }}</p>
+                <dl class="grid gap-x-4 gap-y-1.5 text-sm sm:grid-cols-[100px_1fr]">
+                  <template v-for="[name, value] in [['Параметры', e.params], ['Query', e.query], ['Тело', e.body], ['Ответ', e.returns]]" :key="name">
+                    <template v-if="value">
+                      <dt class="text-muted-foreground">{{ name }}</dt>
+                      <dd class="font-mono text-[13px] leading-6 break-words">{{ value }}</dd>
+                    </template>
+                  </template>
+                </dl>
+              </div>
+            </section>
+          </template>
+        </template>
+
+        <p v-if="!toc.length && (tab === 'users' || api)" class="text-muted-foreground">Ничего не найдено</p>
+      </article>
     </div>
   </div>
 </template>

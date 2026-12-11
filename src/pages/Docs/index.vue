@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
+import { useWindowScroll } from "@vueuse/core";
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import SearchInput from "@/components/base/SearchInput.vue";
-import { Book, Check, Code } from "@/lib/icons";
+import { ArrowUp, Book, Check, Code } from "@/lib/icons";
 import { usePermissionStore } from "@/stores/PermissionStore";
 import { fetchApiDocs } from "@/services/docs";
 import type { ApiAccess, ApiDocs } from "@/services/docs";
@@ -60,7 +62,30 @@ const toc = computed(() =>
 );
 const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 
+// Где читаем: текущий раздел — последний, чей заголовок ушёл под верх экрана; внизу страницы — последний.
+// В оглавлении пройденные разделы яркие, текущий выделен, впереди — бледные.
+const { y } = useWindowScroll();
+const toTop = () => window.scrollTo({ top: 0, behavior: "smooth" });
+const active = ref(0);
+watch(
+  [y, toc],
+  () => {
+    const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+    const passed = toc.value.filter((t) => (document.getElementById(t.id)?.getBoundingClientRect().top ?? Infinity) <= 120).length;
+    active.value = atBottom ? toc.value.length - 1 : Math.max(0, passed - 1);
+  },
+  { flush: "post", immediate: true },
+);
+const tocClass = (i: number) =>
+  i === active.value
+    ? "bg-secondary text-foreground font-medium before:bg-primary before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full"
+    : i < active.value
+      ? "text-foreground/90"
+      : "text-muted-foreground";
+
 const sectionClass = "scroll-mt-6 border-t pt-8 mt-8 first:mt-0 first:border-t-0 first:pt-0";
+// Заголовок раздела: крупно, с цветной полосой слева.
+const headingClass = "border-primary border-l-4 pl-3 text-2xl leading-8 font-semibold";
 const textClass = "text-foreground/90 max-w-3xl text-[15px] leading-7 sm:text-base";
 </script>
 
@@ -78,10 +103,12 @@ const textClass = "text-foreground/90 max-w-3xl text-[15px] leading-7 sm:text-ba
     <div class="grid gap-5 lg:grid-cols-[230px_minmax(0,1fr)]">
       <nav aria-label="Оглавление" class="flex gap-1 overflow-x-auto lg:sticky lg:top-6 lg:flex-col lg:self-start">
         <button
-          v-for="item in toc"
+          v-for="(item, i) in toc"
           :key="item.id"
           type="button"
-          class="text-foreground/80 hover:bg-secondary hover:text-foreground shrink-0 rounded-lg px-3 py-2 text-left text-[15px] transition-colors"
+          class="hover:bg-secondary hover:text-foreground relative shrink-0 rounded-lg px-3 py-2 text-left text-[15px] transition-colors"
+          :class="tocClass(i)"
+          :aria-current="i === active ? 'location' : undefined"
           @click="scrollTo(item.id)"
         >
           {{ item.title }}
@@ -91,7 +118,7 @@ const textClass = "text-foreground/90 max-w-3xl text-[15px] leading-7 sm:text-ba
       <article class="bg-card min-w-0 rounded-2xl border p-5 sm:p-8">
         <template v-if="tab === 'users'">
           <section v-if="matrixRows.length" id="matrix" :class="sectionClass">
-            <h2 class="mb-2 text-xl font-semibold">{{ MATRIX_TITLE }}</h2>
+            <h2 :class="[headingClass, 'mb-3']">{{ MATRIX_TITLE }}</h2>
             <p :class="[textClass, 'mb-4']">
               Роль — набор прав, её собирает владелец. Столбцы — права, строки — что они открывают.
               {{ permissionStore.isOwner ? "Владелец может всё." : "Ваши права подсвечены." }}
@@ -132,7 +159,7 @@ const textClass = "text-foreground/90 max-w-3xl text-[15px] leading-7 sm:text-ba
           </section>
 
           <section v-for="(s, i) in userSections" :id="`u${i}`" :key="s.title" :class="sectionClass">
-            <h2 class="mb-4 text-xl font-semibold">{{ s.title }}</h2>
+            <h2 :class="[headingClass, 'mb-5']">{{ s.title }}</h2>
             <ul :class="[textClass, 'flex list-disc flex-col gap-2 pl-5']">
               <li v-for="item in s.items" :key="item">{{ item }}</li>
             </ul>
@@ -143,12 +170,12 @@ const textClass = "text-foreground/90 max-w-3xl text-[15px] leading-7 sm:text-ba
           <p v-if="!api" class="text-muted-foreground">Загружаем…</p>
           <template v-else>
             <section v-for="(s, i) in schema" :id="`s${i}`" :key="s.title" :class="sectionClass">
-              <h2 class="mb-4 text-xl font-semibold">{{ s.title }}</h2>
+              <h2 :class="[headingClass, 'mb-5']">{{ s.title }}</h2>
               <p v-for="line in s.text" :key="line" :class="[textClass, 'mb-3 last:mb-0']">{{ line }}</p>
             </section>
 
             <section v-if="permissions.length" id="perm" :class="sectionClass">
-              <h2 class="mb-4 text-xl font-semibold">Ключи прав</h2>
+              <h2 :class="[headingClass, 'mb-5']">Ключи прав</h2>
               <div class="overflow-x-auto rounded-xl border">
                 <table class="w-full min-w-[640px] text-[15px]">
                   <thead>
@@ -170,8 +197,8 @@ const textClass = "text-foreground/90 max-w-3xl text-[15px] leading-7 sm:text-ba
             </section>
 
             <section v-for="([group, endpoints], i) in groups" :id="`g${i}`" :key="group" :class="sectionClass">
-              <h2 class="mb-2 text-xl font-semibold">{{ group }}</h2>
-              <div v-for="e in endpoints" :key="e.method + e.path" class="flex flex-col gap-2 border-t py-5 first-of-type:border-t-0 last:pb-0">
+              <h2 :class="[headingClass, 'mb-3']">{{ group }}</h2>
+              <div v-for="e in endpoints" :key="e.method + e.path" class="bg-secondary/60 mb-3 flex flex-col gap-2 rounded-xl border p-4 last:mb-0">
                 <div class="flex flex-wrap items-center gap-2">
                   <Badge :variant="METHOD_VARIANT[e.method as keyof typeof METHOD_VARIANT]" class="font-mono text-[13px]">{{ e.method }}</Badge>
                   <code class="font-mono text-[15px] font-medium break-all">{{ e.path }}</code>
@@ -194,5 +221,18 @@ const textClass = "text-foreground/90 max-w-3xl text-[15px] leading-7 sm:text-ba
         <p v-if="!toc.length && (tab === 'users' || api)" class="text-muted-foreground">Ничего не найдено</p>
       </article>
     </div>
+
+    <!-- В body: у main есть backdrop-filter, внутри него fixed крепится к main, а не к экрану. -->
+    <Teleport to="body">
+      <Button
+        v-if="y > 400"
+        size="icon-lg"
+        class="fixed right-6 bottom-6 z-40 rounded-full shadow-lg"
+        aria-label="Наверх"
+        @click="toTop"
+      >
+        <ArrowUp />
+      </Button>
+    </Teleport>
   </div>
 </template>

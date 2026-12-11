@@ -87,3 +87,9 @@ export { default as ZoomReset } from "~icons/solar/maximize-square-minimalistic-
 export { default as Undo } from "~icons/solar/undo-left-round-linear";
 export { default as Redo } from "~icons/solar/undo-right-round-linear";
 export { default as Compare } from "~icons/solar/posts-carousel-horizontal-bold-duotone";
+export { default as Bell } from "~icons/solar/bell-bold-duotone";
+export { default as Globe } from "~icons/solar/global-bold-duotone";
+export { default as History } from "~icons/solar/history-bold-duotone";
+export { default as FileDownload } from "~icons/solar/file-download-bold-duotone";
+export { default as Telegram } from "~icons/solar/plain-bold-duotone";
+export { default as PhoneCalling } from "~icons/solar/phone-calling-bold-duotone";

@@ -12,10 +12,14 @@ const BOTS: { name: BotName; label: string }[] = [
   { name: "orders", label: "Новые заказы" },
   { name: "status", label: "Статусы заказов" },
   { name: "warehouse", label: "Склад" },
+  { name: "client", label: "Для клиентов (статус заказа)" },
 ];
 
 const settings = ref<Settings | null>(null);
-const tokens = ref<Record<BotName, string>>({ status: "", orders: "", warehouse: "" });
+const EMPTY_TOKENS: Record<BotName, string> = { status: "", orders: "", warehouse: "", client: "" };
+const tokens = ref({ ...EMPTY_TOKENS });
+const clientPhone = ref("");
+const clientSite = ref("");
 const chatIds = ref("");
 const prompt = ref("");
 const stuckDays = ref(7);
@@ -25,7 +29,9 @@ const reasonList = () => reasons.value.split("\n").map((s) => s.trim()).filter(B
 
 async function load() {
   settings.value = await fetchSettings();
-  tokens.value = { status: "", orders: "", warehouse: "" };
+  tokens.value = { ...EMPTY_TOKENS };
+  clientPhone.value = settings.value.clientPhone;
+  clientSite.value = settings.value.clientSite;
   chatIds.value = settings.value.allowedChatIds;
   prompt.value = settings.value.masterPrompt;
   stuckDays.value = settings.value.stuckDays;
@@ -44,6 +50,8 @@ async function save() {
       ...(prompt.value !== settings.value.masterPrompt && { masterPrompt: prompt.value }),
       ...(Number(stuckDays.value) !== settings.value.stuckDays && { stuckDays: Number(stuckDays.value) }),
       ...(reasonList().join("\n") !== settings.value.rejectReasons.join("\n") && { rejectReasons: reasonList() }),
+      ...(clientPhone.value !== settings.value.clientPhone && { clientPhone: clientPhone.value }),
+      ...(clientSite.value !== settings.value.clientSite && { clientSite: clientSite.value }),
     });
     toast.success("Настройки сохранены");
     await load();
@@ -73,7 +81,8 @@ async function save() {
           <Input v-model="chatIds" placeholder="Например: 123456789, -1001234567890" />
           <span class="text-muted-foreground text-xs">
             Через запятую. Пока список пуст, уведомления получит любой, кто напишет боту /start. Когда список задан, чужому чату бот
-            ответит его ID — его можно добавить сюда.
+            ответит его ID — его можно добавить сюда. Бота «Для клиентов» список не касается: на него подписываются клиенты по
+            кнопке на странице заказа.
           </span>
         </label>
       </section>
@@ -103,6 +112,20 @@ async function save() {
           Причины отказа по просчёту
           <Textarea v-model="reasons" rows="6" />
           <span class="text-muted-foreground text-xs">По одной в строке. Пусто — стандартный список.</span>
+        </label>
+      </section>
+
+      <section class="bg-card flex flex-col gap-4 rounded-2xl border p-4">
+        <h3 class="font-medium">Страница клиента по ссылке</h3>
+        <label class="flex flex-col gap-1.5 text-sm">
+          Телефон для связи
+          <Input v-model="clientPhone" type="tel" maxlength="40" placeholder="+380 67 000 00 00" />
+          <span class="text-muted-foreground text-xs">Пусто — телефон не показывается.</span>
+        </label>
+        <label class="flex flex-col gap-1.5 text-sm">
+          Сайт
+          <Input v-model="clientSite" type="url" maxlength="200" placeholder="https://art-monolit.com.ua" />
+          <span class="text-muted-foreground text-xs">Пусто — art-monolit.com.ua. Адрес магазина берётся из заказа.</span>
         </label>
       </section>
 

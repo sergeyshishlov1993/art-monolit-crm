@@ -79,7 +79,7 @@ export const fetchPlan = async (month: string) => (await axios.get<SalesPlan>(`$
 export const savePlan = (body: { month: string; kind: "manager" | "store"; key: string; amount: number }) =>
   axios.put(`${ApiUrl}/owner/analytics/plan`, body);
 
-export type BotName = "status" | "orders" | "warehouse";
+export type BotName = "status" | "orders" | "warehouse" | "client"; // client — бот для клиентов
 export interface Settings {
   tokens: Record<BotName, string | null>; // только последние 4 символа
   allowedChatIds: string;
@@ -87,6 +87,8 @@ export interface Settings {
   defaultMasterPrompt: string;
   stuckDays: number;
   rejectReasons: string[];
+  clientPhone: string; // страница клиента: телефон для связи
+  clientSite: string; // страница клиента: сайт; пусто — art-monolit.com.ua
 }
 export const fetchSettings = async () => (await axios.get<Settings>(`${ApiUrl}/owner/settings`)).data;
 export const saveSettings = (body: {
@@ -95,5 +97,16 @@ export const saveSettings = (body: {
   masterPrompt?: string;
   stuckDays?: number;
   rejectReasons?: string[];
+  clientPhone?: string;
+  clientSite?: string;
 }) =>
   axios.put(`${ApiUrl}/owner/settings`, body);
+
+// Выгрузка для бухгалтерии (CSV для Excel): нужен токен, поэтому через axios и blob, а не прямой ссылкой.
+export async function downloadExport(from: string, to: string, type: "orders" | "payments") {
+  const { data } = await axios.get<Blob>(`${ApiUrl}/owner/analytics/export`, { params: { from, to, type }, responseType: "blob" });
+  const url = URL.createObjectURL(data);
+  const a = Object.assign(document.createElement("a"), { href: url, download: `${type === "orders" ? "заказы" : "оплаты"}_${from}_${to}.csv` });
+  a.click();
+  URL.revokeObjectURL(url);
+}

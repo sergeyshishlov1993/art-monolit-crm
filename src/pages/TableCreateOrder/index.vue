@@ -5,6 +5,7 @@ import { toast } from "vue-sonner";
 import {
   Discount,
   FileDown,
+  Globe,
   Loader2,
   MapPoint,
   Notes,
@@ -22,6 +23,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import OrderPayments from "@/components/Block/Order/OrderPayments.vue";
 import ClientLinkButton from "@/components/Block/Order/ClientLinkButton.vue";
+import OrderLog from "@/components/Block/Order/OrderLog.vue";
 import FormSection from "@/components/Block/Form/FormSection.vue";
 import FormField from "@/components/Block/Form/FormField.vue";
 import SummaryCard from "@/components/Block/Form/SummaryCard.vue";
@@ -331,7 +333,7 @@ async function distributeData() {
   orderNumber.value = order.value.order_number;
   selectedSource.value = order.value.source ?? null;
 
-  const { address, comment, first_name, second_name, name, phone, isPublic } = order.value;
+  const { address, comment, first_name, second_name, name, phone, isPublic, siteUrl } = order.value;
   dataTable.customer = {
     address,
     comment,
@@ -340,6 +342,7 @@ async function distributeData() {
     name,
     phone,
     isPublic,
+    siteUrl,
   };
   // order после getOrdersById — загруженный заказ; если загрузка упала, sortPhotos падает, как и раньше
   dataTable.rowsDead = order.value.OrderDeads!;
@@ -457,6 +460,15 @@ onUnmounted(() => {
                 </SelectContent>
               </Select>
             </FormField>
+            <FormField id="order-site-url" label="Памятник на сайте" :icon="Globe" class="sm:col-span-2 lg:col-span-3">
+              <Input
+                id="order-site-url"
+                v-model="dataTable.customer.siteUrl as string"
+                type="url"
+                maxlength="500"
+                placeholder="https://art-monolit.com.ua/… — клиент увидит кнопку на своей странице"
+              />
+            </FormField>
             <FormField
               id="order-comment"
               label="Примечание"
@@ -474,6 +486,8 @@ onUnmounted(() => {
             </FormField>
           </div>
         </FormSection>
+
+        <OrderLog v-if="order.id" :order-id="order.id" />
       </div>
 
       <SummaryCard :total="formatFinalPrice">

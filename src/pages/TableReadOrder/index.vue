@@ -9,6 +9,7 @@ import OrderFormSkeleton from "@/components/Block/Form/OrderFormSkeleton.vue";
 import OrderTabs from "@/components/Block/Tabs/OrderTabs.vue";
 import OrderPayments from "@/components/Block/Order/OrderPayments.vue";
 import ClientLinkButton from "@/components/Block/Order/ClientLinkButton.vue";
+import OrderLog from "@/components/Block/Order/OrderLog.vue";
 import { Wallet } from "@/lib/icons";
 import { usePermissionStore } from "@/stores/PermissionStore";
 
@@ -130,5 +131,7 @@ const tabs = computed(() => [
         </keep-alive>
       </transition>
     </FormSection>
+
+    <OrderLog :order-id="store.oneOrder.id!" />
   </div>
 </template>

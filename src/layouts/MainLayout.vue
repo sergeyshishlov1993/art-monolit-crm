@@ -19,6 +19,7 @@ import { isDark, toggleTheme } from "@/services/theme";
 import { useUserStore } from "@/stores/User";
 import AppSidebar from "./AppSidebar.vue";
 import UserAvatar from "./UserAvatar.vue";
+import NotificationBell from "./NotificationBell.vue";
 import ConfirmDialog from "@/components/ConfirmDialog.vue";
 
 const route = useRoute();
@@ -103,6 +104,7 @@ onUnmounted(() => stopHooks.forEach((stop) => stop()));
           </nav>
 
           <div class="ml-auto flex items-center gap-2">
+            <NotificationBell />
             <IconButton :icon="isDark ? Sun : Moon" :label="isDark ? 'Светлая тема' : 'Тёмная тема'" @click="toggleTheme" />
             <span class="bg-border mx-1 h-6 w-px max-sm:hidden" aria-hidden="true" />
             <DropdownMenu>

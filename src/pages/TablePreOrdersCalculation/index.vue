@@ -86,9 +86,14 @@
               </div>
             </div>
 
-            <span v-else-if="col.name === 'status'" class="status-badge" :class="statusOf(row).class" :title="row.rejectComment ?? undefined">
-              {{ statusOf(row).label }}
-            </span>
+            <div v-else-if="col.name === 'status'" class="flex flex-col items-start gap-1">
+              <span class="status-badge" :class="statusOf(row).class" :title="row.rejectComment ?? undefined">
+                {{ statusOf(row).label }}
+              </span>
+              <span v-if="row.isDraft && row.callbackAt" class="text-xs" :class="isDue(row) ? 'text-destructive font-medium' : 'text-muted-foreground'">
+                Перезвонить {{ callbackLabel(row) }}
+              </span>
+            </div>
 
             <div v-else-if="col.name === 'action'" class="inline-flex" @click.stop @keydown.enter.stop>
               <DropdownMenu>
@@ -100,6 +105,7 @@
                   <DropdownMenuItem :disabled="!row.isDraft" @select="moveItem(row)">
                     <ArrowLeftRight />{{ row.isDraft ? "Внести в заказы" : "В заказах" }}
                   </DropdownMenuItem>
+                  <DropdownMenuItem :disabled="!row.isDraft" @select="calling = row"><PhoneCalling />Перезвонить</DropdownMenuItem>
                   <DropdownMenuItem :disabled="!row.isDraft" @select="rejecting = row"><CloseCircle />{{ row.rejectedAt ? "Изменить отказ" : "Отказ" }}</DropdownMenuItem>
                   <DropdownMenuItem variant="destructive" @select="onRemove(row)"><Trash2 />Удалить</DropdownMenuItem>
                 </DropdownMenuContent>
@@ -128,6 +134,7 @@
     </div>
 
     <RejectDialog :row="rejecting" @close="rejecting = null" @saved="(fields) => rejecting && Object.assign(rejecting, fields)" />
+    <CallbackDialog :row="calling" @close="calling = null" @saved="(at) => calling && (calling.callbackAt = at)" />
 
     <!-- Узкий экран: панель поверх, справа -->
     <Sheet v-if="!inlinePanel" :open="!!selected" @update:open="(open) => !open && (selected = null)">
@@ -143,7 +150,7 @@
 import { computed, ref, shallowRef, watch } from "vue";
 import type { DateRange } from "reka-ui";
 import { useMediaQuery } from "@vueuse/core";
-import { ArrowLeftRight, ChevronDown, CloseCircle, Ellipsis, ExternalLink, Plus, Trash2 } from "@/lib/icons";
+import { ArrowLeftRight, ChevronDown, CloseCircle, Ellipsis, ExternalLink, PhoneCalling, Plus, Trash2 } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import { RangeCalendar } from "@/components/ui/range-calendar";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -170,6 +177,7 @@ import { confirmDelete } from "@/services/confirm";
 import { avatarStyle, initial } from "@/pages/TableOrders/avatar";
 import PreOrderDetails from "./components/PreOrderDetails.vue";
 import RejectDialog from "./components/RejectDialog.vue";
+import CallbackDialog from "./components/CallbackDialog.vue";
 
 import { usePreOrderFilters } from "./composables/usePreOrderFilters";
 import { usePreOrderActions } from "./composables/usePreOrderActions";
@@ -258,11 +266,17 @@ const detailsProps = computed(() => {
     onMove: () => moveItem(row),
     onRemove: () => onRemove(row),
     onReject: () => (rejecting.value = row),
+    onCallback: () => (calling.value = row),
   };
 });
 
 // «Отказ» (клиент не купил) — у просчёта, который не стал заказом.
 const rejecting = ref<PreOrderWithRelations | null>(null);
+// «Перезвонить»: дата напоминания; просроченное — красным.
+const calling = ref<PreOrderWithRelations | null>(null);
+const isDue = (row: PreOrderWithRelations) => !!row.callbackAt && new Date(row.callbackAt) <= new Date();
+const callbackLabel = (row: PreOrderWithRelations) =>
+  new Date(row.callbackAt!).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 const statusOf = (row: PreOrderWithRelations) =>
   !row.isDraft
     ? { label: "Заказан", class: "is-ordered" }

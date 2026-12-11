@@ -4,8 +4,9 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import BarChart from "@/components/Block/Charts/BarChart.vue";
 import SalesPlan from "./SalesPlan.vue";
-import { Hourglass } from "@/lib/icons";
-import { fetchAnalytics } from "@/services/ownerPanel";
+import { FileDownload, Hourglass } from "@/lib/icons";
+import { Button } from "@/components/ui/button";
+import { downloadExport, fetchAnalytics } from "@/services/ownerPanel";
 import type { Analytics } from "@/services/ownerPanel";
 import { formatMoney } from "@/utils/money";
 
@@ -97,6 +98,11 @@ const managers = computed(() =>
         <Input v-model="from" type="date" class="min-w-0 flex-1 sm:w-40 dark:[color-scheme:dark]" aria-label="Период с" />
         —
         <Input v-model="to" type="date" class="min-w-0 flex-1 sm:w-40 dark:[color-scheme:dark]" aria-label="Период по" />
+      </div>
+      <!-- Excel за выбранный период: заказы по дате создания, оплаты по дате оплаты -->
+      <div class="flex gap-2">
+        <Button variant="outline" size="sm" :disabled="!from || !to" @click="downloadExport(from, to, 'orders')"><FileDownload />Заказы в Excel</Button>
+        <Button variant="outline" size="sm" :disabled="!from || !to" @click="downloadExport(from, to, 'payments')"><FileDownload />Оплаты в Excel</Button>
       </div>
     </div>
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeftRight, CloseCircle, ExternalLink, Trash2, X } from "@/lib/icons";
+import { ArrowLeftRight, CloseCircle, ExternalLink, PhoneCalling, Trash2, X } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import type { PreOrderWithRelations } from "@/types/api";
 import { formatUAH } from "@/utils/money";
@@ -7,7 +7,7 @@ import { avatarStyle, initial } from "@/pages/TableOrders/avatar";
 
 // Панель просчёта, как панель заказа: шапка, клиент, детали, итог, кнопки. Данные — те, что были в раскрытой строке.
 defineProps<{ row: PreOrderWithRelations }>();
-const emit = defineEmits<{ close: []; open: []; move: []; remove: []; reject: [] }>();
+const emit = defineEmits<{ close: []; open: []; move: []; remove: []; reject: []; callback: [] }>();
 
 const formatDate = (value: string) => new Date(value).toLocaleString("ru-RU", { year: "numeric", month: "long", day: "numeric" });
 const fullName = (row: PreOrderWithRelations) => [row.first_name, row.second_name].filter(Boolean).join(" ");
@@ -65,6 +65,9 @@ const fullName = (row: PreOrderWithRelations) => [row.first_name, row.second_nam
     <section class="grid grid-cols-2 gap-3 border-t p-5">
       <Button variant="outline" class="h-11" @click="emit('open')"><ExternalLink />Открыть</Button>
       <Button variant="outline" class="text-destructive hover:text-destructive h-11" @click="emit('remove')"><Trash2 />Удалить</Button>
+      <Button v-if="row.isDraft" variant="outline" class="col-span-2 h-11" @click="emit('callback')">
+        <PhoneCalling />{{ row.callbackAt ? `Перезвонить ${new Date(row.callbackAt).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : "Перезвонить" }}
+      </Button>
       <Button v-if="row.isDraft" variant="outline" class="col-span-2 h-11" @click="emit('reject')">
         <CloseCircle />{{ row.rejectedAt ? "Изменить отказ" : "Отказ" }}
       </Button>

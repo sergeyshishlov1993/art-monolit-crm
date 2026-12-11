@@ -110,6 +110,8 @@ export interface Order {
   paidAt?: string | null; // «Оплачен полностью»: ставит сервер, когда оплаты покрыли сумму заказа
   statusChangedAt?: string | null;
   publicToken?: string | null; // ссылка клиенту /status/<token>
+  siteUrl?: string | null; // памятник на сайте art-monolit.com.ua — кнопка на странице клиента
+  clientOpenedAt?: string | null; // клиент впервые открыл ссылку
   order_number: string;
   createdAt: string;
   updatedAt: string;
@@ -232,6 +234,7 @@ export interface PreOrder {
   rejectedAt?: string | null; // «Отказ»: клиент не купил
   rejectReason?: string | null;
   rejectComment?: string | null;
+  callbackAt?: string | null; // «Перезвонить»: когда напомнить автору (колокольчик)
   createdAt: string;
   updatedAt: string;
 }

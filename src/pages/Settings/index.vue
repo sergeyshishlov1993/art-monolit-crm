@@ -51,7 +51,7 @@ async function save() {
 <template>
   <div class="page">
     <p v-if="!settings" class="text-muted-foreground text-sm">Загружаем…</p>
-    <form v-else class="flex max-w-3xl flex-col gap-5" @submit.prevent="save">
+    <form v-else class="grid gap-5 xl:grid-cols-2" @submit.prevent="save">
       <section class="bg-card flex flex-col gap-4 rounded-2xl border p-4">
         <h3 class="font-medium">Telegram-боты</h3>
         <label v-for="b in BOTS" :key="b.name" class="flex flex-col gap-1.5 text-sm">
@@ -78,14 +78,14 @@ async function save() {
             Сбросить к стандартному
           </Button>
         </div>
-        <Textarea v-model="prompt" rows="9" maxlength="4000" />
+        <Textarea v-model="prompt" rows="12" maxlength="4000" class="flex-1" />
         <span class="text-muted-foreground text-xs">
           Сцена, погода, размеры — для каждой генерации. Лучше писать по-английски. Описание менеджера, фото участка и аксессуары
           добавляются к нему сами.
         </span>
       </section>
 
-      <div class="flex justify-end">
+      <div class="flex justify-end xl:col-span-2">
         <Button type="submit" :disabled="saving">{{ saving ? "Сохраняем…" : "Сохранить" }}</Button>
       </div>
     </form>

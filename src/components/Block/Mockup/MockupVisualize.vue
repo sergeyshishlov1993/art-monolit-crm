@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from "vue";
 import { toast } from "vue-sonner";
-import { FileDown, Gallery, Loader2, MagicStick, X } from "@/lib/icons";
+import { FileDown, FullScreen, Gallery, Loader2, MagicStick, X } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { fetchSiteProducts } from "@/services/mockupVariants";
 import { fetchVisualization, startVisualization, uploadDraftPhoto } from "@/services/mockupDrafts";
 import { downloadBlob, renderMockupImage } from "@/utils/mockup";
@@ -81,6 +82,9 @@ async function generate() {
   }
 }
 
+// Просмотр на весь экран: окно на всю страницу, закрыть — Esc, крестик или клик по фото.
+const fullscreen = ref(false);
+
 const download = async () =>
   downloadBlob(await (await fetch(result.value!)).blob(), `визуализация-${props.mockup.product.name}.png`);
 </script>
@@ -138,9 +142,32 @@ const download = async () =>
     <p v-if="running" class="text-muted-foreground text-xs">Обычно до минуты.</p>
 
     <template v-if="result">
-      <img :src="result" alt="Визуализация памятника на кладбище" class="w-full rounded-xl" />
+      <img
+        :src="result"
+        alt="Визуализация памятника на кладбище"
+        class="w-full cursor-zoom-in rounded-xl"
+        @click="fullscreen = true"
+      />
       <p class="text-muted-foreground text-xs">Визуализация для показа клиенту, не макет.</p>
-      <Button variant="outline" @click="download"><FileDown />Скачать PNG</Button>
+      <div class="grid grid-cols-2 gap-2">
+        <Button variant="outline" @click="fullscreen = true"><FullScreen />На весь экран</Button>
+        <Button variant="outline" @click="download"><FileDown />Скачать PNG</Button>
+      </div>
     </template>
+
+    <Dialog v-model:open="fullscreen">
+      <DialogContent
+        class="grid h-[100dvh] max-h-none w-screen max-w-none place-items-center rounded-none border-0 bg-black p-3 text-white sm:max-w-none"
+      >
+        <DialogTitle class="sr-only">Визуализация на весь экран</DialogTitle>
+        <img
+          v-if="result"
+          :src="result"
+          alt="Визуализация памятника на кладбище"
+          class="max-h-[calc(100dvh-1.5rem)] max-w-full cursor-zoom-out object-contain"
+          @click="fullscreen = false"
+        />
+      </DialogContent>
+    </Dialog>
   </div>
 </template>

@@ -73,6 +73,20 @@ const router = createRouter({
         },
 
         {
+          path: "/analytics",
+          name: "analytics",
+          component: () => import("../pages/Analytics/index.vue"),
+          meta: { title: "Аналитика", ownerOnly: true },
+        },
+
+        {
+          path: "/settings",
+          name: "settings",
+          component: () => import("../pages/Settings/index.vue"),
+          meta: { title: "Настройки", ownerOnly: true },
+        },
+
+        {
           path: "/calculate",
           name: "calculate",
           component: () =>

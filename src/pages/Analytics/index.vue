@@ -1,0 +1,154 @@
+<script setup lang="ts">
+import { computed, ref, watch } from "vue";
+import { Input } from "@/components/ui/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import BarChart from "@/components/Block/Charts/BarChart.vue";
+import { fetchAnalytics } from "@/services/ownerPanel";
+import type { Analytics } from "@/services/ownerPanel";
+import { formatMoney } from "@/utils/money";
+
+// Аналитика владельца: выручка (сумма заказа минус скидка, без отменённых) по месяцам, магазинам, источникам и менеджерам,
+// плюс расход на ИИ-фото. Продажа засчитана автору просчёта или тому, кто создал заказ.
+const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const today = new Date();
+const monthsBack = (n: number) => iso(new Date(today.getFullYear(), today.getMonth() - n, 1));
+const presets = [
+  { label: "Этот месяц", from: monthsBack(0), to: iso(today) },
+  { label: "Прошлый месяц", from: monthsBack(1), to: iso(new Date(today.getFullYear(), today.getMonth(), 0)) },
+  { label: "3 месяца", from: monthsBack(2), to: iso(today) },
+  { label: "Год", from: monthsBack(11), to: iso(today) },
+];
+const from = ref(presets[0].from);
+const to = ref(presets[0].to);
+
+const data = ref<Analytics | null>(null);
+const loading = ref(false);
+watch(
+  [from, to],
+  async () => {
+    if (!from.value || !to.value || from.value > to.value) return;
+    loading.value = true;
+    try {
+      data.value = await fetchAnalytics(from.value, to.value);
+    } catch (error) {
+      console.error("Ошибка загрузки аналитики:", error);
+    } finally {
+      loading.value = false;
+    }
+  },
+  { immediate: true },
+);
+
+const uah = (v: number) => `${formatMoney(Math.round(v))} ₴`;
+const usd = (v: number) => `$${v.toFixed(2)}`;
+const count = (v: number) => String(Math.round(v));
+const percent = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "—");
+const MONTHS = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
+const monthLabel = (m: string) => `${MONTHS[Number(m.slice(5)) - 1]} ${m.slice(2, 4)}`;
+
+const tiles = computed(() => {
+  const t = data.value?.totals;
+  if (!t) return [];
+  return [
+    { label: "Выручка", value: uah(t.revenue) },
+    { label: "Заказов", value: count(t.orders) },
+    { label: "Средний чек", value: uah(t.avgCheck) },
+    { label: "Просчёт → заказ", value: percent(t.converted, t.calculations), hint: `${t.converted} из ${t.calculations}` },
+    { label: "ИИ-фото", value: usd(t.aiCost), hint: `${t.aiGenerations} шт.` },
+  ];
+});
+// Менеджеры без единой цифры за период не показываем.
+const managers = computed(() =>
+  (data.value?.managers ?? []).filter((m) => m.orders || m.calculations || m.aiGenerations).sort((a, b) => b.revenue - a.revenue),
+);
+</script>
+
+<template>
+  <div class="page">
+    <div class="page-header">
+      <div class="flex flex-wrap gap-1.5">
+        <button
+          v-for="p in presets"
+          :key="p.label"
+          type="button"
+          class="rounded-lg px-3 py-1.5 text-sm transition-colors"
+          :class="from === p.from && to === p.to ? 'bg-primary text-primary-foreground' : 'bg-secondary hover:bg-accent'"
+          @click="(from = p.from), (to = p.to)"
+        >
+          {{ p.label }}
+        </button>
+      </div>
+      <div class="flex items-center gap-2 text-sm">
+        <Input v-model="from" type="date" class="w-40" aria-label="Период с" />
+        —
+        <Input v-model="to" type="date" class="w-40" aria-label="Период по" />
+      </div>
+    </div>
+
+    <p v-if="!data" class="text-muted-foreground text-sm">{{ loading ? "Загружаем…" : "Нет данных" }}</p>
+    <template v-else>
+      <div class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5" :class="loading && 'opacity-60'">
+        <div v-for="t in tiles" :key="t.label" class="bg-card flex flex-col gap-1 rounded-2xl border p-4">
+          <span class="text-muted-foreground text-xs">{{ t.label }}</span>
+          <span class="text-2xl font-semibold tabular-nums">{{ t.value }}</span>
+          <span v-if="t.hint" class="text-muted-foreground text-xs">{{ t.hint }}</span>
+        </div>
+      </div>
+
+      <p v-if="!data.totals.orders" class="text-muted-foreground text-sm">За этот период заказов нет.</p>
+      <div v-else class="grid gap-4 lg:grid-cols-2">
+        <section v-if="data.byMonth.length > 1" class="bg-card flex flex-col gap-3 rounded-2xl border p-4 lg:col-span-2">
+          <h3 class="font-medium">Выручка по месяцам, ₴</h3>
+          <BarChart :labels="data.byMonth.map((m) => monthLabel(m.month))" :values="data.byMonth.map((m) => m.revenue)" :format="uah" />
+        </section>
+        <section class="bg-card flex flex-col gap-3 rounded-2xl border p-4">
+          <h3 class="font-medium">Выручка по магазинам, ₴</h3>
+          <BarChart horizontal :labels="data.byStore.map((s) => s.name)" :values="data.byStore.map((s) => s.revenue)" :format="uah" />
+        </section>
+        <section class="bg-card flex flex-col gap-3 rounded-2xl border p-4">
+          <h3 class="font-medium">Заказы по источникам</h3>
+          <BarChart horizontal :labels="data.bySource.map((s) => s.name)" :values="data.bySource.map((s) => s.orders)" :format="count" />
+          <ul class="text-muted-foreground flex flex-col gap-1 text-xs">
+            <li v-for="s in data.bySource" :key="s.name" class="flex justify-between gap-2">
+              <span>{{ s.name }}</span><span class="tabular-nums">{{ s.orders }} · {{ uah(s.revenue) }}</span>
+            </li>
+          </ul>
+        </section>
+      </div>
+
+      <section class="bg-card flex flex-col gap-3 rounded-2xl border p-4">
+        <h3 class="font-medium">Менеджеры</h3>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Менеджер</TableHead>
+              <TableHead class="text-right">Заказов</TableHead>
+              <TableHead class="text-right">Выручка</TableHead>
+              <TableHead class="text-right">Просчётов</TableHead>
+              <TableHead class="text-right">Просчёт → заказ</TableHead>
+              <TableHead class="text-right">ИИ-фото</TableHead>
+              <TableHead class="text-right">Расход ИИ</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            <TableRow v-for="m in managers" :key="m.id ?? 'none'">
+              <TableCell class="font-medium">{{ m.name }}</TableCell>
+              <TableCell class="text-right tabular-nums">{{ m.orders }}</TableCell>
+              <TableCell class="text-right tabular-nums">{{ uah(m.revenue) }}</TableCell>
+              <TableCell class="text-right tabular-nums">{{ m.calculations }}</TableCell>
+              <TableCell class="text-right tabular-nums">{{ percent(m.converted, m.calculations) }}</TableCell>
+              <TableCell class="text-right tabular-nums">{{ m.aiGenerations }}</TableCell>
+              <TableCell class="text-right tabular-nums">{{ usd(m.aiCost) }}</TableCell>
+            </TableRow>
+            <TableRow v-if="!managers.length">
+              <TableCell colspan="7" class="text-muted-foreground text-center">За этот период пусто</TableCell>
+            </TableRow>
+          </TableBody>
+        </Table>
+        <p class="text-muted-foreground text-xs">
+          Продажа засчитывается автору просчёта, а заказ без просчёта — тому, кто его создал. Старые заказы, созданные до учёта менеджеров, — в строке «Не указан».
+        </p>
+      </section>
+    </template>
+  </div>
+</template>

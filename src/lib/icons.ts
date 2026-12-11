@@ -71,6 +71,7 @@ export { default as Hammer } from "~icons/solar/sledgehammer-bold-duotone";
 export { default as Palette } from "~icons/solar/palette-bold-duotone";
 export { default as Candle } from "~icons/solar/user-heart-rounded-bold-duotone";
 export { default as Settings } from "~icons/solar/settings-bold-duotone";
+export { default as Chart } from "~icons/solar/chart-2-bold-duotone";
 export { default as Layers } from "~icons/solar/layers-bold-duotone";
 export { default as Document } from "~icons/solar/document-text-bold-duotone";
 export { default as Users } from "~icons/solar/users-group-rounded-bold-duotone";

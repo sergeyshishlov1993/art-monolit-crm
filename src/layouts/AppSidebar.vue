@@ -6,12 +6,14 @@ import type { RouteRecordNameGeneric } from "vue-router";
 import {
   Archive,
   Calculator,
+  Chart,
   ChevronLeft,
   ChevronRight,
   LayoutGrid,
   Package,
   ReceiptText,
   Ruler,
+  Settings,
   ShieldCheck,
   TriangleAlert,
   Truck,
@@ -45,10 +47,18 @@ const nav: NavItem[][] = [
     { to: "/materials", label: "Материалы", icon: LayoutGrid, can: "materials" },
   ],
 ];
-// Группы без доступных пунктов не показываем; «Владелец» — отдельной группой только у владельца
+// Группы без доступных пунктов не показываем; разделы владельца — отдельной группой только у владельца
 const groups = computed(() => [
   ...nav.map((group) => group.filter((item) => permissionStore.hasPermission(item.can!))).filter((group) => group.length),
-  ...(permissionStore.isOwner ? [[{ to: "/owner", label: "Владелец", icon: ShieldCheck }]] : []),
+  ...(permissionStore.isOwner
+    ? [
+        [
+          { to: "/owner", label: "Владелец", icon: ShieldCheck },
+          { to: "/analytics", label: "Аналитика", icon: Chart },
+          { to: "/settings", label: "Настройки", icon: Settings },
+        ],
+      ]
+    : []),
 ]);
 const isActive = (item: NavItem) => !!item.match?.includes(route.name) || route.path === item.to;
 

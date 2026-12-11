@@ -25,7 +25,7 @@ const data = computed(() => ({
 const options = computed(() => {
   const text = isDark.value ? "#8e9196" : "#5f6b67";
   const grid = isDark.value ? "rgb(255 255 255 / 0.07)" : "rgb(15 21 19 / 0.09)";
-  const value = { ticks: { color: text, maxTicksLimit: 5, maxRotation: 0, callback: (v: string | number) => props.format(Number(v)) }, grid: { color: grid }, border: { display: false } };
+  const value = { ticks: { color: text, maxTicksLimit: 5, maxRotation: 0, precision: 0, callback: (v: string | number) => props.format(Number(v)) }, grid: { color: grid }, border: { display: false } };
   const category = { ticks: { color: text }, grid: { display: false }, border: { display: false } };
   return {
     indexAxis: props.horizontal ? ("y" as const) : ("x" as const),

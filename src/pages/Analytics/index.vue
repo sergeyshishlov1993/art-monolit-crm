@@ -54,8 +54,16 @@ const tiles = computed(() => {
     { label: "Выручка", value: uah(t.revenue) },
     { label: "Заказов", value: count(t.orders) },
     { label: "Средний чек", value: uah(t.avgCheck) },
-    { label: "Просчёт → заказ", value: percent(t.converted, t.calculations), hint: `${t.converted} из ${t.calculations}` },
     { label: "ИИ-фото", value: usd(t.aiCost), hint: `${t.aiGenerations} шт.` },
+  ];
+});
+const calcTiles = computed(() => {
+  const c = data.value?.calculations;
+  if (!c) return [];
+  return [
+    { label: "Просчётов", value: count(c.count) },
+    { label: "Сумма просчётов", value: uah(c.sum) },
+    { label: "Стали заказами", value: percent(c.converted, c.count), hint: `${c.converted} из ${c.count} · ${uah(c.convertedSum)}` },
   ];
 });
 // Менеджеры без единой цифры за период не показываем.
@@ -88,7 +96,8 @@ const managers = computed(() =>
 
     <p v-if="!data" class="text-muted-foreground text-sm">{{ loading ? "Загружаем…" : "Нет данных" }}</p>
     <template v-else>
-      <div class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5" :class="loading && 'opacity-60'">
+      <h2 class="text-lg font-semibold">Заказы</h2>
+      <div class="grid grid-cols-2 gap-3 xl:grid-cols-4" :class="loading && 'opacity-60'">
         <div v-for="t in tiles" :key="t.label" class="bg-card flex flex-col gap-1 rounded-2xl border p-4">
           <span class="text-muted-foreground text-xs">{{ t.label }}</span>
           <span class="text-2xl font-semibold tabular-nums">{{ t.value }}</span>
@@ -96,8 +105,8 @@ const managers = computed(() =>
         </div>
       </div>
 
-      <p v-if="!data.totals.orders" class="text-muted-foreground text-sm">За этот период заказов нет.</p>
-      <div v-else class="grid gap-4 lg:grid-cols-2">
+      <p v-if="!data.byStatus.length" class="text-muted-foreground text-sm">За этот период заказов нет.</p>
+      <div v-else-if="data.totals.orders" class="grid gap-4 lg:grid-cols-2">
         <section v-if="data.byMonth.length > 1" class="bg-card flex flex-col gap-3 rounded-2xl border p-4 lg:col-span-2">
           <h3 class="font-medium">Выручка по месяцам, ₴</h3>
           <BarChart :labels="data.byMonth.map((m) => monthLabel(m.month))" :values="data.byMonth.map((m) => m.revenue)" :format="uah" />
@@ -115,6 +124,42 @@ const managers = computed(() =>
             </li>
           </ul>
         </section>
+        <section class="bg-card flex flex-col gap-3 rounded-2xl border p-4 lg:col-span-2">
+          <h3 class="font-medium">Заказы по статусам</h3>
+          <BarChart horizontal :labels="data.byStatus.map((s) => s.name)" :values="data.byStatus.map((s) => s.orders)" :format="count" />
+          <ul class="text-muted-foreground flex flex-col gap-1 text-xs">
+            <li v-for="s in data.byStatus" :key="s.name" class="flex justify-between gap-2">
+              <span>{{ s.name }}</span><span class="tabular-nums">{{ s.orders }} · {{ uah(s.revenue) }}</span>
+            </li>
+          </ul>
+          <p class="text-muted-foreground text-xs">Здесь все заказы периода, отменённые тоже. В выручку отменённые не входят.</p>
+        </section>
+      </div>
+      <p v-else class="text-muted-foreground text-sm">Все заказы периода отменены.</p>
+
+      <h2 class="text-lg font-semibold">Просчёты</h2>
+      <div class="grid grid-cols-2 gap-3 xl:grid-cols-3" :class="loading && 'opacity-60'">
+        <div v-for="t in calcTiles" :key="t.label" class="bg-card flex flex-col gap-1 rounded-2xl border p-4">
+          <span class="text-muted-foreground text-xs">{{ t.label }}</span>
+          <span class="text-2xl font-semibold tabular-nums">{{ t.value }}</span>
+          <span v-if="t.hint" class="text-muted-foreground text-xs">{{ t.hint }}</span>
+        </div>
+      </div>
+      <p v-if="!data.calculations.count" class="text-muted-foreground text-sm">За этот период просчётов нет.</p>
+      <div v-else class="grid gap-4 lg:grid-cols-2">
+        <section class="bg-card flex flex-col gap-3 rounded-2xl border p-4">
+          <h3 class="font-medium">Сумма просчётов по магазинам, ₴</h3>
+          <BarChart horizontal :labels="data.calculations.byStore.map((s) => s.name)" :values="data.calculations.byStore.map((s) => s.revenue)" :format="uah" />
+        </section>
+        <section class="bg-card flex flex-col gap-3 rounded-2xl border p-4">
+          <h3 class="font-medium">Просчёты по источникам</h3>
+          <BarChart horizontal :labels="data.calculations.bySource.map((s) => s.name)" :values="data.calculations.bySource.map((s) => s.orders)" :format="count" />
+          <ul class="text-muted-foreground flex flex-col gap-1 text-xs">
+            <li v-for="s in data.calculations.bySource" :key="s.name" class="flex justify-between gap-2">
+              <span>{{ s.name }}</span><span class="tabular-nums">{{ s.orders }} · {{ uah(s.revenue) }}</span>
+            </li>
+          </ul>
+        </section>
       </div>
 
       <section class="bg-card flex flex-col gap-3 rounded-2xl border p-4">
@@ -126,6 +171,7 @@ const managers = computed(() =>
               <TableHead class="text-right">Заказов</TableHead>
               <TableHead class="text-right">Выручка</TableHead>
               <TableHead class="text-right">Просчётов</TableHead>
+              <TableHead class="text-right">Сумма просчётов</TableHead>
               <TableHead class="text-right">Просчёт → заказ</TableHead>
               <TableHead class="text-right">ИИ-фото</TableHead>
               <TableHead class="text-right">Расход ИИ</TableHead>
@@ -137,12 +183,13 @@ const managers = computed(() =>
               <TableCell class="text-right tabular-nums">{{ m.orders }}</TableCell>
               <TableCell class="text-right tabular-nums">{{ uah(m.revenue) }}</TableCell>
               <TableCell class="text-right tabular-nums">{{ m.calculations }}</TableCell>
+              <TableCell class="text-right tabular-nums">{{ uah(m.calculationsSum) }}</TableCell>
               <TableCell class="text-right tabular-nums">{{ percent(m.converted, m.calculations) }}</TableCell>
               <TableCell class="text-right tabular-nums">{{ m.aiGenerations }}</TableCell>
               <TableCell class="text-right tabular-nums">{{ usd(m.aiCost) }}</TableCell>
             </TableRow>
             <TableRow v-if="!managers.length">
-              <TableCell colspan="7" class="text-muted-foreground text-center">За этот период пусто</TableCell>
+              <TableCell colspan="8" class="text-muted-foreground text-center">За этот период пусто</TableCell>
             </TableRow>
           </TableBody>
         </Table>

@@ -13,6 +13,7 @@ export interface ManagerRow {
   orders: number;
   revenue: number;
   calculations: number;
+  calculationsSum: number;
   converted: number;
   aiGenerations: number;
   aiCost: number;
@@ -22,14 +23,14 @@ export interface Analytics {
     revenue: number;
     orders: number;
     avgCheck: number;
-    calculations: number;
-    converted: number;
     aiGenerations: number;
     aiCost: number;
   };
   byMonth: { month: string; orders: number; revenue: number }[];
   byStore: Row[];
   bySource: Row[];
+  byStatus: (Row & { status: string | null })[]; // все заказы периода, отменённые тоже
+  calculations: { count: number; sum: number; converted: number; convertedSum: number; byStore: Row[]; bySource: Row[] };
   managers: ManagerRow[];
 }
 export const fetchAnalytics = async (from: string, to: string) =>

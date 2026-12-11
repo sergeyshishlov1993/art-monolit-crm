@@ -2,11 +2,12 @@
 import { onUnmounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { toast } from "vue-sonner";
-import { FileDown, Gallery, Loader2, Plus } from "@/lib/icons";
+import { FileDown, Gallery, Loader2, Plus, Trash2 } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import DialogHead from "@/components/base/DialogHead.vue";
-import { fetchDrafts } from "@/services/mockupDrafts";
+import { deleteDraft, fetchDrafts } from "@/services/mockupDrafts";
+import { confirmDelete } from "@/services/confirm";
 import type { DraftListItem } from "@/services/mockupDrafts";
 import { downloadBlob, renderMockupImage } from "@/utils/mockup";
 
@@ -60,6 +61,21 @@ async function downloadPng(d: DraftListItem) {
   } finally {
     downloading.value = null;
   }
+}
+
+// Удаляет черновик вместе с его фото в S3.
+function remove(d: DraftListItem) {
+  confirmDelete(`Удалить предварительный макет «${d.name}»?`, async () => {
+    try {
+      await deleteDraft(d.id);
+      drafts.value = drafts.value.filter((x) => x.id !== d.id);
+      URL.revokeObjectURL(previews.value[d.id]);
+      delete previews.value[d.id];
+    } catch (error) {
+      console.error("Ошибка удаления макета:", error);
+      toast.error("Не удалось удалить макет");
+    }
+  });
 }
 
 const dateOf = (d: DraftListItem) =>
@@ -117,6 +133,9 @@ const dateOf = (d: DraftListItem) =>
             </Button>
             <Button v-if="props.editable && d.mine" size="sm" @click="openConstructor(d.id)">
               Открыть в конструкторе
+            </Button>
+            <Button v-if="props.editable && d.mine" variant="ghost" size="sm" class="text-destructive" @click="remove(d)">
+              <Trash2 />Удалить
             </Button>
           </div>
         </div>

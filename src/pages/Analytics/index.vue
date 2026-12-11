@@ -17,6 +17,7 @@ const presets = [
   { label: "Прошлый месяц", from: monthsBack(1), to: iso(new Date(today.getFullYear(), today.getMonth(), 0)) },
   { label: "3 месяца", from: monthsBack(2), to: iso(today) },
   { label: "Год", from: monthsBack(11), to: iso(today) },
+  { label: "Всё время", from: "2020-01-01", to: iso(today) }, // ponytail: CRM моложе 2020 года
 ];
 const from = ref(presets[0].from);
 const to = ref(presets[0].to);
@@ -79,9 +80,9 @@ const managers = computed(() =>
         </button>
       </div>
       <div class="flex items-center gap-2 text-sm">
-        <Input v-model="from" type="date" class="w-40" aria-label="Период с" />
+        <Input v-model="from" type="date" class="w-40 dark:[color-scheme:dark]" aria-label="Период с" />
         —
-        <Input v-model="to" type="date" class="w-40" aria-label="Период по" />
+        <Input v-model="to" type="date" class="w-40 dark:[color-scheme:dark]" aria-label="Период по" />
       </div>
     </div>
 

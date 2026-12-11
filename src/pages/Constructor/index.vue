@@ -751,12 +751,26 @@ async function openDraft(d: { id: string }) {
   }
 }
 
+// Удалили открытый черновик — вместе с ним удалились его фото, поэтому и холст очищаем:
+// иначе автосохранение создаст новый черновик со ссылками на удалённые файлы.
 function removeDraft(d: DraftListItem) {
   confirmDelete(`Удалить черновик «${d.name}»?`, async () => {
+    const open = draftId.value === d.id;
+    if (open) {
+      clearTimeout(saveTimer);
+      saveTimer = undefined;
+    }
     try {
       await deleteDraft(d.id);
       drafts.value = drafts.value.filter((x) => x.id !== d.id);
-      if (draftId.value === d.id) draftId.value = null;
+      if (open) {
+        draftId.value = null;
+        m.value = null;
+        product.value = null;
+        selected.value = null;
+        saveState.value = null;
+        resetHistory();
+      }
     } catch (error) {
       console.error("Ошибка удаления черновика:", error);
       toast.error("Не удалось удалить черновик");

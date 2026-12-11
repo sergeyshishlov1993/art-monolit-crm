@@ -41,7 +41,7 @@ import TabStores from "./components/Tabs/TabStores.vue";
 const storeOwner = useOwner();
 
 // Права роли — те же ключи, что колонки-чекбоксы во вкладке ролей
-const permissionKeys = ["arrival", "calculation", "orders", "can_write_orders", "can_delete_orders", "defective", "materials", "warehouse"];
+const permissionKeys = ["arrival", "calculation", "orders", "can_write_orders", "can_delete_orders", "defective", "materials", "warehouse", "docs_dev"];
 const labelOf = (columns: TableColumn[], name: string) => columns.find((c) => c.name === name)?.label ?? name;
 const text = (v: FormValue | undefined) => String(v ?? "").trim();
 
@@ -83,9 +83,14 @@ const tabs = computed(() => [
         label: labelOf(storeOwner.columnStores, "name"),
         type: "text",
       },
+      {
+        name: "phone",
+        label: labelOf(storeOwner.columnStores, "phone"),
+        type: "text",
+      },
     ] as FormField[],
     required: ["name"],
-    save: (data: Record<string, FormValue>) => storeOwner.createStore({ name: text(data.name) }),
+    save: (data: Record<string, FormValue>) => storeOwner.createStore({ name: text(data.name), phone: text(data.phone) }),
   },
   {
     name: "Пользователи",

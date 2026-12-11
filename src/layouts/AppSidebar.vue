@@ -5,6 +5,7 @@ import { useRoute } from "vue-router";
 import type { RouteRecordNameGeneric } from "vue-router";
 import {
   Archive,
+  Book,
   Calculator,
   Chart,
   ChevronLeft,
@@ -59,6 +60,8 @@ const groups = computed(() => [
         ],
       ]
     : []),
+  // Документация — всем: каждый видит в ней свою часть.
+  [{ to: "/docs", label: "Документация", icon: Book }],
 ]);
 const isActive = (item: NavItem) => !!item.match?.includes(route.name) || route.path === item.to;
 

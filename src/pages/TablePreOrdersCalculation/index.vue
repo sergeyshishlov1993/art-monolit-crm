@@ -90,8 +90,13 @@
               <span class="status-badge" :class="statusOf(row).class" :title="row.rejectComment ?? undefined">
                 {{ statusOf(row).label }}
               </span>
-              <span v-if="row.isDraft && row.callbackAt" class="text-xs" :class="isDue(row) ? 'text-destructive font-medium' : 'text-muted-foreground'">
-                Перезвонить {{ callbackLabel(row) }}
+              <span
+                v-if="row.isDraft && row.callbackAt"
+                class="text-xs"
+                :class="isDue(row) ? 'text-destructive font-medium' : 'text-muted-foreground'"
+                :title="`Перезвонить ${callbackLabel(row)}`"
+              >
+                Перезвонить {{ callbackLabel(row) }} · {{ countdown(row.callbackAt, now.getTime()) }}
               </span>
             </div>
 
@@ -149,7 +154,8 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, watch } from "vue";
 import type { DateRange } from "reka-ui";
-import { useMediaQuery } from "@vueuse/core";
+import { useIntervalFn, useMediaQuery, useNow } from "@vueuse/core";
+import { countdown } from "@/utils/countdown";
 import { ArrowLeftRight, ChevronDown, CloseCircle, Ellipsis, ExternalLink, PhoneCalling, Plus, Trash2 } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import { RangeCalendar } from "@/components/ui/range-calendar";
@@ -274,7 +280,8 @@ const detailsProps = computed(() => {
 const rejecting = ref<PreOrderWithRelations | null>(null);
 // «Перезвонить»: дата напоминания; просроченное — красным.
 const calling = ref<PreOrderWithRelations | null>(null);
-const isDue = (row: PreOrderWithRelations) => !!row.callbackAt && new Date(row.callbackAt) <= new Date();
+const now = useNow({ scheduler: (cb) => useIntervalFn(cb, 30_000) }); // обратный отсчёт обновляется сам
+const isDue = (row: PreOrderWithRelations) => !!row.callbackAt && new Date(row.callbackAt) <= now.value;
 const callbackLabel = (row: PreOrderWithRelations) =>
   new Date(row.callbackAt!).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 const statusOf = (row: PreOrderWithRelations) =>

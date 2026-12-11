@@ -66,6 +66,7 @@ interface NewStoreRow {
   id: string;
   accountNumber: number;
   name: string;
+  phone?: string | null;
   createdAt: Date;
   isCreated: boolean;
   isChanged: boolean;
@@ -227,6 +228,15 @@ export const useOwner = defineStore("owner", () => {
     },
 
     {
+      name: "docs_dev",
+      align: "left",
+      label: "Документация разработчика",
+      field: "docs_dev",
+      sortable: true,
+      style: "width: 50px",
+    },
+
+    {
       name: "createdAt",
       label: "Дата",
       align: "left",
@@ -260,6 +270,13 @@ export const useOwner = defineStore("owner", () => {
       label: "Адрес магазина",
       field: "name",
       sortable: true,
+      style: "width: 50px",
+    },
+    {
+      name: "phone",
+      align: "left",
+      label: "Телефон для клиентов",
+      field: "phone",
       style: "width: 50px",
     },
 
@@ -489,6 +506,7 @@ export const useOwner = defineStore("owner", () => {
         `${ApiUrl}/owner/update-store/${row.id}`,
         {
           name: row.name,
+          phone: row.phone ?? null,
         }
       );
 

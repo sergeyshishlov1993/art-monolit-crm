@@ -118,9 +118,12 @@ async function save() {
       <section class="bg-card flex flex-col gap-4 rounded-2xl border p-4">
         <h3 class="font-medium">Страница клиента по ссылке</h3>
         <label class="flex flex-col gap-1.5 text-sm">
-          Телефон для связи
+          Общий телефон для связи
           <Input v-model="clientPhone" type="tel" maxlength="40" placeholder="+380 67 000 00 00" />
-          <span class="text-muted-foreground text-xs">Пусто — телефон не показывается.</span>
+          <span class="text-muted-foreground text-xs">
+            Клиент видит телефон магазина своего заказа («Владелец» → «Магазины»). Этот номер — для магазинов без своего
+            телефона. Пусто — не показывается.
+          </span>
         </label>
         <label class="flex flex-col gap-1.5 text-sm">
           Сайт

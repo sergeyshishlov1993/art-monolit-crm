@@ -335,6 +335,7 @@ export interface RolePermission {
 export interface Store {
   id: string;
   name: string | null;
+  phone?: string | null; // для страницы клиента; пусто — общий номер из «Настроек»
   createdAt: string;
   updatedAt: string;
 }
@@ -894,6 +895,7 @@ export interface OwnerStoresResponse {
 // POST /owner/create-store
 export interface OwnerCreateStoreRequest {
   name: string;
+  phone?: string;
 }
 
 // POST /owner/create-store (ключ stores, внутри одна запись)
@@ -905,6 +907,7 @@ export interface OwnerCreateStoreResponse {
 // PUT /owner/update-store/:id (пустой name не меняется)
 export interface OwnerUpdateStoreRequest {
   name: string;
+  phone?: string | null;
 }
 
 // PUT /owner/update-store/:id (404 — ErrorResponse)

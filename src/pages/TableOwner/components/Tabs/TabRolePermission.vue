@@ -53,6 +53,7 @@ const permissionKeys = [
   "defective",
   "materials",
   "warehouse",
+  "docs_dev",
 ];
 
 // Колонки прав — по центру (чекбоксы)

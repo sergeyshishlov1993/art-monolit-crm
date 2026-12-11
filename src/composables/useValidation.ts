@@ -3,9 +3,12 @@ import { toast } from "vue-sonner";
 const isEmpty = (value: unknown) =>
   value === null || value === undefined || (typeof value === "string" && value.trim().length === 0);
 
+// Необязательные поля заказчика: пустыми можно сохранять.
+const OPTIONAL = new Set(["siteUrl"]);
+
 export function useValidation() {
   function validateCustomerData(customer: Record<string, unknown>) {
-    if (!Object.values(customer).some(isEmpty)) return true;
+    if (!Object.entries(customer).some(([key, value]) => !OPTIONAL.has(key) && isEmpty(value))) return true;
     toast.error("Данные о заказчике внесены не полностью");
     return false;
   }

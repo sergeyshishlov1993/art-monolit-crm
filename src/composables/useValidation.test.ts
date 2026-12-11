@@ -1,0 +1,16 @@
+import { describe, expect, it } from "vitest";
+import { useValidation } from "./useValidation";
+
+describe("validateCustomerData", () => {
+  const { validateCustomerData } = useValidation();
+  const filled = { name: "Памятник", first_name: "Иван", phone: "+380", isPublic: false };
+
+  it("пустая «Памятник на сайте» не мешает сохранить", () => {
+    expect(validateCustomerData({ ...filled, siteUrl: null })).toBe(true);
+    expect(validateCustomerData({ ...filled, siteUrl: "" })).toBe(true);
+  });
+
+  it("пустое обязательное поле — нельзя", () => {
+    expect(validateCustomerData({ ...filled, phone: " " })).toBe(false);
+  });
+});

@@ -88,6 +88,13 @@ const router = createRouter({
         },
 
         {
+          path: "/docs",
+          component: () => import("../pages/Docs/index.vue"),
+          name: "docs",
+          meta: { title: "Документация" },
+        },
+
+        {
           path: "/calculate",
           name: "calculate",
           component: () =>

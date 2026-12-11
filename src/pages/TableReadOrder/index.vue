@@ -7,6 +7,10 @@ import { hasPreliminaryMockup } from "@/services/mockupDrafts";
 import FormSection from "@/components/Block/Form/FormSection.vue";
 import OrderFormSkeleton from "@/components/Block/Form/OrderFormSkeleton.vue";
 import OrderTabs from "@/components/Block/Tabs/OrderTabs.vue";
+import OrderPayments from "@/components/Block/Order/OrderPayments.vue";
+import ClientLinkButton from "@/components/Block/Order/ClientLinkButton.vue";
+import { Wallet } from "@/lib/icons";
+import { usePermissionStore } from "@/stores/PermissionStore";
 
 const dataTable = reactive<ReadOrderDataTable>({
   rowsCustomer: {}, // заполняется после загрузки заказа (sortDataOrder)
@@ -65,6 +69,11 @@ watch(
   { immediate: true },
 );
 
+// Оплаты видны и у архивных заказов (доплата бывает после архива); вносит тот, кто может править заказы.
+const canWrite = usePermissionStore().hasPermission("can_write_orders");
+const money = (v?: string | null) => Number(v ?? 0).toLocaleString("ru", { maximumFractionDigits: 2 });
+const due = computed(() => Number(store.oneOrder.totalPrice ?? 0) - Number(store.oneOrder.sale ?? 0));
+
 const orderNumber = computed(() => store.oneOrder.order_number?.toUpperCase() ?? "");
 
 const tabs = computed(() => [
@@ -91,7 +100,26 @@ const tabs = computed(() => [
         </p>
         <p v-if="store.oneOrder.archivedAt" class="text-muted-foreground text-sm">В архиве</p>
       </div>
+      <ClientLinkButton v-if="canWrite" :order-id="store.oneOrder.id!" class="w-auto" />
     </div>
+
+    <FormSection :icon="Wallet" title="Оплата">
+      <div class="grid gap-x-8 gap-y-4 text-sm lg:grid-cols-2">
+        <dl class="flex flex-col gap-2">
+          <div class="flex justify-between"><dt class="text-muted-foreground">Сумма заказа</dt><dd class="tabular-nums">{{ money(String(due)) }} ₴</dd></div>
+          <div class="flex justify-between"><dt class="text-muted-foreground">Оплачено</dt><dd class="tabular-nums">{{ money(store.oneOrder.prepayment) }} ₴</dd></div>
+          <div class="flex justify-between font-medium"><dt>Остаток</dt><dd class="tabular-nums">{{ money(store.oneOrder.pay) }} ₴</dd></div>
+        </dl>
+        <OrderPayments
+          :order-id="store.oneOrder.id!"
+          :payments="store.oneOrder.OrderPayments ?? []"
+          :left="Number(store.oneOrder.pay ?? 0)"
+          :paid-at="store.oneOrder.paidAt"
+          :readonly="!canWrite || store.oneOrder.status === 'cancelled'"
+          @change="(state) => Object.assign(store.oneOrder, state)"
+        />
+      </div>
+    </FormSection>
 
     <FormSection>
       <OrderTabs :tabs="tabs" :model-value="currentTab" class="mb-4" @update:model-value="changeTab" />

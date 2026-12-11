@@ -86,8 +86,8 @@
               </div>
             </div>
 
-            <span v-else-if="col.name === 'status'" class="status-badge" :class="row.isDraft ? 'is-draft' : 'is-ordered'">
-              {{ row.isDraft ? "На этапе просчёта" : "Заказан" }}
+            <span v-else-if="col.name === 'status'" class="status-badge" :class="statusOf(row).class" :title="row.rejectComment ?? undefined">
+              {{ statusOf(row).label }}
             </span>
 
             <div v-else-if="col.name === 'action'" class="inline-flex" @click.stop @keydown.enter.stop>
@@ -100,6 +100,7 @@
                   <DropdownMenuItem :disabled="!row.isDraft" @select="moveItem(row)">
                     <ArrowLeftRight />{{ row.isDraft ? "Внести в заказы" : "В заказах" }}
                   </DropdownMenuItem>
+                  <DropdownMenuItem :disabled="!row.isDraft" @select="rejecting = row"><CloseCircle />{{ row.rejectedAt ? "Изменить отказ" : "Отказ" }}</DropdownMenuItem>
                   <DropdownMenuItem variant="destructive" @select="onRemove(row)"><Trash2 />Удалить</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -126,6 +127,8 @@
       </transition>
     </div>
 
+    <RejectDialog :row="rejecting" @close="rejecting = null" @saved="(fields) => rejecting && Object.assign(rejecting, fields)" />
+
     <!-- Узкий экран: панель поверх, справа -->
     <Sheet v-if="!inlinePanel" :open="!!selected" @update:open="(open) => !open && (selected = null)">
       <SheetContent side="right" class="w-full gap-0 border-0 p-0 sm:max-w-[440px] [&>button:last-child]:hidden">
@@ -140,7 +143,7 @@
 import { computed, ref, shallowRef, watch } from "vue";
 import type { DateRange } from "reka-ui";
 import { useMediaQuery } from "@vueuse/core";
-import { ArrowLeftRight, ChevronDown, Ellipsis, ExternalLink, Plus, Trash2 } from "@/lib/icons";
+import { ArrowLeftRight, ChevronDown, CloseCircle, Ellipsis, ExternalLink, Plus, Trash2 } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import { RangeCalendar } from "@/components/ui/range-calendar";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -166,6 +169,7 @@ import type { ListColumn } from "@/pages/TableOrders/components/ListTable.vue";
 import { confirmDelete } from "@/services/confirm";
 import { avatarStyle, initial } from "@/pages/TableOrders/avatar";
 import PreOrderDetails from "./components/PreOrderDetails.vue";
+import RejectDialog from "./components/RejectDialog.vue";
 
 import { usePreOrderFilters } from "./composables/usePreOrderFilters";
 import { usePreOrderActions } from "./composables/usePreOrderActions";
@@ -253,8 +257,18 @@ const detailsProps = computed(() => {
     onOpen: () => openOrder(row),
     onMove: () => moveItem(row),
     onRemove: () => onRemove(row),
+    onReject: () => (rejecting.value = row),
   };
 });
+
+// «Отказ» (клиент не купил) — у просчёта, который не стал заказом.
+const rejecting = ref<PreOrderWithRelations | null>(null);
+const statusOf = (row: PreOrderWithRelations) =>
+  !row.isDraft
+    ? { label: "Заказан", class: "is-ordered" }
+    : row.rejectedAt
+      ? { label: `Отказ: ${row.rejectReason}`, class: "is-rejected" }
+      : { label: "На этапе просчёта", class: "is-draft" };
 
 const clientName = (row: PreOrderWithRelations) => `${row.first_name ?? ""} ${row.second_name ?? ""}`.trim();
 const avatarClass = "grid size-9 shrink-0 place-items-center rounded-full text-sm font-semibold text-white";
@@ -282,6 +296,9 @@ const columns = computed<ListColumn[]>(() => {
 }
 .is-ordered {
   --pill: var(--success);
+}
+.is-rejected {
+  --pill: var(--destructive);
 }
 
 .field {

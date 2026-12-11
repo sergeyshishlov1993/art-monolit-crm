@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeftRight, ExternalLink, Trash2, X } from "@/lib/icons";
+import { ArrowLeftRight, CloseCircle, ExternalLink, Trash2, X } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import type { PreOrderWithRelations } from "@/types/api";
 import { formatUAH } from "@/utils/money";
@@ -7,7 +7,7 @@ import { avatarStyle, initial } from "@/pages/TableOrders/avatar";
 
 // Панель просчёта, как панель заказа: шапка, клиент, детали, итог, кнопки. Данные — те, что были в раскрытой строке.
 defineProps<{ row: PreOrderWithRelations }>();
-const emit = defineEmits<{ close: []; open: []; move: []; remove: [] }>();
+const emit = defineEmits<{ close: []; open: []; move: []; remove: []; reject: [] }>();
 
 const formatDate = (value: string) => new Date(value).toLocaleString("ru-RU", { year: "numeric", month: "long", day: "numeric" });
 const fullName = (row: PreOrderWithRelations) => [row.first_name, row.second_name].filter(Boolean).join(" ");
@@ -19,7 +19,9 @@ const fullName = (row: PreOrderWithRelations) => [row.first_name, row.second_nam
       <div class="min-w-0 flex-1">
         <h2 class="truncate text-2xl font-bold tracking-tight">{{ row.name || "Просчёт" }}</h2>
         <div class="mt-2 flex flex-wrap items-center gap-3">
-          <span class="status-badge" :class="row.isDraft ? 'is-draft' : 'is-ordered'">{{ row.isDraft ? "На этапе просчёта" : "Заказан" }}</span>
+          <span class="status-badge" :class="!row.isDraft ? 'is-ordered' : row.rejectedAt ? 'is-rejected' : 'is-draft'">
+            {{ !row.isDraft ? "Заказан" : row.rejectedAt ? "Отказ" : "На этапе просчёта" }}
+          </span>
           <span class="text-muted-foreground text-sm">Создан {{ formatDate(row.createdAt) }}</span>
         </div>
       </div>
@@ -45,6 +47,10 @@ const fullName = (row: PreOrderWithRelations) => [row.first_name, row.second_nam
         <dl class="grid grid-cols-[120px_1fr] gap-x-4 gap-y-2.5 text-sm">
           <dt class="text-muted-foreground">Название</dt>
           <dd>{{ row.name || "—" }}</dd>
+          <template v-if="row.isDraft && row.rejectedAt">
+            <dt class="text-muted-foreground">Причина отказа</dt>
+            <dd>{{ row.rejectReason }}<span v-if="row.rejectComment" class="text-muted-foreground block">{{ row.rejectComment }}</span></dd>
+          </template>
         </dl>
       </section>
 
@@ -59,6 +65,9 @@ const fullName = (row: PreOrderWithRelations) => [row.first_name, row.second_nam
     <section class="grid grid-cols-2 gap-3 border-t p-5">
       <Button variant="outline" class="h-11" @click="emit('open')"><ExternalLink />Открыть</Button>
       <Button variant="outline" class="text-destructive hover:text-destructive h-11" @click="emit('remove')"><Trash2 />Удалить</Button>
+      <Button v-if="row.isDraft" variant="outline" class="col-span-2 h-11" @click="emit('reject')">
+        <CloseCircle />{{ row.rejectedAt ? "Изменить отказ" : "Отказ" }}
+      </Button>
       <Button class="col-span-2 h-11" :disabled="!row.isDraft" @click="emit('move')">
         <ArrowLeftRight />{{ row.isDraft ? "Внести в заказы" : "В заказах" }}
       </Button>
@@ -72,5 +81,8 @@ const fullName = (row: PreOrderWithRelations) => [row.first_name, row.second_nam
 }
 .is-ordered {
   --pill: var(--success);
+}
+.is-rejected {
+  --pill: var(--destructive);
 }
 </style>

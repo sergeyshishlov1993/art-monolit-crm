@@ -107,7 +107,9 @@ export interface Order {
   isPublic: boolean | null;
   preOrderId: string | null;
   archivedAt: string | null;
-  paidAt?: string | null; // «Оплачен»: клиент доплатил остаток
+  paidAt?: string | null; // «Оплачен полностью»: ставит сервер, когда оплаты покрыли сумму заказа
+  statusChangedAt?: string | null;
+  publicToken?: string | null; // ссылка клиенту /status/<token>
   order_number: string;
   createdAt: string;
   updatedAt: string;
@@ -227,6 +229,9 @@ export interface PreOrder {
   source: string | null;
   isDraft: boolean | null;
   isPublic: boolean | null;
+  rejectedAt?: string | null; // «Отказ»: клиент не купил
+  rejectReason?: string | null;
+  rejectComment?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -341,6 +346,24 @@ export interface OrderWithRelations extends Order {
   OrderStatuses: OrderStatus[];
   OrderDeads: OrderDead[];
   OrderPhotoLinks: OrderPhotoLink[];
+  OrderPayments?: OrderPayment[];
+}
+
+// Оплата заказа (OrderPayments). Сумма оплат — Order.prepayment («оплачено»).
+export type PaymentMethod = "cash" | "card" | "invoice";
+export interface OrderPayment {
+  id: string;
+  orderId: string;
+  amount: string;
+  method: PaymentMethod | null;
+  paidAt: string;
+}
+// Ответ POST/DELETE /orders/:id/payments
+export interface PaymentState {
+  prepayment: string | null;
+  pay: string | null;
+  paidAt: string | null;
+  OrderPayments: OrderPayment[];
 }
 
 // PreOrders + include [PreOrderMaterials, PreOrderWorks, PreOrderServices]

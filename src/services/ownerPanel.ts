@@ -17,15 +17,28 @@ export interface ManagerRow {
   converted: number;
   aiGenerations: number;
   aiCost: number;
+  cost: number; // закупка камня со склада
+  margin: number; // сумма заказов − закупка
+}
+export interface StuckOrder {
+  id: string;
+  orderNumber: string;
+  name: string | null;
+  status: string;
+  storeAddress: string | null;
+  days: number;
 }
 export interface Analytics {
   totals: {
     revenue: number;
     orders: number;
     avgCheck: number;
-    received: number; // предоплаты + вся сумма заказов с отметкой «Оплачен»
-    awaiting: number; // остаток к оплате по неоплаченным
-    paid: number; // сколько заказов отмечены «Оплачен»
+    received: number; // сумма оплат по заказам периода
+    awaiting: number; // остаток к оплате
+    paid: number; // сколько заказов оплачены полностью
+    cost: number; // закупка камня со склада
+    margin: number;
+    uncosted: number; // строк материалов без закупочной цены
     aiGenerations: number;
     aiCost: number;
   };
@@ -33,11 +46,38 @@ export interface Analytics {
   byStore: Row[];
   bySource: Row[];
   byStatus: (Row & { status: string | null })[]; // все заказы периода, отменённые тоже
-  calculations: { count: number; sum: number; converted: number; convertedSum: number; byStore: Row[]; bySource: Row[] };
+  calculations: {
+    count: number;
+    sum: number;
+    converted: number;
+    convertedSum: number;
+    rejected: number;
+    byStore: Row[];
+    bySource: Row[];
+    byReason: Row[]; // отказы по причинам: orders — сколько, revenue — сумма просчётов
+  };
   managers: ManagerRow[];
+  stuck: StuckOrder[]; // застряли сейчас (не зависит от периода)
+  stuckDays: number;
 }
 export const fetchAnalytics = async (from: string, to: string) =>
   (await axios.get<Analytics>(`${ApiUrl}/owner/analytics`, { params: { from, to } })).data;
+
+// План продаж на месяц: факт — сумма заказов месяца без отменённых.
+export interface PlanRow {
+  key: string;
+  name: string;
+  plan: number;
+  fact: number;
+}
+export interface SalesPlan {
+  month: string;
+  managers: PlanRow[];
+  stores: PlanRow[];
+}
+export const fetchPlan = async (month: string) => (await axios.get<SalesPlan>(`${ApiUrl}/owner/analytics/plan`, { params: { month } })).data;
+export const savePlan = (body: { month: string; kind: "manager" | "store"; key: string; amount: number }) =>
+  axios.put(`${ApiUrl}/owner/analytics/plan`, body);
 
 export type BotName = "status" | "orders" | "warehouse";
 export interface Settings {
@@ -45,7 +85,15 @@ export interface Settings {
   allowedChatIds: string;
   masterPrompt: string;
   defaultMasterPrompt: string;
+  stuckDays: number;
+  rejectReasons: string[];
 }
 export const fetchSettings = async () => (await axios.get<Settings>(`${ApiUrl}/owner/settings`)).data;
-export const saveSettings = (body: { tokens?: Partial<Record<BotName, string>>; allowedChatIds?: string; masterPrompt?: string }) =>
+export const saveSettings = (body: {
+  tokens?: Partial<Record<BotName, string>>;
+  allowedChatIds?: string;
+  masterPrompt?: string;
+  stuckDays?: number;
+  rejectReasons?: string[];
+}) =>
   axios.put(`${ApiUrl}/owner/settings`, body);

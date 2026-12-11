@@ -27,6 +27,8 @@ import type {
   OrderStatusKey,
   OrderUpdateResponse,
   OrderWithRelations,
+  PaymentMethod,
+  PaymentState,
   OrderWork,
 } from "@/types/api";
 
@@ -284,9 +286,14 @@ export const useOrders = defineStore("orders", () => {
     }
   }
   const getOrdersPage = (page: number, perPage: number) => getOrders({ ...lastFilters, page, per_page: perPage });
-  // «Оплачен» — отдельно от сохранения формы; возвращает новое paidAt (null — снята).
-  const setOrderPaid = async (id: string, paid: boolean) =>
-    (await axios.put<{ paidAt: string | null }>(`${ApiUrl}/orders/paid/${id}`, { paid })).data.paidAt;
+  // Оплаты — отдельно от сохранения формы; ответ — новые оплачено/остаток/«Оплачен полностью».
+  const addPayment = async (id: string, body: { amount: number; method: PaymentMethod | null; paidAt: string }) =>
+    (await axios.post<PaymentState>(`${ApiUrl}/orders/${id}/payments`, body)).data;
+  const deletePayment = async (id: string, paymentId: string) =>
+    (await axios.delete<PaymentState>(`${ApiUrl}/orders/${id}/payments/${paymentId}`)).data;
+  // Ссылка для клиента (токен создаётся один раз)
+  const getPublicLink = async (id: string) =>
+    `${location.origin}/status/${(await axios.post<{ token: string }>(`${ApiUrl}/orders/${id}/public-link`)).data.token}`;
 
   async function getOrdersById(orderId: string) {
     try {
@@ -399,7 +406,9 @@ export const useOrders = defineStore("orders", () => {
     getOrders,
     getCurrentDate,
     getOrdersById,
-    setOrderPaid,
+    addPayment,
+    deletePayment,
+    getPublicLink,
     updateOrder,
     removeFromS3,
     pagination,

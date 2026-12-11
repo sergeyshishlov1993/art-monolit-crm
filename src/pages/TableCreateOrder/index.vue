@@ -20,14 +20,15 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Checkbox } from "@/components/ui/checkbox";
+import OrderPayments from "@/components/Block/Order/OrderPayments.vue";
+import ClientLinkButton from "@/components/Block/Order/ClientLinkButton.vue";
 import FormSection from "@/components/Block/Form/FormSection.vue";
 import FormField from "@/components/Block/Form/FormField.vue";
 import SummaryCard from "@/components/Block/Form/SummaryCard.vue";
 import OrderFormSkeleton from "@/components/Block/Form/OrderFormSkeleton.vue";
 import OrderTabs from "@/components/Block/Tabs/OrderTabs.vue";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import type { OrderWithRelations } from "@/types/api";
+import type { OrderWithRelations, PaymentState } from "@/types/api";
 import { useOrders } from "@/stores/Orders";
 import { usePreOrders } from "@/stores/PreOrders";
 import { useUserStore } from "@/stores/User";
@@ -301,17 +302,11 @@ onMounted(async () => {
   }
 });
 
-// «Оплачен полностью» — клиент доплатил остаток; сохраняется сразу, отдельно от кнопки «Сохранить».
-const paying = ref(false);
-async function togglePaid(paid: boolean) {
-  paying.value = true;
-  try {
-    order.value.paidAt = await store.setOrderPaid(order.value.id!, paid);
-  } catch (error) {
-    console.error("Ошибка отметки оплаты:", error); // текст показывает общий перехватчик axios
-  } finally {
-    paying.value = false;
-  }
+// У сохранённого заказа «оплачено» = сумма оплат (меняется только оплатами), у нового — предоплата из поля.
+function onPayments(state: PaymentState) {
+  Object.assign(order.value, state);
+  prepayment.value = toNumber(state.prepayment);
+  calcFinalPrice();
 }
 
 function changeTab(name: string) {
@@ -501,7 +496,21 @@ onUnmounted(() => {
             />₴
           </div>
         </div>
-        <div class="summary-row">
+        <div v-if="order.id" class="summary-row">
+          <span class="text-muted-foreground flex items-center gap-2"><Wallet class="size-4" />Оплачено</span>
+          <span class="font-medium tabular-nums">{{ formattedPrepayment || 0 }} ₴</span>
+        </div>
+        <OrderPayments
+          v-if="order.id"
+          :order-id="order.id"
+          :payments="order.OrderPayments ?? []"
+          :left="Number(order.pay ?? 0)"
+          :paid-at="order.paidAt"
+          :readonly="order.status === 'cancelled'"
+          class="border-t pt-3"
+          @change="onPayments"
+        />
+        <div v-else class="summary-row">
           <label for="order-prepayment" class="text-muted-foreground flex items-center gap-2"
             ><Wallet class="size-4" />Предоплата</label
           >
@@ -516,19 +525,13 @@ onUnmounted(() => {
             />₴
           </div>
         </div>
-        <label v-if="order.id && order.status !== 'cancelled'" class="summary-row cursor-pointer">
-          <span class="flex items-center gap-2">
-            <Checkbox :model-value="!!order.paidAt" :disabled="paying" @update:model-value="(v) => togglePaid(v === true)" />
-            Оплачен полностью
-          </span>
-          <span v-if="order.paidAt" class="text-muted-foreground text-xs">{{ new Date(order.paidAt).toLocaleDateString("ru") }}</span>
-        </label>
 
         <template #actions>
           <Button class="w-full" :disabled="isProcessing" @click="onSave">
             <Loader2 v-if="isProcessing" class="animate-spin" /><Save v-else />Сохранить
           </Button>
           <Button variant="outline" class="w-full" @click="generatePDF"><FileDown />PDF</Button>
+          <ClientLinkButton v-if="order.id" :order-id="order.id" />
           <Button variant="ghost" class="w-full" @click="onCancel"><X class="size-5" />Отменить</Button>
         </template>
       </SummaryCard>

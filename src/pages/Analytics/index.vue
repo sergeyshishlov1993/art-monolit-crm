@@ -3,12 +3,14 @@ import { computed, ref, watch } from "vue";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import BarChart from "@/components/Block/Charts/BarChart.vue";
+import SalesPlan from "./SalesPlan.vue";
+import { Hourglass } from "@/lib/icons";
 import { fetchAnalytics } from "@/services/ownerPanel";
 import type { Analytics } from "@/services/ownerPanel";
 import { formatMoney } from "@/utils/money";
 
 // Аналитика владельца: сумма заказов (цена минус скидка, без отменённых) по месяцам, магазинам, источникам, статусам
-// и менеджерам; получено (предоплаты + заказы с отметкой «Оплачен»); просчёты; расход на ИИ-фото. Продажа засчитана автору просчёта или тому, кто создал заказ.
+// и менеджерам; получено (сумма оплат); маржа (минус закупка камня); просчёты и отказы; застрявшие заказы; план; расход на ИИ-фото. Продажа засчитана автору просчёта или тому, кто создал заказ.
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const today = new Date();
 const monthsBack = (n: number) => iso(new Date(today.getFullYear(), today.getMonth() - n, 1));
@@ -54,6 +56,7 @@ const tiles = computed(() => {
     { label: "Сумма заказов", value: uah(t.revenue) },
     { label: "Получено", value: uah(t.received), hint: `оплачено полностью ${t.paid} из ${t.orders}` },
     { label: "Ждём оплату", value: uah(t.awaiting) },
+    { label: "Маржа", value: uah(t.margin), hint: `закупка камня ${uah(t.cost)} · ${percent(t.margin, t.revenue)}` },
     { label: "Заказов", value: count(t.orders) },
     { label: "Средний чек", value: uah(t.avgCheck) },
     { label: "ИИ-фото", value: usd(t.aiCost), hint: `${t.aiGenerations} шт.` },
@@ -66,6 +69,7 @@ const calcTiles = computed(() => {
     { label: "Просчётов", value: count(c.count) },
     { label: "Сумма просчётов", value: uah(c.sum) },
     { label: "Стали заказами", value: percent(c.converted, c.count), hint: `${c.converted} из ${c.count} · ${uah(c.convertedSum)}` },
+    { label: "Отказов", value: count(c.rejected), hint: percent(c.rejected, c.count) },
   ];
 });
 // Менеджеры без единой цифры за период не показываем.
@@ -89,17 +93,34 @@ const managers = computed(() =>
           {{ p.label }}
         </button>
       </div>
-      <div class="flex items-center gap-2 text-sm">
-        <Input v-model="from" type="date" class="w-40 dark:[color-scheme:dark]" aria-label="Период с" />
+      <div class="flex w-full items-center gap-2 text-sm sm:w-auto">
+        <Input v-model="from" type="date" class="min-w-0 flex-1 sm:w-40 dark:[color-scheme:dark]" aria-label="Период с" />
         —
-        <Input v-model="to" type="date" class="w-40 dark:[color-scheme:dark]" aria-label="Период по" />
+        <Input v-model="to" type="date" class="min-w-0 flex-1 sm:w-40 dark:[color-scheme:dark]" aria-label="Период по" />
       </div>
     </div>
 
     <p v-if="!data" class="text-muted-foreground text-sm">{{ loading ? "Загружаем…" : "Нет данных" }}</p>
     <template v-else>
+      <section v-if="data.stuck.length" class="border-warning/40 bg-warning/5 flex flex-col gap-3 rounded-2xl border p-4">
+        <h3 class="flex items-center gap-2 font-medium">
+          <Hourglass class="text-warning size-5" />Застряли: {{ data.stuck.length }} (дольше {{ data.stuckDays }} дн. в одном статусе)
+        </h3>
+        <ul class="flex flex-col gap-1 text-sm">
+          <li v-for="o in data.stuck" :key="o.id">
+            <router-link :to="{ name: 'readOrder', query: { id: o.id } }" class="hover:bg-muted/60 -mx-2 flex flex-wrap items-center gap-x-3 rounded-lg px-2 py-1">
+              <span class="font-medium">№{{ o.orderNumber.toUpperCase() }}</span>
+              <span class="min-w-0 flex-1 truncate">{{ o.name || "—" }}</span>
+              <span class="text-muted-foreground">{{ o.status }}</span>
+              <span class="text-warning tabular-nums">{{ o.days }} дн.</span>
+            </router-link>
+          </li>
+        </ul>
+        <p class="text-muted-foreground text-xs">Каждое утро этот список уходит в бот «Статусы заказов». Порог — в «Настройках».</p>
+      </section>
+
       <h2 class="text-lg font-semibold">Заказы</h2>
-      <div class="grid grid-cols-2 gap-3 xl:grid-cols-3" :class="loading && 'opacity-60'">
+      <div class="grid grid-cols-2 gap-3 xl:grid-cols-4" :class="loading && 'opacity-60'">
         <div v-for="t in tiles" :key="t.label" class="bg-card flex flex-col gap-1 rounded-2xl border p-4">
           <span class="text-muted-foreground text-xs">{{ t.label }}</span>
           <span class="text-2xl font-semibold tabular-nums">{{ t.value }}</span>
@@ -108,7 +129,9 @@ const managers = computed(() =>
       </div>
 
       <p class="text-muted-foreground -mt-2 text-xs">
-        «Получено» — предоплаты плюс вся сумма заказов с отметкой «Оплачен полностью» (ставится в карточке заказа).
+        «Получено» — сумма оплат по заказам периода (вносятся в карточке заказа). Маржа — сумма заказов минус закупка камня
+        со склада; работы и услуги — целиком в марже.<template v-if="data.totals.uncosted">
+          Без закупочной цены: {{ data.totals.uncosted }} поз. (свой материал менеджера) — их закупка не вычтена.</template>
       </p>
       <p v-if="!data.byStatus.length" class="text-muted-foreground text-sm">За этот период заказов нет.</p>
       <div v-else-if="data.totals.orders" class="grid gap-4 lg:grid-cols-2">
@@ -143,7 +166,7 @@ const managers = computed(() =>
       <p v-else class="text-muted-foreground text-sm">Все заказы периода отменены.</p>
 
       <h2 class="text-lg font-semibold">Просчёты</h2>
-      <div class="grid grid-cols-2 gap-3 xl:grid-cols-3" :class="loading && 'opacity-60'">
+      <div class="grid grid-cols-2 gap-3 xl:grid-cols-4" :class="loading && 'opacity-60'">
         <div v-for="t in calcTiles" :key="t.label" class="bg-card flex flex-col gap-1 rounded-2xl border p-4">
           <span class="text-muted-foreground text-xs">{{ t.label }}</span>
           <span class="text-2xl font-semibold tabular-nums">{{ t.value }}</span>
@@ -165,16 +188,39 @@ const managers = computed(() =>
             </li>
           </ul>
         </section>
+        <section v-if="data.calculations.byReason.length" class="bg-card flex flex-col gap-3 rounded-2xl border p-4 lg:col-span-2">
+          <h3 class="font-medium">Почему не купили</h3>
+          <BarChart horizontal :labels="data.calculations.byReason.map((s) => s.name)" :values="data.calculations.byReason.map((s) => s.orders)" :format="count" />
+          <ul class="text-muted-foreground flex flex-col gap-1 text-xs">
+            <li v-for="s in data.calculations.byReason" :key="s.name" class="flex justify-between gap-2">
+              <span>{{ s.name }}</span><span class="tabular-nums">{{ s.orders }} · {{ uah(s.revenue) }}</span>
+            </li>
+          </ul>
+        </section>
       </div>
+
+      <SalesPlan />
 
       <section class="bg-card flex flex-col gap-3 rounded-2xl border p-4">
         <h3 class="font-medium">Менеджеры</h3>
-        <Table>
+        <!-- На телефоне — карточки вместо широкой таблицы -->
+        <ul class="flex flex-col gap-2 md:hidden">
+          <li v-for="m in managers" :key="m.id ?? 'none'" class="bg-muted/40 flex flex-col gap-1.5 rounded-xl p-3 text-sm">
+            <span class="font-medium">{{ m.name }}</span>
+            <span class="text-muted-foreground flex justify-between gap-2"><span>Заказы</span><span class="text-foreground tabular-nums">{{ m.orders }} · {{ uah(m.revenue) }}</span></span>
+            <span class="text-muted-foreground flex justify-between gap-2"><span>Маржа</span><span class="text-foreground tabular-nums">{{ uah(m.margin) }}</span></span>
+            <span class="text-muted-foreground flex justify-between gap-2"><span>Просчёты</span><span class="text-foreground tabular-nums">{{ m.calculations }} · {{ uah(m.calculationsSum) }} · {{ percent(m.converted, m.calculations) }}</span></span>
+            <span class="text-muted-foreground flex justify-between gap-2"><span>ИИ-фото</span><span class="text-foreground tabular-nums">{{ m.aiGenerations }} · {{ usd(m.aiCost) }}</span></span>
+          </li>
+          <li v-if="!managers.length" class="text-muted-foreground text-sm">За этот период пусто</li>
+        </ul>
+        <Table class="hidden md:table">
           <TableHeader>
             <TableRow>
               <TableHead>Менеджер</TableHead>
               <TableHead class="text-right">Заказов</TableHead>
               <TableHead class="text-right">Сумма заказов</TableHead>
+              <TableHead class="text-right">Маржа</TableHead>
               <TableHead class="text-right">Просчётов</TableHead>
               <TableHead class="text-right">Сумма просчётов</TableHead>
               <TableHead class="text-right">Просчёт → заказ</TableHead>
@@ -187,6 +233,7 @@ const managers = computed(() =>
               <TableCell class="font-medium">{{ m.name }}</TableCell>
               <TableCell class="text-right tabular-nums">{{ m.orders }}</TableCell>
               <TableCell class="text-right tabular-nums">{{ uah(m.revenue) }}</TableCell>
+              <TableCell class="text-right tabular-nums">{{ uah(m.margin) }}</TableCell>
               <TableCell class="text-right tabular-nums">{{ m.calculations }}</TableCell>
               <TableCell class="text-right tabular-nums">{{ uah(m.calculationsSum) }}</TableCell>
               <TableCell class="text-right tabular-nums">{{ percent(m.converted, m.calculations) }}</TableCell>
@@ -194,7 +241,7 @@ const managers = computed(() =>
               <TableCell class="text-right tabular-nums">{{ usd(m.aiCost) }}</TableCell>
             </TableRow>
             <TableRow v-if="!managers.length">
-              <TableCell colspan="8" class="text-muted-foreground text-center">За этот период пусто</TableCell>
+              <TableCell colspan="9" class="text-muted-foreground text-center">За этот период пусто</TableCell>
             </TableRow>
           </TableBody>
         </Table>

@@ -825,7 +825,7 @@ const chip = (active: boolean, small = false) => [
     <!-- Слева: памятники с сайта и фото -->
     <aside class="glass flex min-h-0 flex-col gap-3 rounded-2xl p-3">
       <div
-        class="bg-secondary grid grid-cols-4 gap-1 rounded-xl p-1"
+        class="bg-secondary flex gap-1 rounded-xl p-1"
         role="tablist"
         aria-label="Разделы конструктора"
       >
@@ -840,7 +840,7 @@ const chip = (active: boolean, small = false) => [
           type="button"
           role="tab"
           :aria-selected="section === key"
-          :class="chip(section === key, true)"
+          :class="[chip(section === key, true), 'flex-auto whitespace-nowrap']"
           @click="section = key"
         >
           {{ label }}

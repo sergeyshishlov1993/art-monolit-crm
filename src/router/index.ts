@@ -12,6 +12,7 @@ declare module "vue-router" {
     parent?: string;
     requiresPermission?: string;
     ownerOnly?: boolean;
+    public?: boolean; // открывается без входа
   }
 }
 
@@ -131,6 +132,14 @@ const router = createRouter({
       ],
     },
 
+    // Страница клиента по ссылке из заказа — без входа и без меню CRM
+    {
+      path: "/status/:token",
+      name: "publicOrder",
+      component: () => import("../pages/PublicOrder/index.vue"),
+      meta: { title: "Статус заказа", public: true },
+    },
+
     // Страница входа целиком в AuthLayout
     {
       path: "/login",
@@ -144,7 +153,7 @@ const router = createRouter({
 router.beforeEach((to) => {
   const permissionStore = usePermissionStore();
 
-  if (to.name === "login") return true;
+  if (to.name === "login" || to.meta.public) return true;
   if (!localStorage.getItem("accessToken")) return "/login";
   if (to.name === "Hello" && permissionStore.isOwner) return "/owner";
   if (to.meta.ownerOnly && !permissionStore.isOwner) return "/";

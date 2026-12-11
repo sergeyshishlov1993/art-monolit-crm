@@ -63,3 +63,16 @@ export const fetchVisualization = async (id: string) =>
       `${url}/visualize/${id}`,
     )
   ).data;
+
+// Быстрые фразы и шаблоны (с названием) для ИИ-фото — общие для всех; удалить может автор или владелец (mine).
+export interface QuickPrompt {
+  id: string;
+  title: string | null;
+  text: string;
+  mine: boolean;
+}
+export const fetchPrompts = async () =>
+  (await axios.get<{ prompts: QuickPrompt[] }>(`${url}/prompts`)).data.prompts;
+export const savePrompt = async (body: { text: string; title?: string }) =>
+  (await axios.post<{ prompt: QuickPrompt }>(`${url}/prompts`, body)).data.prompt;
+export const deletePrompt = (id: string) => axios.delete(`${url}/prompts/${id}`);

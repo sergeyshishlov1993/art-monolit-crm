@@ -1,12 +1,22 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from "vue";
+import { computed, onMounted, onUnmounted, ref } from "vue";
 import { toast } from "vue-sonner";
 import { FileDown, FullScreen, Gallery, Loader2, MagicStick, X } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { fetchSiteProducts } from "@/services/mockupVariants";
-import { fetchVisualization, startVisualization, uploadDraftPhoto } from "@/services/mockupDrafts";
+import {
+  deletePrompt,
+  fetchPrompts,
+  fetchVisualization,
+  savePrompt,
+  startVisualization,
+  uploadDraftPhoto,
+} from "@/services/mockupDrafts";
+import type { QuickPrompt } from "@/services/mockupDrafts";
+import { confirmDelete } from "@/services/confirm";
 import { downloadBlob, renderMockupImage } from "@/utils/mockup";
 import type { Mockup, SiteProduct } from "@/utils/mockup";
 
@@ -27,6 +37,49 @@ onMounted(async () => {
     console.error("Ошибка загрузки аксессуаров:", error);
   }
 });
+
+// Шаблоны (с названием) заменяют описание целиком, быстрые фразы дописываются в него. Общие для всех.
+const prompts = ref<QuickPrompt[]>([]);
+const templates = computed(() => prompts.value.filter((p) => p.title));
+const phrases = computed(() => prompts.value.filter((p) => !p.title));
+onMounted(async () => {
+  try {
+    prompts.value = await fetchPrompts();
+  } catch (error) {
+    console.error("Ошибка загрузки быстрых фраз:", error);
+  }
+});
+const usePrompt = (text: string) =>
+  (prompt.value = prompt.value.trim() ? `${prompt.value.trim().replace(/[,.]$/, "")}, ${text}` : text);
+const canRemember = () => {
+  const text = prompt.value.trim();
+  return !!text && !phrases.value.some((p) => p.text === text);
+};
+async function remember(title?: string) {
+  try {
+    const saved = await savePrompt({ text: prompt.value.trim(), title });
+    if (!prompts.value.some((p) => p.id === saved.id)) prompts.value.push(saved);
+    naming.value = false;
+    templateTitle.value = "";
+  } catch (error) {
+    console.error("Ошибка сохранения фразы:", error);
+    toast.error("Не удалось сохранить");
+  }
+}
+// «Сохранить как шаблон» — сначала спрашиваем название.
+const naming = ref(false);
+const templateTitle = ref("");
+function forget(p: QuickPrompt) {
+  confirmDelete(`Удалить ${p.title ? `шаблон «${p.title}»` : `фразу «${p.text}»`} для всех?`, async () => {
+    try {
+      await deletePrompt(p.id);
+      prompts.value = prompts.value.filter((x) => x.id !== p.id);
+    } catch (error) {
+      console.error("Ошибка удаления фразы:", error);
+      toast.error("Не удалось удалить фразу");
+    }
+  });
+}
 
 function toggle(id: string) {
   if (picked.value.has(id)) picked.value.delete(id);
@@ -100,6 +153,82 @@ const download = async () =>
         placeholder="Например: плитка вокруг, цветник с белыми цветами, лавка справа"
       />
     </label>
+
+    <div class="flex flex-col gap-1.5 text-sm">
+      <div class="flex items-center justify-between gap-2">
+        Шаблоны
+        <Button
+          v-if="!naming"
+          variant="ghost"
+          size="sm"
+          class="h-7 px-2 text-xs"
+          :disabled="!prompt.trim()"
+          @click="naming = true"
+        >
+          Сохранить как шаблон
+        </Button>
+      </div>
+      <form v-if="naming" class="flex gap-1.5" @submit.prevent="templateTitle.trim() && remember(templateTitle.trim())">
+        <Input v-model="templateTitle" maxlength="60" placeholder="Название, например «Стандарт»" class="h-8 text-xs" autofocus />
+        <Button type="submit" size="sm" class="h-8" :disabled="!templateTitle.trim()">Сохранить</Button>
+        <Button type="button" variant="ghost" size="sm" class="h-8" @click="naming = false">Отмена</Button>
+      </form>
+      <p v-if="!templates.length && !naming" class="text-muted-foreground text-xs">
+        Готовое описание целиком: клик заменяет текст в поле.
+      </p>
+      <div v-else-if="templates.length" class="flex flex-wrap gap-1.5">
+        <span
+          v-for="p in templates"
+          :key="p.id"
+          class="bg-primary/15 hover:bg-primary/25 flex max-w-full items-center rounded-lg text-xs transition-colors"
+        >
+          <button type="button" class="min-w-0 truncate py-1 pl-2 font-medium" :class="p.mine ? 'pr-1' : 'pr-2'" :title="p.text" @click="prompt = p.text">
+            {{ p.title }}
+          </button>
+          <button
+            v-if="p.mine"
+            type="button"
+            class="text-muted-foreground hover:text-foreground py-1 pr-1.5"
+            :aria-label="`Удалить шаблон ${p.title}`"
+            @click="forget(p)"
+          >
+            <X class="size-3.5" />
+          </button>
+        </span>
+      </div>
+    </div>
+
+    <div class="flex flex-col gap-1.5 text-sm">
+      <div class="flex items-center justify-between gap-2">
+        Быстрые фразы
+        <Button variant="ghost" size="sm" class="h-7 px-2 text-xs" :disabled="!canRemember()" @click="remember()">
+          Запомнить фразу
+        </Button>
+      </div>
+      <p v-if="!phrases.length" class="text-muted-foreground text-xs">
+        Кусочек описания: клик дописывает его в поле. Видят все менеджеры.
+      </p>
+      <div v-else class="flex flex-wrap gap-1.5">
+        <span
+          v-for="p in phrases"
+          :key="p.id"
+          class="bg-muted/60 hover:bg-muted flex max-w-full items-center rounded-lg text-xs transition-colors"
+        >
+          <button type="button" class="min-w-0 truncate py-1 pl-2" :class="p.mine ? 'pr-1' : 'pr-2'" :title="p.text" @click="usePrompt(p.text)">
+            {{ p.text }}
+          </button>
+          <button
+            v-if="p.mine"
+            type="button"
+            class="text-muted-foreground hover:text-foreground py-1 pr-1.5"
+            :aria-label="`Удалить фразу ${p.text}`"
+            @click="forget(p)"
+          >
+            <X class="size-3.5" />
+          </button>
+        </span>
+      </div>
+    </div>
 
     <div class="flex flex-col gap-1.5 text-sm">
       Фото участка (необязательно)

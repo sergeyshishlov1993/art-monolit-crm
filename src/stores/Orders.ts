@@ -284,6 +284,10 @@ export const useOrders = defineStore("orders", () => {
     }
   }
   const getOrdersPage = (page: number, perPage: number) => getOrders({ ...lastFilters, page, per_page: perPage });
+  // «Оплачен» — отдельно от сохранения формы; возвращает новое paidAt (null — снята).
+  const setOrderPaid = async (id: string, paid: boolean) =>
+    (await axios.put<{ paidAt: string | null }>(`${ApiUrl}/orders/paid/${id}`, { paid })).data.paidAt;
+
   async function getOrdersById(orderId: string) {
     try {
       const order = await axios.get<OrderResponse>(`${ApiUrl}/orders/${orderId}`);
@@ -395,6 +399,7 @@ export const useOrders = defineStore("orders", () => {
     getOrders,
     getCurrentDate,
     getOrdersById,
+    setOrderPaid,
     updateOrder,
     removeFromS3,
     pagination,

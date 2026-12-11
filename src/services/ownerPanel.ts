@@ -23,6 +23,9 @@ export interface Analytics {
     revenue: number;
     orders: number;
     avgCheck: number;
+    received: number; // предоплаты + вся сумма заказов с отметкой «Оплачен»
+    awaiting: number; // остаток к оплате по неоплаченным
+    paid: number; // сколько заказов отмечены «Оплачен»
     aiGenerations: number;
     aiCost: number;
   };

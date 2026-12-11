@@ -20,6 +20,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
 import FormSection from "@/components/Block/Form/FormSection.vue";
 import FormField from "@/components/Block/Form/FormField.vue";
 import SummaryCard from "@/components/Block/Form/SummaryCard.vue";
@@ -300,6 +301,19 @@ onMounted(async () => {
   }
 });
 
+// «Оплачен полностью» — клиент доплатил остаток; сохраняется сразу, отдельно от кнопки «Сохранить».
+const paying = ref(false);
+async function togglePaid(paid: boolean) {
+  paying.value = true;
+  try {
+    order.value.paidAt = await store.setOrderPaid(order.value.id!, paid);
+  } catch (error) {
+    console.error("Ошибка отметки оплаты:", error); // текст показывает общий перехватчик axios
+  } finally {
+    paying.value = false;
+  }
+}
+
 function changeTab(name: string) {
   currentTab.value = name;
 }
@@ -502,6 +516,13 @@ onUnmounted(() => {
             />₴
           </div>
         </div>
+        <label v-if="order.id && order.status !== 'cancelled'" class="summary-row cursor-pointer">
+          <span class="flex items-center gap-2">
+            <Checkbox :model-value="!!order.paidAt" :disabled="paying" @update:model-value="(v) => togglePaid(v === true)" />
+            Оплачен полностью
+          </span>
+          <span v-if="order.paidAt" class="text-muted-foreground text-xs">{{ new Date(order.paidAt).toLocaleDateString("ru") }}</span>
+        </label>
 
         <template #actions>
           <Button class="w-full" :disabled="isProcessing" @click="onSave">

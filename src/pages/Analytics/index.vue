@@ -7,8 +7,8 @@ import { fetchAnalytics } from "@/services/ownerPanel";
 import type { Analytics } from "@/services/ownerPanel";
 import { formatMoney } from "@/utils/money";
 
-// Аналитика владельца: выручка (сумма заказа минус скидка, без отменённых) по месяцам, магазинам, источникам и менеджерам,
-// плюс расход на ИИ-фото. Продажа засчитана автору просчёта или тому, кто создал заказ.
+// Аналитика владельца: сумма заказов (цена минус скидка, без отменённых) по месяцам, магазинам, источникам, статусам
+// и менеджерам; получено (предоплаты + заказы с отметкой «Оплачен»); просчёты; расход на ИИ-фото. Продажа засчитана автору просчёта или тому, кто создал заказ.
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const today = new Date();
 const monthsBack = (n: number) => iso(new Date(today.getFullYear(), today.getMonth() - n, 1));
@@ -51,7 +51,9 @@ const tiles = computed(() => {
   const t = data.value?.totals;
   if (!t) return [];
   return [
-    { label: "Выручка", value: uah(t.revenue) },
+    { label: "Сумма заказов", value: uah(t.revenue) },
+    { label: "Получено", value: uah(t.received), hint: `оплачено полностью ${t.paid} из ${t.orders}` },
+    { label: "Ждём оплату", value: uah(t.awaiting) },
     { label: "Заказов", value: count(t.orders) },
     { label: "Средний чек", value: uah(t.avgCheck) },
     { label: "ИИ-фото", value: usd(t.aiCost), hint: `${t.aiGenerations} шт.` },
@@ -97,7 +99,7 @@ const managers = computed(() =>
     <p v-if="!data" class="text-muted-foreground text-sm">{{ loading ? "Загружаем…" : "Нет данных" }}</p>
     <template v-else>
       <h2 class="text-lg font-semibold">Заказы</h2>
-      <div class="grid grid-cols-2 gap-3 xl:grid-cols-4" :class="loading && 'opacity-60'">
+      <div class="grid grid-cols-2 gap-3 xl:grid-cols-3" :class="loading && 'opacity-60'">
         <div v-for="t in tiles" :key="t.label" class="bg-card flex flex-col gap-1 rounded-2xl border p-4">
           <span class="text-muted-foreground text-xs">{{ t.label }}</span>
           <span class="text-2xl font-semibold tabular-nums">{{ t.value }}</span>
@@ -105,14 +107,17 @@ const managers = computed(() =>
         </div>
       </div>
 
+      <p class="text-muted-foreground -mt-2 text-xs">
+        «Получено» — предоплаты плюс вся сумма заказов с отметкой «Оплачен полностью» (ставится в карточке заказа).
+      </p>
       <p v-if="!data.byStatus.length" class="text-muted-foreground text-sm">За этот период заказов нет.</p>
       <div v-else-if="data.totals.orders" class="grid gap-4 lg:grid-cols-2">
         <section v-if="data.byMonth.length > 1" class="bg-card flex flex-col gap-3 rounded-2xl border p-4 lg:col-span-2">
-          <h3 class="font-medium">Выручка по месяцам, ₴</h3>
+          <h3 class="font-medium">Сумма заказов по месяцам, ₴</h3>
           <BarChart :labels="data.byMonth.map((m) => monthLabel(m.month))" :values="data.byMonth.map((m) => m.revenue)" :format="uah" />
         </section>
         <section class="bg-card flex flex-col gap-3 rounded-2xl border p-4">
-          <h3 class="font-medium">Выручка по магазинам, ₴</h3>
+          <h3 class="font-medium">Сумма заказов по магазинам, ₴</h3>
           <BarChart horizontal :labels="data.byStore.map((s) => s.name)" :values="data.byStore.map((s) => s.revenue)" :format="uah" />
         </section>
         <section class="bg-card flex flex-col gap-3 rounded-2xl border p-4">
@@ -132,7 +137,7 @@ const managers = computed(() =>
               <span>{{ s.name }}</span><span class="tabular-nums">{{ s.orders }} · {{ uah(s.revenue) }}</span>
             </li>
           </ul>
-          <p class="text-muted-foreground text-xs">Здесь все заказы периода, отменённые тоже. В выручку отменённые не входят.</p>
+          <p class="text-muted-foreground text-xs">Здесь все заказы периода, отменённые тоже. В сумму заказов и «Получено» отменённые не входят.</p>
         </section>
       </div>
       <p v-else class="text-muted-foreground text-sm">Все заказы периода отменены.</p>
@@ -169,7 +174,7 @@ const managers = computed(() =>
             <TableRow>
               <TableHead>Менеджер</TableHead>
               <TableHead class="text-right">Заказов</TableHead>
-              <TableHead class="text-right">Выручка</TableHead>
+              <TableHead class="text-right">Сумма заказов</TableHead>
               <TableHead class="text-right">Просчётов</TableHead>
               <TableHead class="text-right">Сумма просчётов</TableHead>
               <TableHead class="text-right">Просчёт → заказ</TableHead>

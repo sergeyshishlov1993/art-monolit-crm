@@ -107,6 +107,7 @@ export interface Order {
   isPublic: boolean | null;
   preOrderId: string | null;
   archivedAt: string | null;
+  paidAt?: string | null; // «Оплачен»: клиент доплатил остаток
   order_number: string;
   createdAt: string;
   updatedAt: string;

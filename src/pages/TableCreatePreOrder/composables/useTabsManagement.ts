@@ -1,17 +1,21 @@
 import { ref, computed } from "vue";
+import { useRoute } from "vue-router";
 import TabMaterials from "@/components/Block/Tabs/TabMaterials.vue";
 import TabTypeWork from "@/components/Block/Tabs/TabTypeWork.vue";
 import TabServices from "@/components/Block/Tabs/TabServices.vue";
+import TabPreliminaryMockup from "@/components/Block/Tabs/TabPreliminaryMockup.vue";
 import type { Ref } from "vue";
 import type { CreatePreOrderDataTable } from "./useOrderData";
 
 export function useTabsManagement(dataTable: CreatePreOrderDataTable, isOrderCreated: Ref<boolean>) {
   const currentTab = ref("");
+  const route = useRoute();
 
   const tabs = [
     { name: "Материалы" },
     { name: "Виды работ" },
     { name: "Услуги" },
+    { name: "Предварительный макет" },
   ];
 
   function changeTab(name: string) {
@@ -26,6 +30,8 @@ export function useTabsManagement(dataTable: CreatePreOrderDataTable, isOrderCre
         return TabTypeWork;
       case "Услуги":
         return TabServices;
+      case "Предварительный макет":
+        return TabPreliminaryMockup;
       default:
         return null;
     }
@@ -42,6 +48,8 @@ export function useTabsManagement(dataTable: CreatePreOrderDataTable, isOrderCre
         return { rows: dataTable.rowsWorks };
       case "Услуги":
         return { rows: dataTable.rowsServices };
+      case "Предварительный макет": // id есть у сохранённого просчёта
+        return { preOrderId: route.query.id as string | undefined, editable: true };
       default:
         return {};
     }

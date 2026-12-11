@@ -1,0 +1,133 @@
+<script setup lang="ts">
+import { onUnmounted, ref, watch } from "vue";
+import { useRouter } from "vue-router";
+import { toast } from "vue-sonner";
+import { FileDown, Gallery, Loader2, Plus } from "@/lib/icons";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import DialogHead from "@/components/base/DialogHead.vue";
+import { fetchDrafts } from "@/services/mockupDrafts";
+import type { DraftListItem } from "@/services/mockupDrafts";
+import { downloadBlob, renderMockupImage } from "@/utils/mockup";
+
+// Предварительный макет: менеджер собирает его в конструкторе из просчёта,
+// дизайнер видит в заказе, перенесённом из этого просчёта, — смотрит и скачивает.
+const props = defineProps<{ preOrderId?: string | null; editable?: boolean }>();
+
+const router = useRouter();
+const drafts = ref<DraftListItem[]>([]);
+const previews = ref<Record<string, string>>({});
+const loading = ref(false);
+const opened = ref<DraftListItem | null>(null);
+
+const freePreviews = () => Object.values(previews.value).forEach(URL.revokeObjectURL);
+onUnmounted(freePreviews);
+
+watch(
+  () => props.preOrderId,
+  async (preOrderId) => {
+    if (!preOrderId) return;
+    loading.value = true;
+    try {
+      drafts.value = await fetchDrafts({ preOrderId });
+      freePreviews();
+      previews.value = {};
+      for (const d of drafts.value) {
+        const blob = await renderMockupImage(d.data!, { pxPerScale: 1 });
+        previews.value[d.id] = URL.createObjectURL(blob);
+      }
+    } catch (error) {
+      console.error("Ошибка загрузки предварительного макета:", error);
+      toast.error("Не удалось загрузить предварительный макет");
+    } finally {
+      loading.value = false;
+    }
+  },
+  { immediate: true },
+);
+
+const openConstructor = (draft?: string) =>
+  router.push({ name: "constructor", query: { preOrderId: props.preOrderId!, ...(draft && { draft }) } });
+
+const downloading = ref<string | null>(null);
+async function downloadPng(d: DraftListItem) {
+  downloading.value = d.id;
+  try {
+    downloadBlob(await renderMockupImage(d.data!), `макет-${d.name}.png`);
+  } catch (error) {
+    console.error("Ошибка экспорта макета:", error);
+    toast.error("Не удалось собрать файл");
+  } finally {
+    downloading.value = null;
+  }
+}
+
+const dateOf = (d: DraftListItem) =>
+  new Date(d.updatedAt).toLocaleString("ru", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+</script>
+
+<template>
+  <div class="flex flex-col gap-4">
+    <p v-if="!props.preOrderId" class="text-muted-foreground text-sm">
+      Сохраните просчёт — после этого можно собрать предварительный макет.
+    </p>
+
+    <template v-else>
+      <div v-if="props.editable" class="flex justify-end">
+        <Button variant="outline" @click="openConstructor()"><Plus />Собрать макет</Button>
+      </div>
+
+      <p v-if="loading" class="text-muted-foreground flex items-center gap-2 text-sm">
+        <Loader2 class="size-4 shrink-0" />Загружаем макет…
+      </p>
+      <p v-else-if="!drafts.length" class="text-muted-foreground text-sm">
+        Предварительного макета пока нет.
+      </p>
+
+      <div
+        v-for="d in drafts"
+        :key="d.id"
+        class="bg-secondary/50 flex flex-col gap-4 rounded-xl border p-3 sm:flex-row"
+      >
+        <button
+          type="button"
+          class="grid w-full shrink-0 place-items-center sm:w-[200px]"
+          :disabled="!previews[d.id]"
+          :aria-label="`Открыть макет ${d.name}`"
+          @click="opened = d"
+        >
+          <img
+            v-if="previews[d.id]"
+            :src="previews[d.id]"
+            alt=""
+            class="max-h-[260px] max-w-[200px] cursor-zoom-in rounded-lg"
+          />
+          <Loader2 v-else class="text-muted-foreground size-8" />
+        </button>
+
+        <div class="flex min-w-0 flex-1 flex-col gap-2">
+          <p class="font-medium">{{ d.name }}</p>
+          <p class="text-muted-foreground text-xs">{{ d.author ? `${d.author} · ` : "" }}{{ dateOf(d) }}</p>
+          <div class="mt-auto flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" :disabled="downloading === d.id" @click="downloadPng(d)">
+              <Loader2 v-if="downloading === d.id" class="animate-spin" /><FileDown v-else />Скачать PNG
+            </Button>
+            <Button v-for="(p, i) in d.data?.photos ?? []" :key="p.id" variant="outline" size="sm" as-child>
+              <a :href="p.url" target="_blank" rel="noopener"><Gallery />Фото {{ i + 1 }}</a>
+            </Button>
+            <Button v-if="props.editable && d.mine" size="sm" @click="openConstructor(d.id)">
+              Открыть в конструкторе
+            </Button>
+          </div>
+        </div>
+      </div>
+    </template>
+
+    <Dialog :open="!!opened" @update:open="(v) => !v && (opened = null)">
+      <DialogContent class="w-auto max-w-[95vw] sm:max-w-[95vw]">
+        <DialogHead :icon="Gallery" :title="opened?.name ?? 'Макет'" />
+        <img v-if="opened" :src="previews[opened.id]" alt="Предварительный макет" class="max-h-[78vh] max-w-full rounded-xl" />
+      </DialogContent>
+    </Dialog>
+  </div>
+</template>

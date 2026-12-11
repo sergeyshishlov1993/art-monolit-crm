@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, onUnmounted } from "vue";
+import { ref, reactive, computed, onMounted, onUnmounted, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { toast } from "vue-sonner";
 import {
@@ -39,6 +39,8 @@ import TabTypeWork from "@/components/Block/Tabs/TabTypeWork.vue";
 import TabServices from "@/components/Block/Tabs/TabServices.vue";
 import TabPhotos from "@/components/Block/Tabs/TabPhotos/index.vue";
 import TabPhoto from "@/components/Block/Tabs/TabPhotos/components/TabPhoto.vue";
+import TabPreliminaryMockup from "@/components/Block/Tabs/TabPreliminaryMockup.vue";
+import { hasPreliminaryMockup } from "@/services/mockupDrafts";
 
 const route = useRoute();
 const router = useRouter();
@@ -108,7 +110,7 @@ const orderNumber = ref<string>();
 const selectedSource = ref<string | null>("Магазин");
 const source = ["Google", "Facebook", "Instagram", "Рекомендация", "Магазин"];
 
-const tabs = [{ name: "Умерший" }, { name: "Материалы" }, { name: "Виды работ" }, { name: "Услуги" }, { name: "Фото" }, { name: "Макет" }];
+const baseTabs = [{ name: "Умерший" }, { name: "Материалы" }, { name: "Виды работ" }, { name: "Услуги" }, { name: "Фото" }, { name: "Макет" }];
 
 import { useOrderManagement } from "./composables/useOrderManagement";
 import type { CreateOrderDataTable } from "./composables/useOrderManagement";
@@ -152,6 +154,13 @@ const { addMovedOrder, saveOrder, isProcessing, movedId, isOrderCreated, sortPho
 
 const isLoading = ref(isOrderCreated.value || !!movedId);
 
+// Вкладка «Предварительный макет» — только у заказа из просчёта (переносим сейчас или перенесли раньше),
+// где менеджер собрал макет. Новый заказ без просчёта её не видит.
+const preOrderOf = computed(() => order.value.preOrderId ?? movedId);
+const hasPreliminary = ref(false);
+watch(preOrderOf, async (id) => (hasPreliminary.value = await hasPreliminaryMockup(id)), { immediate: true });
+const tabs = computed(() => [...baseTabs, ...(hasPreliminary.value ? [{ name: "Предварительный макет" }] : [])]);
+
 const { generatePDF } = usePDFGenerator(
   accountNumber,
   dataTable,
@@ -178,6 +187,8 @@ const activeTabComponent = computed(() => {
       return TabPhotos;
     case "Макет":
       return TabPhoto;
+    case "Предварительный макет":
+      return TabPreliminaryMockup;
     default:
       return null;
   }
@@ -196,6 +207,8 @@ const activeTabProps = computed(() => {
       return { rows: dataTable.rowsPhotos };
     case "Макет":
       return { type: "mockups", rows: dataTable.rowsPhotos.mockups, canWrite: canWriteOrders };
+    case "Предварительный макет":
+      return { preOrderId: preOrderOf.value };
     default:
       return {};
   }

@@ -5,10 +5,12 @@ import {
   onBeforeUnmount,
   onMounted,
   onUnmounted,
+  reactive,
   ref,
   useId,
   watch,
 } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import { toast } from "vue-sonner";
 import { useDebounceFn, useInfiniteScroll } from "@vueuse/core";
 import {
@@ -40,6 +42,7 @@ import { fetchSiteProducts } from "@/services/mockupVariants";
 import {
   createDraft,
   deleteDraft,
+  deleteDraftPhoto,
   fetchDraft,
   fetchDrafts,
   updateDraft,
@@ -233,16 +236,69 @@ watch(
 function removeSelected() {
   const sel = selected.value;
   if (!sel || !m.value) return;
-  if (sel.kind === "text")
-    m.value.texts = m.value.texts.filter((t) => t.id !== sel.id);
-  else m.value.photos = m.value.photos.filter((p) => p.id !== sel.id);
+  if (sel.kind === "photo") return selectedPhoto.value && deletePhoto(selectedPhoto.value);
+  m.value.texts = m.value.texts.filter((t) => t.id !== sel.id);
   selected.value = null;
 }
 
-// Фото из файла показываем по локальной ссылке (blob:) — история «шаг назад» остаётся лёгкой.
-// В хранилище фото уходит при сохранении черновика (см. ниже).
+// Фото из файла показываем по локальной ссылке (blob:) — история «шаг назад» остаётся лёгкой —
+// и сразу грузим в хранилище; в черновик пишется ссылка оттуда.
 // ponytail: blob-ссылки не освобождаем — живут до закрытия вкладки, это несколько фото.
 const localFiles = new Map<string, Blob>();
+const uploadState = reactive(new Map<string, { progress: number; error: boolean }>()); // по blob-ссылке
+const uploaded = new Map<string, Promise<{ url: string; key: string }>>();
+
+function uploadPhoto(local: string) {
+  let task = uploaded.get(local);
+  if (task) return task;
+  uploadState.set(local, { progress: 0, error: false });
+  task = uploadDraftPhoto(localFiles.get(local)!, (share) => {
+    const state = uploadState.get(local);
+    if (state) state.progress = share;
+  }).then(
+    (res) => {
+      uploadState.delete(local);
+      return res;
+    },
+    (error) => {
+      uploaded.delete(local); // следующая попытка загрузит заново
+      const state = uploadState.get(local);
+      if (state) state.error = true;
+      throw error;
+    },
+  );
+  uploaded.set(local, task);
+  return task;
+}
+function startUpload(local: string) {
+  uploadPhoto(local).catch((error) => {
+    console.error("Ошибка загрузки фото:", error);
+    toast.error("Не удалось загрузить фото");
+  });
+}
+
+// Удалённое фото пропадает с макета, из истории «шаг назад», подборки и хранилища — вернуть нельзя.
+function deletePhoto(p: MockupPhoto) {
+  confirmDelete("Удалить фото? Вернуть его будет нельзя.", async () => {
+    const without = (mk: Mockup | null) =>
+      mk && { ...mk, photos: mk.photos.filter((x) => x.id !== p.id) };
+    const strip = (state: string) => JSON.stringify(without(JSON.parse(state)));
+    past.splice(0, past.length, ...past.map(strip));
+    future.splice(0, future.length, ...future.map(strip));
+    current = strip(current);
+    compare.value = compare.value.map((c) => without(c)!);
+    if (m.value) m.value.photos = m.value.photos.filter((x) => x.id !== p.id);
+    if (selected.value?.id === p.id) selected.value = null;
+    try {
+      const key = localFiles.has(p.url)
+        ? (await uploaded.get(p.url))?.key
+        : p.url.match(/mockups\/[0-9a-f-]{36}\.[a-z]+$/)?.[0];
+      if (key) await deleteDraftPhoto(key);
+    } catch (error) {
+      console.error("Ошибка удаления фото из хранилища:", error);
+    }
+  });
+}
 async function readImage(file: File) {
   const url = URL.createObjectURL(file);
   localFiles.set(url, file);
@@ -274,6 +330,7 @@ async function addPhotos(files: File[], at?: Point) {
   }));
   mk.photos.push(...photos);
   selected.value = { kind: "photo", id: photos.at(-1)!.id };
+  photos.forEach((p) => startUpload(p.url));
 }
 
 function onPhotoInput(event: Event) {
@@ -288,8 +345,10 @@ async function replacePhoto(event: Event) {
   const [file] = imagesOf(input.files);
   input.value = "";
   const photo = selectedPhoto.value;
-  if (file && photo)
-    Object.assign(photo, await readImage(file), { zoom: 1, dx: 0, dy: 0 });
+  if (!file || !photo) return;
+  // ponytail: прежний файл остаётся в хранилище — его может вернуть «шаг назад»
+  Object.assign(photo, await readImage(file), { zoom: 1, dx: 0, dy: 0 });
+  startUpload(photo.url);
 }
 
 const imageAttrs = (p: MockupPhoto) => {
@@ -589,7 +648,6 @@ async function exportAs(kind: "png" | "pdf") {
 const draftId = ref<string | null>(null);
 const saveState = ref<"saved" | "saving" | "error" | null>(null);
 const savedAt = ref<Date | null>(null);
-const uploaded = new Map<string, string>(); // blob: → ссылка в хранилище
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
 let queue = Promise.resolve(); // сохранения идут по очереди — второй черновик не создастся
 let skipSave = false; // открыли черновик — это не правка
@@ -612,14 +670,11 @@ async function persistDraft() {
   try {
     const data: Mockup = JSON.parse(JSON.stringify(mk));
     for (const p of data.photos) {
-      const file = localFiles.get(p.url);
-      if (!file) continue;
-      if (!uploaded.has(p.url)) uploaded.set(p.url, await uploadDraftPhoto(file));
-      p.url = uploaded.get(p.url)!;
+      if (localFiles.has(p.url)) p.url = (await uploadPhoto(p.url)).url;
     }
     const draft = { name: draftName(data), data };
     if (draftId.value) await updateDraft(draftId.value, draft);
-    else draftId.value = (await createDraft(draft)).id;
+    else draftId.value = (await createDraft({ ...draft, preOrderId })).id;
     saveState.value = "saved";
     savedAt.value = new Date();
   } catch (error) {
@@ -663,7 +718,17 @@ async function loadDrafts() {
 }
 watch(section, (s) => s === "drafts" && loadDrafts());
 
-async function openDraft(d: DraftListItem) {
+// Открыт из просчёта (?preOrderId=): новые макеты привязываются к нему — это предварительный макет для дизайнера.
+// ?draft= — сразу открыть этот черновик.
+const route = useRoute();
+const router = useRouter();
+const preOrderId =
+  typeof route.query.preOrderId === "string" ? route.query.preOrderId : undefined;
+onMounted(
+  () => typeof route.query.draft === "string" && openDraft({ id: route.query.draft }),
+);
+
+async function openDraft(d: { id: string }) {
   if (saveTimer) await saveDraft();
   try {
     const { id, data } = await fetchDraft(d.id);
@@ -728,8 +793,10 @@ const tile = (active: boolean) => [
 const tileImage =
   "bg-muted/50 relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg";
 const grid = "grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-2";
-const chip = (active: boolean) => [
-  "rounded-lg px-3 py-1.5 text-sm transition-colors",
+// small — для трёх вариантов в узкой правой панели: «Гравировка» иначе не влезает
+const chip = (active: boolean, small = false) => [
+  "rounded-lg py-1.5 transition-colors",
+  small ? "px-1 text-xs" : "px-3 text-sm",
   active
     ? "bg-background shadow-sm"
     : "text-muted-foreground hover:text-foreground",
@@ -913,6 +980,50 @@ const chip = (active: boolean) => [
                 : "Сначала выберите памятник."
             }}
           </p>
+          <!-- Фото макета: статус загрузки и удаление -->
+          <div
+            v-for="p in m?.photos ?? []"
+            :key="p.id"
+            class="flex items-center gap-2 rounded-xl border p-1.5"
+            :class="selected?.id === p.id ? 'border-primary' : 'border-transparent'"
+          >
+            <button
+              type="button"
+              class="flex min-w-0 flex-1 items-center gap-2 text-left text-sm"
+              @click="selected = { kind: 'photo', id: p.id }"
+            >
+              <img
+                :src="p.url"
+                alt=""
+                class="bg-muted/50 size-12 shrink-0 rounded-lg object-cover"
+              />
+              <span
+                v-if="uploadState.get(p.url)?.error"
+                class="text-destructive"
+                >Не загрузилось</span
+              >
+              <span
+                v-else-if="uploadState.get(p.url)"
+                class="text-muted-foreground flex items-center gap-1.5"
+                ><Loader2 class="size-4 shrink-0" />Загрузка
+                {{ Math.round(uploadState.get(p.url)!.progress * 100) }}%</span
+              >
+              <span v-else class="text-muted-foreground">Загружено</span>
+            </button>
+            <Button
+              v-if="uploadState.get(p.url)?.error"
+              variant="outline"
+              size="sm"
+              @click="startUpload(p.url)"
+              >Повторить</Button
+            >
+            <IconButton
+              :icon="Trash2"
+              label="Удалить фото"
+              danger
+              @click="deletePhoto(p)"
+            />
+          </div>
         </template>
       </div>
     </aside>
@@ -977,6 +1088,13 @@ const chip = (active: boolean) => [
           />
         </div>
         <div class="ml-auto flex items-center gap-2">
+          <Button
+            v-if="preOrderId"
+            variant="ghost"
+            size="sm"
+            @click="router.back()"
+            >← К просчёту</Button
+          >
           <span
             class="text-xs"
             :class="
@@ -1158,6 +1276,35 @@ const chip = (active: boolean) => [
               :style="{ filter: toneFilter(p.tone) }"
             />
           </g>
+          <!-- Фото ещё грузится в хранилище — затемнение с процентом -->
+          <template v-for="p in m.photos" :key="`up-${p.id}`">
+            <g v-if="uploadState.get(p.url)" pointer-events="none">
+              <rect
+                :x="p.x - p.w / 2"
+                :y="p.y - p.h / 2"
+                :width="p.w"
+                :height="p.h"
+                :rx="p.shape === 'oval' ? p.w / 2 : 0"
+                :ry="p.shape === 'oval' ? p.h / 2 : 0"
+                fill="black"
+                fill-opacity="0.5"
+              />
+              <text
+                :x="p.x"
+                :y="p.y"
+                :font-size="Math.min(p.w, p.h) * 0.16"
+                fill="white"
+                text-anchor="middle"
+                dominant-baseline="middle"
+              >
+                {{
+                  uploadState.get(p.url)!.error
+                    ? "Ошибка"
+                    : `${Math.round(uploadState.get(p.url)!.progress * 100)}%`
+                }}
+              </text>
+            </g>
+          </template>
           <text
             v-for="t in m.texts"
             v-show="editing !== t.id"
@@ -1375,7 +1522,7 @@ const chip = (active: boolean) => [
             type="button"
             role="tab"
             :aria-selected="selectedPhoto.tone === key"
-            :class="chip(selectedPhoto.tone === key)"
+            :class="chip(selectedPhoto.tone === key, true)"
             @click="selectedPhoto.tone = key"
           >
             {{ label }}
@@ -1465,7 +1612,9 @@ const chip = (active: boolean) => [
         size="sm"
         class="mt-auto self-start"
         @click="removeSelected"
-        ><Trash2 />Убрать с макета</Button
+        ><Trash2 />{{
+          selected.kind === "photo" ? "Удалить фото" : "Убрать с макета"
+        }}</Button
       >
     </aside>
   </div>

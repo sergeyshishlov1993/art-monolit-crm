@@ -11,28 +11,39 @@ export interface DraftListItem {
   previewUrl: string | null;
   author: string | null;
   updatedAt: string;
+  mine: boolean; // можно открыть и править в конструкторе
+  data?: Mockup; // только у макетов просчёта
 }
 
-export const fetchDrafts = async () =>
-  (await axios.get<{ drafts: DraftListItem[] }>(url)).data.drafts;
+// Без параметров — свои черновики; с preOrderId — предварительные макеты просчёта (видят все).
+export const fetchDrafts = async (params?: { preOrderId: string }) =>
+  (await axios.get<{ drafts: DraftListItem[] }>(url, { params })).data.drafts;
+// Есть ли у просчёта предварительный макет — от этого зависит, показывать ли вкладку в заказе.
+export const hasPreliminaryMockup = async (preOrderId: string | null | undefined) =>
+  !!preOrderId && (await fetchDrafts({ preOrderId }).catch(() => [])).length > 0;
+
 export const fetchDraft = async (id: string) =>
   (await axios.get<{ draft: { id: string; data: Mockup } }>(`${url}/${id}`))
     .data.draft;
-export const createDraft = async (draft: { name: string; data: Mockup }) =>
+export const createDraft = async (draft: { name: string; data: Mockup; preOrderId?: string }) =>
   (await axios.post<{ draft: { id: string } }>(url, { draft })).data.draft;
 export const updateDraft = (id: string, draft: { name: string; data: Mockup }) =>
   axios.put(`${url}/${id}`, { draft });
 export const deleteDraft = (id: string) => axios.delete(`${url}/${id}`);
 
 // Фото черновика — в хранилище, в черновике только ссылка.
-export async function uploadDraftPhoto(file: Blob) {
+export async function uploadDraftPhoto(file: Blob, onProgress?: (share: number) => void) {
   const ext = file.type.split("/")[1]?.replace("jpeg", "jpg") || "jpg";
-  const { data } = await axios.post<{ presignedUrl: string; fileUrl: string }>(
+  const { data } = await axios.post<{ presignedUrl: string; fileUrl: string; fileKey: string }>(
     `${url}/upload-url`,
     { fileName: `photo.${ext}` },
   );
   await axios.put(data.presignedUrl, file, {
     headers: { "Content-Type": file.type },
+    onUploadProgress: (event) => onProgress && event.total && onProgress(event.loaded / event.total),
   });
-  return data.fileUrl;
+  return { url: data.fileUrl, key: data.fileKey };
 }
+
+export const deleteDraftPhoto = (key: string) =>
+  axios.delete(`${url}/photo`, { params: { key } });

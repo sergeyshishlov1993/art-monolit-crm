@@ -6,9 +6,10 @@ import TabServices from "../components/Tabs/TabServices.vue";
 import TabDead from "../components/Tabs/TabDead.vue";
 import TabPhotos from "@/components/Block/Tabs/TabPhotos/index.vue";
 import TabPhoto from "@/components/Block/Tabs/TabPhotos/components/TabPhoto.vue";
+import TabPreliminaryMockup from "@/components/Block/Tabs/TabPreliminaryMockup.vue";
 import type { ReadOrderDataTable } from "./useOrderData";
 
-export function useOrderTabs(dataTable: ReadOrderDataTable) {
+export function useOrderTabs(dataTable: ReadOrderDataTable, preOrderId: () => string | null | undefined) {
   const currentTab = ref("Заказчик");
 
   const activeTabComponent = computed(() => {
@@ -27,6 +28,8 @@ export function useOrderTabs(dataTable: ReadOrderDataTable) {
         return TabPhotos;
       case "Макет":
         return TabPhoto;
+      case "Предварительный макет":
+        return TabPreliminaryMockup;
       default:
         return null;
     }
@@ -46,6 +49,8 @@ export function useOrderTabs(dataTable: ReadOrderDataTable) {
         return { rows: dataTable.rowsServices };
       case "Фото":
         return { rows: dataTable.rowsPhotos };
+      case "Предварительный макет":
+        return { preOrderId: preOrderId() };
       case "Макет": // просмотр: только смотреть и скачивать
         return { type: "mockups", rows: dataTable.rowsPhotos.mockups ?? [], canWrite: false };
       default:

@@ -2,7 +2,8 @@
 import { useOrderTabs } from "./composables/useOrderTabs";
 import { useOrderData } from "./composables/useOrderData";
 import type { ReadOrderDataTable } from "./composables/useOrderData";
-import { reactive, computed } from "vue";
+import { reactive, computed, ref, watch } from "vue";
+import { hasPreliminaryMockup } from "@/services/mockupDrafts";
 import FormSection from "@/components/Block/Form/FormSection.vue";
 import OrderFormSkeleton from "@/components/Block/Form/OrderFormSkeleton.vue";
 import OrderTabs from "@/components/Block/Tabs/OrderTabs.vue";
@@ -51,11 +52,22 @@ const dataTable = reactive<ReadOrderDataTable>({
 });
 
 const { store, loading } = useOrderData(dataTable);
-const { currentTab, activeTabComponent, activeTabProps, changeTab } = useOrderTabs(dataTable);
+const { currentTab, activeTabComponent, activeTabProps, changeTab } = useOrderTabs(
+  dataTable,
+  () => store.oneOrder.preOrderId,
+);
+
+// Вкладка «Предварительный макет» — только у заказа из просчёта, где менеджер собрал макет.
+const hasPreliminary = ref(false);
+watch(
+  () => store.oneOrder.preOrderId,
+  async (id) => (hasPreliminary.value = await hasPreliminaryMockup(id)),
+  { immediate: true },
+);
 
 const orderNumber = computed(() => store.oneOrder.order_number?.toUpperCase() ?? "");
 
-const tabs = [
+const tabs = computed(() => [
   { name: "Заказчик" },
   { name: "Умерший" },
   { name: "Материалы" },
@@ -63,7 +75,8 @@ const tabs = [
   { name: "Услуги" },
   { name: "Фото" },
   { name: "Макет" },
-];
+  ...(hasPreliminary.value ? [{ name: "Предварительный макет" }] : []),
+]);
 </script>
 
 <template>

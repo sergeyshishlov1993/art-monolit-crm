@@ -4,6 +4,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Candle, Gallery, Hammer, Layers, Palette, Settings, User } from "@/lib/icons";
 import Carving from "~icons/solar/pen-2-bold-duotone";
 import Mockup from "~icons/solar/ruler-cross-pen-bold-duotone";
+import Preliminary from "~icons/solar/gallery-edit-bold-duotone";
 
 // Вкладки заказа/просчёта/просмотра и фото — сегментный переключатель с иконками
 defineProps<{ tabs: { name: string }[]; modelValue: string }>();
@@ -19,6 +20,7 @@ const icons: Record<string, Component> = {
   "Резные работы": Carving,
   "Художественые работы": Palette,
   Макет: Mockup,
+  "Предварительный макет": Preliminary,
 };
 </script>
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { toast } from "vue-sonner";
-import { FileDown, FullScreen, Gallery, Loader2, MagicStick, X } from "@/lib/icons";
+import { FileDown, FullScreen, Gallery, Loader2, MagicStick, Plus, X } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
@@ -51,24 +51,29 @@ onMounted(async () => {
 });
 const usePrompt = (text: string) =>
   (prompt.value = prompt.value.trim() ? `${prompt.value.trim().replace(/[,.]$/, "")}, ${text}` : text);
-const canRemember = () => {
-  const text = prompt.value.trim();
-  return !!text && !phrases.value.some((p) => p.text === text);
-};
-async function remember(title?: string) {
+// Новая фраза — в своём поле; новый шаблон — название и текст (по умолчанию текущее описание).
+const newPhrase = ref("");
+const newTemplate = ref<{ title: string; text: string } | null>(null);
+async function save(body: { text: string; title?: string }) {
   try {
-    const saved = await savePrompt({ text: prompt.value.trim(), title });
+    const saved = await savePrompt(body);
     if (!prompts.value.some((p) => p.id === saved.id)) prompts.value.push(saved);
-    naming.value = false;
-    templateTitle.value = "";
+    return true;
   } catch (error) {
     console.error("Ошибка сохранения фразы:", error);
     toast.error("Не удалось сохранить");
+    return false;
   }
 }
-// «Сохранить как шаблон» — сначала спрашиваем название.
-const naming = ref(false);
-const templateTitle = ref("");
+async function addPhrase() {
+  const text = newPhrase.value.trim();
+  if (text && (await save({ text }))) newPhrase.value = "";
+}
+async function addTemplate() {
+  const title = newTemplate.value?.title.trim();
+  const text = newTemplate.value?.text.trim();
+  if (title && text && (await save({ title, text }))) newTemplate.value = null;
+}
 function forget(p: QuickPrompt) {
   confirmDelete(`Удалить ${p.title ? `шаблон «${p.title}»` : `фразу «${p.text}»`} для всех?`, async () => {
     try {
@@ -143,8 +148,8 @@ const download = async () =>
 </script>
 
 <template>
-  <div class="flex flex-col gap-3">
-    <label class="flex flex-col gap-1.5 text-sm">
+  <div class="flex flex-col gap-5">
+    <label class="flex flex-col gap-2 text-sm">
       Что сделать
       <Textarea
         v-model="prompt"
@@ -154,83 +159,82 @@ const download = async () =>
       />
     </label>
 
-    <div class="flex flex-col gap-1.5 text-sm">
+    <section class="flex flex-col gap-2 text-sm">
       <div class="flex items-center justify-between gap-2">
         Шаблоны
         <Button
-          v-if="!naming"
+          v-if="!newTemplate"
           variant="ghost"
           size="sm"
           class="h-7 px-2 text-xs"
-          :disabled="!prompt.trim()"
-          @click="naming = true"
+          @click="newTemplate = { title: '', text: prompt }"
         >
-          Сохранить как шаблон
+          <Plus />Новый шаблон
         </Button>
       </div>
-      <form v-if="naming" class="flex gap-1.5" @submit.prevent="templateTitle.trim() && remember(templateTitle.trim())">
-        <Input v-model="templateTitle" maxlength="60" placeholder="Название, например «Стандарт»" class="h-8 text-xs" autofocus />
-        <Button type="submit" size="sm" class="h-8" :disabled="!templateTitle.trim()">Сохранить</Button>
-        <Button type="button" variant="ghost" size="sm" class="h-8" @click="naming = false">Отмена</Button>
-      </form>
-      <p v-if="!templates.length && !naming" class="text-muted-foreground text-xs">
-        Готовое описание целиком: клик заменяет текст в поле.
+      <p v-if="!templates.length && !newTemplate" class="text-muted-foreground text-xs">
+        Готовое описание целиком: клик заменяет текст в поле «Что сделать».
       </p>
-      <div v-else-if="templates.length" class="flex flex-wrap gap-1.5">
+      <div v-if="templates.length" class="flex flex-wrap gap-1.5">
         <span
           v-for="p in templates"
           :key="p.id"
           class="bg-primary/15 hover:bg-primary/25 flex max-w-full items-center rounded-lg text-xs transition-colors"
         >
-          <button type="button" class="min-w-0 truncate py-1 pl-2 font-medium" :class="p.mine ? 'pr-1' : 'pr-2'" :title="p.text" @click="prompt = p.text">
+          <button type="button" class="min-w-0 truncate py-1.5 pl-2.5 font-medium" :class="p.mine ? 'pr-1' : 'pr-2.5'" :title="p.text" @click="prompt = p.text">
             {{ p.title }}
           </button>
           <button
             v-if="p.mine"
             type="button"
             class="text-muted-foreground hover:text-foreground py-1 pr-1.5"
-            :aria-label="`Удалить шаблон ${p.title}`"
+            :aria-label="`Удалить ${p.title ? 'шаблон' : 'фразу'} ${p.title ?? p.text}`"
             @click="forget(p)"
           >
             <X class="size-3.5" />
           </button>
         </span>
       </div>
-    </div>
+      <form v-if="newTemplate" class="bg-muted/30 flex flex-col gap-2 rounded-xl p-2.5" @submit.prevent="addTemplate">
+        <Input v-model="newTemplate.title" maxlength="60" placeholder="Название, например «Стандарт»" autofocus />
+        <Textarea v-model="newTemplate.text" maxlength="1000" rows="3" placeholder="Что сделать: плитка, цветник, лавка…" />
+        <div class="flex justify-end gap-1.5">
+          <Button type="button" variant="ghost" size="sm" @click="newTemplate = null">Отмена</Button>
+          <Button type="submit" size="sm" :disabled="!newTemplate.title.trim() || !newTemplate.text.trim()">Сохранить шаблон</Button>
+        </div>
+      </form>
+    </section>
 
-    <div class="flex flex-col gap-1.5 text-sm">
-      <div class="flex items-center justify-between gap-2">
-        Быстрые фразы
-        <Button variant="ghost" size="sm" class="h-7 px-2 text-xs" :disabled="!canRemember()" @click="remember()">
-          Запомнить фразу
-        </Button>
-      </div>
-      <p v-if="!phrases.length" class="text-muted-foreground text-xs">
-        Кусочек описания: клик дописывает его в поле. Видят все менеджеры.
-      </p>
-      <div v-else class="flex flex-wrap gap-1.5">
+    <section class="flex flex-col gap-2 text-sm">
+      Быстрые фразы
+      <div v-if="phrases.length" class="flex flex-wrap gap-1.5">
         <span
           v-for="p in phrases"
           :key="p.id"
           class="bg-muted/60 hover:bg-muted flex max-w-full items-center rounded-lg text-xs transition-colors"
         >
-          <button type="button" class="min-w-0 truncate py-1 pl-2" :class="p.mine ? 'pr-1' : 'pr-2'" :title="p.text" @click="usePrompt(p.text)">
+          <button type="button" class="min-w-0 truncate py-1.5 pl-2.5" :class="p.mine ? 'pr-1' : 'pr-2.5'" :title="p.text" @click="usePrompt(p.text)">
             {{ p.text }}
           </button>
           <button
             v-if="p.mine"
             type="button"
             class="text-muted-foreground hover:text-foreground py-1 pr-1.5"
-            :aria-label="`Удалить фразу ${p.text}`"
+            :aria-label="`Удалить ${p.title ? 'шаблон' : 'фразу'} ${p.title ?? p.text}`"
             @click="forget(p)"
           >
             <X class="size-3.5" />
           </button>
         </span>
       </div>
-    </div>
+      <form class="flex gap-1.5" @submit.prevent="addPhrase">
+        <Input v-model="newPhrase" maxlength="200" placeholder="Новая фраза, например «без оградки»" />
+        <Button type="submit" variant="outline" :disabled="!newPhrase.trim()">Добавить</Button>
+      </form>
+      <p class="text-muted-foreground text-xs">Клик по фразе дописывает её в «Что сделать». Видят все менеджеры.</p>
+    </section>
 
-    <div class="flex flex-col gap-1.5 text-sm">
+    <div class="flex flex-col gap-2 text-sm">
       Фото участка (необязательно)
       <div v-if="plot" class="bg-muted/40 flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs">
         <Gallery class="text-muted-foreground size-4 shrink-0" />
@@ -243,7 +247,7 @@ const download = async () =>
       </label>
     </div>
 
-    <div v-if="accessories.length" class="flex flex-col gap-1.5 text-sm">
+    <div v-if="accessories.length" class="flex flex-col gap-2 text-sm">
       Аксессуары {{ picked.size ? `· ${picked.size}` : "" }}
       <div class="grid grid-cols-4 gap-1.5">
         <button

@@ -63,7 +63,7 @@ const router = createRouter({
           path: "/constructor",
           name: "constructor",
           component: () => import("../pages/Constructor/index.vue"),
-          meta: { title: "Конструктор памятника", requiresPermission: "orders" },
+          meta: { title: "Конструктор памятника", requiresPermission: "can_write_orders" },
         },
 
         {

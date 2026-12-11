@@ -11,6 +11,7 @@ import {
   watch,
 } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import MockupVisualize from "@/components/Block/Mockup/MockupVisualize.vue";
 import { toast } from "vue-sonner";
 import { useDebounceFn, useInfiniteScroll } from "@vueuse/core";
 import {
@@ -132,7 +133,7 @@ useInfiniteScroll(catalogList, loadMore, {
   canLoadMore: () => hasMore.value && section.value === "variants",
 });
 
-const section = ref<"variants" | "photo" | "drafts">("variants");
+const section = ref<"variants" | "photo" | "drafts" | "visual">("variants");
 const m = ref<Mockup | null>(null);
 const product = ref<SiteProduct | null>(null);
 
@@ -810,7 +811,7 @@ const chip = (active: boolean, small = false) => [
     <!-- Слева: памятники с сайта и фото -->
     <aside class="glass flex min-h-0 flex-col gap-3 rounded-2xl p-3">
       <div
-        class="bg-secondary grid grid-cols-3 gap-1 rounded-xl p-1"
+        class="bg-secondary grid grid-cols-4 gap-1 rounded-xl p-1"
         role="tablist"
         aria-label="Разделы конструктора"
       >
@@ -819,12 +820,13 @@ const chip = (active: boolean, small = false) => [
             variants: 'Памятники',
             photo: 'Фото',
             drafts: 'Черновики',
+            visual: 'ИИ-фото',
           }"
           :key="key"
           type="button"
           role="tab"
           :aria-selected="section === key"
-          :class="chip(section === key)"
+          :class="chip(section === key, true)"
           @click="section = key"
         >
           {{ label }}
@@ -955,6 +957,11 @@ const chip = (active: boolean, small = false) => [
               @click="removeDraft(d)"
             />
           </div>
+        </template>
+
+        <template v-else-if="section === 'visual'">
+          <MockupVisualize v-if="m" :mockup="m" />
+          <p v-else class="text-muted-foreground text-xs">Сначала выберите памятник.</p>
         </template>
 
         <template v-else>

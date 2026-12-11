@@ -4,7 +4,7 @@ import type { SiteProduct, VariantCategory } from "@/utils/mockup";
 
 // Готовые памятники с сайта (бэк берёт их вживую с art-monolit.com.ua): поиск и постраничная подгрузка.
 export const fetchSiteProducts = async (params: {
-  category: VariantCategory;
+  category: VariantCategory | "accessories";
   search: string;
   page: number;
 }) =>

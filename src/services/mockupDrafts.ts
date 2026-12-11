@@ -47,3 +47,19 @@ export async function uploadDraftPhoto(file: Blob, onProgress?: (share: number) 
 
 export const deleteDraftPhoto = (key: string) =>
   axios.delete(`${url}/photo`, { params: { key } });
+
+// Визуализация на кладбище через GPT: запуск возвращает id, результат забираем опросом (генерация ~30–60 с).
+export interface VisualizeRequest {
+  mockupKey: string;
+  plotKey?: string;
+  accessories: { name: string; url: string }[];
+  prompt: string;
+}
+export const startVisualization = async (body: VisualizeRequest) =>
+  (await axios.post<{ id: string }>(`${url}/visualize`, body)).data.id;
+export const fetchVisualization = async (id: string) =>
+  (
+    await axios.get<{ status: "pending" | "done" | "error"; image?: string; message?: string }>(
+      `${url}/visualize/${id}`,
+    )
+  ).data;

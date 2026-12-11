@@ -65,6 +65,7 @@ export { default as Hashtag } from "~icons/solar/hashtag-bold-duotone";
 export { default as Ruler } from "~icons/solar/ruler-bold-duotone";
 export { default as Weigher } from "~icons/solar/weigher-bold-duotone";
 export { default as Gallery } from "~icons/solar/gallery-bold-duotone";
+export { default as MagicStick } from "~icons/solar/magic-stick-3-bold-duotone";
 export { default as Hammer } from "~icons/solar/sledgehammer-bold-duotone";
 export { default as Palette } from "~icons/solar/palette-bold-duotone";
 export { default as Candle } from "~icons/solar/user-heart-rounded-bold-duotone";

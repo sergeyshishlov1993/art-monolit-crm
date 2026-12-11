@@ -2,10 +2,11 @@
 import { onUnmounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { toast } from "vue-sonner";
-import { FileDown, Gallery, Loader2, Plus, Trash2 } from "@/lib/icons";
+import { FileDown, Gallery, Loader2, MagicStick, Plus, Trash2 } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import DialogHead from "@/components/base/DialogHead.vue";
+import MockupVisualize from "@/components/Block/Mockup/MockupVisualize.vue";
 import { deleteDraft, fetchDrafts } from "@/services/mockupDrafts";
 import { confirmDelete } from "@/services/confirm";
 import type { DraftListItem } from "@/services/mockupDrafts";
@@ -20,6 +21,7 @@ const drafts = ref<DraftListItem[]>([]);
 const previews = ref<Record<string, string>>({});
 const loading = ref(false);
 const opened = ref<DraftListItem | null>(null);
+const visualizing = ref<DraftListItem | null>(null); // ИИ-фото на кладбище — только в просчёте
 
 const freePreviews = () => Object.values(previews.value).forEach(URL.revokeObjectURL);
 onUnmounted(freePreviews);
@@ -131,6 +133,9 @@ const dateOf = (d: DraftListItem) =>
             <Button v-for="(p, i) in d.data?.photos ?? []" :key="p.id" variant="outline" size="sm" as-child>
               <a :href="p.url" target="_blank" rel="noopener"><Gallery />Фото {{ i + 1 }}</a>
             </Button>
+            <Button v-if="props.editable" variant="outline" size="sm" @click="visualizing = d">
+              <MagicStick />ИИ-фото на месте
+            </Button>
             <Button v-if="props.editable && d.mine" size="sm" @click="openConstructor(d.id)">
               Открыть в конструкторе
             </Button>
@@ -146,6 +151,12 @@ const dateOf = (d: DraftListItem) =>
       <DialogContent class="w-auto max-w-[95vw] sm:max-w-[95vw]">
         <DialogHead :icon="Gallery" :title="opened?.name ?? 'Макет'" />
         <img v-if="opened" :src="previews[opened.id]" alt="Предварительный макет" class="max-h-[78vh] max-w-full rounded-xl" />
+      </DialogContent>
+    </Dialog>
+    <Dialog :open="!!visualizing" @update:open="(v) => !v && (visualizing = null)">
+      <DialogContent class="max-h-[92vh] overflow-y-auto sm:max-w-lg">
+        <DialogHead :icon="MagicStick" :title="`ИИ-фото · ${visualizing?.name ?? ''}`" />
+        <MockupVisualize v-if="visualizing?.data" :mockup="visualizing.data" />
       </DialogContent>
     </Dialog>
   </div>

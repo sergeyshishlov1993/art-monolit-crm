@@ -43,6 +43,7 @@ export { default as AddSquare } from "~icons/solar/add-square-bold-duotone";
 export { default as ReceiptText } from "~icons/solar/bill-list-bold-duotone";
 export { default as RefreshCw } from "~icons/solar/refresh-linear";
 export { default as Save } from "~icons/solar/diskette-bold-duotone";
+export { default as BookmarkCircle } from "~icons/solar/bookmark-circle-linear";
 export { default as Search } from "~icons/solar/magnifer-linear";
 export { default as ShieldCheck } from "~icons/solar/shield-user-bold-duotone";
 export { default as SlidersHorizontal } from "~icons/solar/tuning-2-bold-duotone";

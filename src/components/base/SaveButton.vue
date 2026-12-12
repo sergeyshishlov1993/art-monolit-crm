@@ -1,17 +1,17 @@
 <script setup lang="ts">
-import { BookmarkCircle } from "@/lib/icons";
+import { Save } from "@/lib/icons";
 import IconButton from "@/components/base/IconButton.vue";
 
-// «Сохранить» в строке таблицы: зелёная закладка в круге на белом фоне, размер как у корзины рядом, с подсказкой.
+// «Сохранить» в строке таблицы: зелёная дискета 24px (цвет success — ярче в тёмной теме), крупнее корзины рядом, с подсказкой.
 // Без изменений в строке — неактивна, но выглядит так же (не бледнеет). Клик — на саму кнопку.
 defineProps<{ changed?: boolean }>();
 </script>
 
 <template>
   <IconButton
-    :icon="BookmarkCircle"
+    :icon="Save"
     label="Сохранить изменения"
     :disabled="!changed"
-    class="text-green-600! disabled:opacity-100 [&_svg]:rounded-full [&_svg]:bg-white"
+    class="text-success! disabled:opacity-100 [&_svg]:size-6!"
   />
 </template>

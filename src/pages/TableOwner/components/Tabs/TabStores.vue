@@ -10,7 +10,7 @@
 
     <template #body-cell-delete="{ row }">
       <div class="flex items-center gap-1">
-        <IconButton :icon="RefreshCw" label="Сохранить изменения" :disabled="!row.isChanged" @click="storeOwner.updateStore(row)" />
+        <SaveButton :changed="row.isChanged" @click="storeOwner.updateStore(row)" />
         <IconButton :icon="Trash2" label="Удалить" danger @click="confirmDelete(`Удалить магазин «${row.name}»?`, () => storeOwner.handleDeleteStores(row))" />
       </div>
     </template>
@@ -18,9 +18,10 @@
 </template>
 
 <script setup lang="ts">
-import { RefreshCw, Trash2 } from "@/lib/icons";
+import { Trash2 } from "@/lib/icons";
 import { Input } from "@/components/ui/input";
 import IconButton from "@/components/base/IconButton.vue";
+import SaveButton from "@/components/base/SaveButton.vue";
 import { confirmDelete } from "@/services/confirm";
 import { ref } from "vue";
 import { useOwner } from "@/stores/Owner";

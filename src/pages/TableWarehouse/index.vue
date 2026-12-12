@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import { Plus, RefreshCw, Trash2 } from "@/lib/icons";
+import { Plus, Trash2 } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import IconButton from "@/components/base/IconButton.vue";
+import SaveButton from "@/components/base/SaveButton.vue";
 import { confirmDelete } from "@/services/confirm";
 import SearchInput from "@/components/base/SearchInput.vue";
 import AddItemDialog from "@/components/Block/AddItemDialog.vue";
@@ -49,7 +50,7 @@ const addFields = storeWarehouse.columns.filter((c) => !["accountNumber", "creat
 
       <template #body-cell-delete="{ row }">
         <div class="flex items-center gap-1">
-          <IconButton :icon="RefreshCw" label="Сохранить изменения" :disabled="!row.isChanged" @click="storeWarehouse.handleUpdate(row)" />
+          <SaveButton :changed="row.isChanged" @click="storeWarehouse.handleUpdate(row)" />
           <IconButton :icon="Trash2" label="Удалить" danger @click="confirmDelete(`Удалить «${row.name || 'строку'}»?`, () => storeWarehouse.handleDelete(row))" />
         </div>
       </template>

@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import { Eraser, FileDown, Loader2, Plus, RefreshCw, Trash2, Truck } from "@/lib/icons";
+import { Eraser, FileDown, Loader2, Plus, Trash2, Truck } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import IconButton from "@/components/base/IconButton.vue";
+import SaveButton from "@/components/base/SaveButton.vue";
 import { confirmDelete } from "@/services/confirm";
 import SearchInput from "@/components/base/SearchInput.vue";
 import AddItemDialog from "@/components/Block/AddItemDialog.vue";
@@ -74,7 +75,7 @@ const transfer = async () => {
 
       <template #body-cell-delete="{ row }">
         <div class="flex items-center gap-1">
-          <IconButton :icon="RefreshCw" label="Сохранить изменения" :disabled="!row.isChanged" @click="handleUpdate(row)" />
+          <SaveButton :changed="row.isChanged" @click="handleUpdate(row)" />
           <IconButton :icon="Trash2" label="Удалить" danger @click="confirmDelete(`Удалить материал «${row.name || 'без названия'}»?`, () => storeMaterials.handleDelete(row))" />
         </div>
       </template>

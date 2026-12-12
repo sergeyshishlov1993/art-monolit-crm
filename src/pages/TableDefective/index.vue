@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { RefreshCw, Trash2 } from "@/lib/icons";
+import { Trash2 } from "@/lib/icons";
 import { Input } from "@/components/ui/input";
 import IconButton from "@/components/base/IconButton.vue";
+import SaveButton from "@/components/base/SaveButton.vue";
 import SearchInput from "@/components/base/SearchInput.vue";
 import { useDefectiveTable } from "./composables/useDefectiveTable";
 import { useDefectiveActions } from "./composables/useDefectiveActions";
@@ -44,11 +45,9 @@ const { searchQuery } = useDefectiveFilters();
 
       <template #body-cell-delete="{ row }">
         <div class="flex items-center gap-1">
-          <IconButton
+          <SaveButton
             v-if="!row.isCreated"
-            :icon="RefreshCw"
-            label="Сохранить изменения"
-            :disabled="!row.isChanged"
+            :changed="row.isChanged"
             @click="handleUpdate(row)"
           />
           <IconButton :icon="Trash2" label="Удалить" danger @click="handleDelete(row)" />

@@ -117,6 +117,8 @@ const toggleSort = (col: TableColumn) => {
 };
 
 const keyOf = (row: Row, i: number) => (typeof props.rowKey === "function" ? props.rowKey(row) : (row[props.rowKey] ?? i));
+// «Действия» прилипают к правому краю (от 768px): таблица скроллится вбок, а кнопки видны всегда
+const stickyClass = (col: TableColumn) => col.name === "delete" && "app-table__sticky";
 const alignClass = (col: TableColumn) => (col.align === "right" ? "text-right" : col.align === "center" ? "text-center" : "");
 const skeletonWidths = ["w-24", "w-16", "w-28", "w-12", "w-20", "w-14"];
 // Форма заглушки по колонке: номер — короткая, название — две строки, действия — кружки, остальное — полоса
@@ -134,7 +136,7 @@ const skeletonKind = (col: TableColumn, c: number) =>
             <TableHead
               v-for="col in columns"
               :key="col.name"
-              :class="[alignClass(col), col.headerClasses, col.sortable && 'cursor-pointer select-none hover:text-foreground']"
+              :class="[alignClass(col), stickyClass(col), col.headerClasses, col.sortable && 'cursor-pointer select-none hover:text-foreground']"
               :style="col.style"
               :aria-sort="pg.sortBy === col.name ? (pg.descending ? 'descending' : 'ascending') : undefined"
               @click="toggleSort(col)"
@@ -178,7 +180,7 @@ const skeletonKind = (col: TableColumn, c: number) =>
           <template v-for="(row, i) in visible" v-else :key="keyOf(row, i)">
             <slot name="body" :row="row" :cols="columns" :page-index="i" :row-index="firstIndex + i">
               <TableRow class="appear" :class="rowClass?.(row)">
-                <TableCell v-for="col in columns" :key="col.name" :class="[alignClass(col), col.classes]" :style="col.style">
+                <TableCell v-for="col in columns" :key="col.name" :class="[alignClass(col), stickyClass(col), col.classes]" :style="col.style">
                   <slot
                     :name="`body-cell-${col.name}`"
                     :row="row"
@@ -279,6 +281,24 @@ const skeletonKind = (col: TableColumn, c: number) =>
 }
 .app-table :deep(tbody tr:hover) {
   background: var(--secondary);
+}
+
+/* На телефоне колонка не прилипает — заняла бы пол-экрана; таблица просто скроллится вбок */
+@media (min-width: 768px) {
+  .app-table :deep(.app-table__sticky) {
+    position: sticky;
+    right: 0;
+    z-index: 1;
+  }
+  /* --secondary полупрозрачный: под ним непрозрачный --card, иначе сквозь колонку видно соседние */
+  .app-table :deep(td.app-table__sticky) {
+    background: var(--card);
+    box-shadow: -8px 0 8px -8px rgb(0 0 0 / 0.25);
+  }
+  .app-table :deep(th.app-table__sticky),
+  .app-table :deep(tbody tr:hover td.app-table__sticky) {
+    background: linear-gradient(var(--secondary), var(--secondary)), var(--card);
+  }
 }
 
 .app-table__progress {

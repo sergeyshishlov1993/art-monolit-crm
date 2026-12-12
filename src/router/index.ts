@@ -81,6 +81,13 @@ const router = createRouter({
         },
 
         {
+          path: "/logs",
+          name: "logs",
+          component: () => import("../pages/Logs/index.vue"),
+          meta: { title: "Журналы", ownerOnly: true },
+        },
+
+        {
           path: "/settings",
           name: "settings",
           component: () => import("../pages/Settings/index.vue"),

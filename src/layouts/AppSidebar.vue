@@ -10,6 +10,7 @@ import {
   Chart,
   ChevronLeft,
   ChevronRight,
+  History,
   LayoutGrid,
   Package,
   ReceiptText,
@@ -56,6 +57,7 @@ const groups = computed(() => [
         [
           { to: "/owner", label: "Владелец", icon: ShieldCheck },
           { to: "/analytics", label: "Аналитика", icon: Chart },
+          { to: "/logs", label: "Журналы", icon: History },
           { to: "/settings", label: "Настройки", icon: Settings },
         ],
       ]

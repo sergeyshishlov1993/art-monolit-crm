@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SiteThumb from "@/components/base/SiteThumb.vue";
 import { ref, reactive, computed, onMounted, onUnmounted, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { toast } from "vue-sonner";
@@ -468,6 +469,7 @@ onUnmounted(() => {
                 maxlength="500"
                 placeholder="https://art-monolit.com.ua/… — клиент увидит кнопку на своей странице"
               />
+              <SiteThumb :url="dataTable.customer.siteUrl as string" size="lg" class="mt-2" />
             </FormField>
             <FormField
               id="order-comment"

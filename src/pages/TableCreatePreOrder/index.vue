@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SiteThumb, { siteLinkIn } from "@/components/base/SiteThumb.vue";
 import { ref, reactive, onMounted, watch, computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Loader2, MapPoint, Notes, Phone, Save, Store, Tag, User, Users, X } from "@/lib/icons";
@@ -210,11 +211,14 @@ onMounted(loadCurrentRoute);
 
     <section v-if="attributionFields(siteAttribution).length" class="mb-5 rounded-lg border bg-muted/20 p-3" aria-label="Источник заявки с сайта">
       <h3 class="mb-2 text-sm font-medium">Источник заявки с сайта</h3>
-      <dl class="grid gap-x-4 gap-y-1 text-xs sm:grid-cols-2 lg:grid-cols-3">
-        <div v-for="[label, value] in attributionFields(siteAttribution)" :key="label" class="flex gap-1">
-          <dt class="text-muted-foreground">{{ label }}:</dt><dd class="break-all">{{ value }}</dd>
-        </div>
-      </dl>
+      <div class="flex gap-3">
+        <SiteThumb :image-url="siteAttribution?.product?.imageUrl" :title="siteAttribution?.product?.name" :url="siteLinkIn(dataTable.customer.comment)" size="lg" />
+        <dl class="grid flex-1 gap-x-4 gap-y-1 text-xs sm:grid-cols-2 lg:grid-cols-3">
+          <div v-for="[label, value] in attributionFields(siteAttribution)" :key="label" class="flex gap-1">
+            <dt class="text-muted-foreground">{{ label }}:</dt><dd class="break-all">{{ value }}</dd>
+          </div>
+        </dl>
+      </div>
     </section>
 
     <OrderFormSkeleton v-if="isLoading || isLeadLoading" />

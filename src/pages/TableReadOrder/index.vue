@@ -9,6 +9,7 @@ import OrderFormSkeleton from "@/components/Block/Form/OrderFormSkeleton.vue";
 import OrderTabs from "@/components/Block/Tabs/OrderTabs.vue";
 import OrderPayments from "@/components/Block/Order/OrderPayments.vue";
 import ClientLinkButton from "@/components/Block/Order/ClientLinkButton.vue";
+import SiteThumb from "@/components/base/SiteThumb.vue";
 import OrderLog from "@/components/Block/Order/OrderLog.vue";
 import { Wallet } from "@/lib/icons";
 import { usePermissionStore } from "@/stores/PermissionStore";
@@ -94,12 +95,15 @@ const tabs = computed(() => [
 
   <div v-else class="page">
     <div class="page-header">
-      <div class="min-w-0">
+      <div class="flex min-w-0 items-center gap-3">
+        <SiteThumb :url="store.oneOrder.siteUrl" size="lg" />
+        <div class="min-w-0">
         <h2 class="text-xl font-semibold tracking-tight">Заказ №{{ orderNumber }}</h2>
         <p class="text-muted-foreground truncate text-sm">
           {{ store.oneOrder.name }}
         </p>
         <p v-if="store.oneOrder.archivedAt" class="text-muted-foreground text-sm">В архиве</p>
+        </div>
       </div>
       <ClientLinkButton v-if="canWrite" :order-id="store.oneOrder.id!" class="w-auto" />
     </div>

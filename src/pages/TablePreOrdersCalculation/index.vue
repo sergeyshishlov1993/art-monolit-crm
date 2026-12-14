@@ -118,7 +118,10 @@
             </div>
 
             <template v-else-if="col.name === 'totalPrice'">{{ formatUAH(row.totalPrice) }}</template>
-            <template v-else-if="col.name === 'name'">{{ row.name || "—" }}</template>
+            <div v-else-if="col.name === 'name'" class="flex items-center gap-2">
+              <SiteThumb :image-url="row.siteLeadAttribution?.product?.imageUrl" :title="row.siteLeadAttribution?.product?.name" :url="siteLinkIn(row.comment)" />
+              {{ row.name || "—" }}
+            </div>
             <template v-else-if="col.name === 'source'">{{ row.source || "—" }}</template>
             <template v-else-if="col.name === 'storeAddress'">{{ row.storeAddress || "—" }}</template>
           </template>
@@ -152,6 +155,7 @@
 </template>
 
 <script setup lang="ts">
+import SiteThumb, { siteLinkIn } from "@/components/base/SiteThumb.vue";
 import { computed, ref, shallowRef, watch } from "vue";
 import type { DateRange } from "reka-ui";
 import { useIntervalFn, useMediaQuery, useNow } from "@vueuse/core";

@@ -11,6 +11,7 @@ export function useTabsManagement(
   dataTable: CreatePreOrderDataTable,
   isOrderCreated: Ref<boolean>,
   canBuild: Ref<boolean>, // новый просчёт из заявки с товаром: «Собрать макет» сохранит его сам
+  product: Ref<{ name: string; imageUrl: string } | null | undefined>, // памятник из заявки — миниатюра во вкладке макета
 ) {
   const currentTab = ref("");
   const route = useRoute();
@@ -53,7 +54,7 @@ export function useTabsManagement(
       case "Услуги":
         return { rows: dataTable.rowsServices };
       case "Предварительный макет": // id есть у сохранённого просчёта
-        return { preOrderId: route.query.id as string | undefined, editable: true, canBuild: canBuild.value };
+        return { preOrderId: route.query.id as string | undefined, editable: true, canBuild: canBuild.value, product: product.value };
       default:
         return {};
     }

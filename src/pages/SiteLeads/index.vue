@@ -38,7 +38,7 @@
       </template>
       <template #body-cell-status="{ row }">
         <Select :model-value="row.status" :disabled="saving === row.id" @update:model-value="(v) => save(row, { status: String(v) })">
-          <SelectTrigger class="min-w-36" aria-label="Статус заявки"><SelectValue /></SelectTrigger>
+          <SelectTrigger class="lead-status min-w-36" :style="{ '--pill': STATUS_COLORS[row.status] }" aria-label="Статус заявки"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem v-for="(label, key) in STATUS_LABELS" :key="key" :value="key">{{ label }}</SelectItem>
           </SelectContent>
@@ -93,6 +93,8 @@ type SiteLeadRow = {
 };
 
 const STATUS_LABELS: Record<string, string> = { NEW: "Новая", IN_PROGRESS: "В работе", DONE: "Выполнена", CANCELED: "Отменена" };
+// Цвета — как у статусов заказов и просчётов (переменная --pill, см. .status-badge).
+const STATUS_COLORS: Record<string, string> = { NEW: "#3b82f6", IN_PROGRESS: "var(--warning)", DONE: "var(--success)", CANCELED: "#8a8f98" };
 const CITY_LABELS: Record<string, string> = { cherkasy: "Черкаси", zaporizhzhia: "Запоріжжя" };
 
 const router = useRouter();
@@ -112,7 +114,7 @@ const columns: TableColumn[] = [
   { name: "source", label: "Реклама", field: (row) => [row.utmSource, row.utmCampaign].filter(Boolean).join(" / ") || "—", align: "left" },
   { name: "status", label: "Статус", field: "status", align: "left" },
   { name: "adminComment", label: "Комментарий", field: "adminComment", align: "left" },
-  { name: "actions", label: "", field: "id", align: "right" },
+  { name: "actions", label: "Просчёт", field: "id", align: "right" },
 ];
 
 async function load(page = pagination.value.page ?? 1) {
@@ -150,3 +152,13 @@ const openPreOrder = (id: string) => router.push({ name: "calculate-create", que
 
 onMounted(() => load(1));
 </script>
+
+<style scoped>
+/* Статус заявки подсвечен цветом, как бейдж статуса */
+.lead-status {
+  background: color-mix(in srgb, var(--pill) 16%, transparent);
+  border-color: color-mix(in srgb, var(--pill) 35%, transparent);
+  color: color-mix(in srgb, var(--pill) 80%, var(--foreground));
+  font-weight: 600;
+}
+</style>

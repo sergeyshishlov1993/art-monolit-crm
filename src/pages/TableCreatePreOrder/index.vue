@@ -95,6 +95,7 @@ const { currentTab, tabs, changeTab, activeTabComponent, activeTabProps } = useT
   dataTable,
   isOrderCreated,
   computed(() => !!siteAttribution.value?.product && !isProcessing.value),
+  computed(() => siteAttribution.value?.product),
 );
 
 const { addItem, addSelectedValue, updateInput, createCell, removeItem } = useTableManagement(

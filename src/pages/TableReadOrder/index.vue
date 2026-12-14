@@ -96,7 +96,7 @@ const tabs = computed(() => [
   <div v-else class="page">
     <div class="page-header">
       <div class="flex min-w-0 items-center gap-3">
-        <SiteThumb :url="store.oneOrder.siteUrl" size="lg" />
+        <SiteThumb :url="store.oneOrder.siteUrl" size="md" />
         <div class="min-w-0">
         <h2 class="text-xl font-semibold tracking-tight">Заказ №{{ orderNumber }}</h2>
         <p class="text-muted-foreground truncate text-sm">

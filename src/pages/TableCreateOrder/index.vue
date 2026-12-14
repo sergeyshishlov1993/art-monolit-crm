@@ -469,7 +469,7 @@ onUnmounted(() => {
                 maxlength="500"
                 placeholder="https://art-monolit.com.ua/… — клиент увидит кнопку на своей странице"
               />
-              <SiteThumb :url="dataTable.customer.siteUrl as string" size="lg" class="mt-2" />
+              <SiteThumb :url="dataTable.customer.siteUrl as string" size="md" class="mt-2" />
             </FormField>
             <FormField
               id="order-comment"

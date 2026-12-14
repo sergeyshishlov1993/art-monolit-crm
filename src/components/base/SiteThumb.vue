@@ -6,10 +6,10 @@
     rel="noopener"
     :title="thumb.title"
     class="bg-muted block shrink-0 overflow-hidden rounded-md"
-    :class="size === 'lg' ? 'size-24' : 'size-10'"
+    :class="{ sm: 'size-10', md: 'size-24', lg: 'h-64 w-48' }[size ?? 'sm']"
     @click.stop
   >
-    <img :src="thumb.imageUrl" :alt="thumb.title" loading="lazy" class="size-full object-cover" />
+    <img :src="thumb.imageUrl" :alt="thumb.title" loading="lazy" class="size-full object-contain" />
   </a>
 </template>
 
@@ -44,7 +44,7 @@ import { ref, watchEffect } from "vue";
 
 // Фото памятника с сайта: imageUrl уже известен (товар из заявки) или достаём по ссылке на каталог сайта.
 // Нет фото, чужая ссылка, сайт не ответил — ничего не показываем.
-const props = defineProps<{ url?: string | null; imageUrl?: string | null; title?: string | null; size?: "sm" | "lg" }>();
+const props = defineProps<{ url?: string | null; imageUrl?: string | null; title?: string | null; size?: "sm" | "md" | "lg" }>();
 
 const thumb = ref<Thumb | null>(null);
 const href = ref<string | null>(null);

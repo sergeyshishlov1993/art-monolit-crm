@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import DialogHead from "@/components/base/DialogHead.vue";
 import MockupVisualize from "@/components/Block/Mockup/MockupVisualize.vue";
+import SiteThumb from "@/components/base/SiteThumb.vue";
 import { deleteDraft, fetchDrafts } from "@/services/mockupDrafts";
 import { confirmDelete } from "@/services/confirm";
 import type { DraftListItem } from "@/services/mockupDrafts";
@@ -15,7 +16,8 @@ import { downloadBlob, renderMockupImage } from "@/utils/mockup";
 // Предварительный макет: менеджер собирает его в конструкторе из просчёта,
 // дизайнер видит в заказе, перенесённом из этого просчёта, — смотрит и скачивает.
 // canBuild: новый просчёт из заявки с товаром — «Собрать макет» сначала сохраняет его (build).
-const props = defineProps<{ preOrderId?: string | null; editable?: boolean; canBuild?: boolean }>();
+// product: памятник из заявки с сайта — миниатюра, из чего собирать макет.
+const props = defineProps<{ preOrderId?: string | null; editable?: boolean; canBuild?: boolean; product?: { name: string; imageUrl: string } | null }>();
 const emit = defineEmits<{ build: [] }>();
 
 const router = useRouter();
@@ -88,6 +90,13 @@ const dateOf = (d: DraftListItem) =>
 
 <template>
   <div class="flex flex-col gap-4">
+    <div v-if="props.product" class="flex items-center gap-3">
+      <SiteThumb :image-url="props.product.imageUrl" :title="props.product.name" size="md" />
+      <div class="text-sm">
+        <p class="text-muted-foreground text-xs">Памятник из заявки</p>
+        <p class="font-medium">{{ props.product.name }}</p>
+      </div>
+    </div>
     <div v-if="!props.preOrderId && props.editable && props.canBuild" class="flex justify-end">
       <Button variant="outline" @click="emit('build')"><Plus />Собрать макет</Button>
     </div>

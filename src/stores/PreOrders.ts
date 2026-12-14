@@ -1,4 +1,5 @@
 import { defineStore } from "pinia";
+import type { SiteProduct } from "@/utils/mockup";
 import { ref } from "vue";
 import { toast } from "vue-sonner";
 
@@ -43,9 +44,10 @@ export interface SiteLeadForPreOrder {
   utmCampaign?: string | null;
   utmContent?: string | null;
   entryPath?: string | null;
+  product?: SiteProduct | null; // товар с сайта — сразу в конструктор макета
 }
 
-export type SiteLeadAttribution = Pick<SiteLeadForPreOrder, "city" | "utmSource" | "utmMedium" | "utmCampaign" | "utmContent" | "entryPath">;
+export type SiteLeadAttribution = Pick<SiteLeadForPreOrder, "city" | "utmSource" | "utmMedium" | "utmCampaign" | "utmContent" | "entryPath" | "product">;
 
 export interface SiteLeadPreOrderResponse {
   preOrderId: string | null;
@@ -180,7 +182,7 @@ export const usePreOrders = defineStore("preOrders", () => {
     services: PreOrderFormItem<PreOrderService>[],
     works: PreOrderFormItem<PreOrderWork>[]
   ) {
-    await axios.post<PreOrderCreateResponse>(`${ApiUrl}/pre-orders/create-preorder`, {
+    const { data } = await axios.post<PreOrderCreateResponse>(`${ApiUrl}/pre-orders/create-preorder`, {
       preOrderData: order,
       preOrderMaterials: materials,
       preOrderServices: services,
@@ -188,6 +190,7 @@ export const usePreOrders = defineStore("preOrders", () => {
     });
 
     toast.success(`Просчет ${order.name} добавлен`);
+    return data.preOrder;
   }
   async function deletePreOrder(id: string) {
     try {

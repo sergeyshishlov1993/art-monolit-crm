@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, reactive, onMounted, watch } from "vue";
+import { ref, reactive, onMounted, watch, computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Loader2, MapPoint, Notes, Phone, Save, Store, Tag, User, Users, X } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
@@ -93,6 +93,7 @@ const { totalPrice, formatFinalPrice, calcTotalPrice, formatCurrency } = usePric
 const { currentTab, tabs, changeTab, activeTabComponent, activeTabProps } = useTabsManagement(
   dataTable,
   isOrderCreated,
+  computed(() => !!siteAttribution.value?.product && !isProcessing.value),
 );
 
 const { addItem, addSelectedValue, updateInput, createCell, removeItem } = useTableManagement(
@@ -130,6 +131,7 @@ const { isProcessing, saveOrder } = useOrderActions(
 
 // Как раньше: перед сохранением проверяется только название
 const onSave = () => validate(["name"]) && saveOrder();
+const onBuildMockup = () => validate(["name"]) && saveOrder({ openConstructor: true });
 
 const loadCurrentRoute = async () => {
   const path = route.fullPath;
@@ -249,6 +251,7 @@ onMounted(loadCurrentRoute);
                 @selectValue="addSelectedValue"
                 @updateInput="updateInput"
                 @createCell="createCell"
+                @build="onBuildMockup"
                 @remove="removeItem"
               />
             </keep-alive>

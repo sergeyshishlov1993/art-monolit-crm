@@ -7,7 +7,11 @@ import TabPreliminaryMockup from "@/components/Block/Tabs/TabPreliminaryMockup.v
 import type { Ref } from "vue";
 import type { CreatePreOrderDataTable } from "./useOrderData";
 
-export function useTabsManagement(dataTable: CreatePreOrderDataTable, isOrderCreated: Ref<boolean>) {
+export function useTabsManagement(
+  dataTable: CreatePreOrderDataTable,
+  isOrderCreated: Ref<boolean>,
+  canBuild: Ref<boolean>, // новый просчёт из заявки с товаром: «Собрать макет» сохранит его сам
+) {
   const currentTab = ref("");
   const route = useRoute();
 
@@ -49,7 +53,7 @@ export function useTabsManagement(dataTable: CreatePreOrderDataTable, isOrderCre
       case "Услуги":
         return { rows: dataTable.rowsServices };
       case "Предварительный макет": // id есть у сохранённого просчёта
-        return { preOrderId: route.query.id as string | undefined, editable: true };
+        return { preOrderId: route.query.id as string | undefined, editable: true, canBuild: canBuild.value };
       default:
         return {};
     }

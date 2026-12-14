@@ -14,7 +14,9 @@ import { downloadBlob, renderMockupImage } from "@/utils/mockup";
 
 // Предварительный макет: менеджер собирает его в конструкторе из просчёта,
 // дизайнер видит в заказе, перенесённом из этого просчёта, — смотрит и скачивает.
-const props = defineProps<{ preOrderId?: string | null; editable?: boolean }>();
+// canBuild: новый просчёт из заявки с товаром — «Собрать макет» сначала сохраняет его (build).
+const props = defineProps<{ preOrderId?: string | null; editable?: boolean; canBuild?: boolean }>();
+const emit = defineEmits<{ build: [] }>();
 
 const router = useRouter();
 const drafts = ref<DraftListItem[]>([]);
@@ -86,7 +88,10 @@ const dateOf = (d: DraftListItem) =>
 
 <template>
   <div class="flex flex-col gap-4">
-    <p v-if="!props.preOrderId" class="text-muted-foreground text-sm">
+    <div v-if="!props.preOrderId && props.editable && props.canBuild" class="flex justify-end">
+      <Button variant="outline" @click="emit('build')"><Plus />Собрать макет</Button>
+    </div>
+    <p v-else-if="!props.preOrderId" class="text-muted-foreground text-sm">
       Сохраните просчёт — после этого можно собрать предварительный макет.
     </p>
 

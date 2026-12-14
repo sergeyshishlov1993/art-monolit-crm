@@ -40,6 +40,7 @@ import {
 } from "@/components/ui/native-select";
 import IconButton from "@/components/base/IconButton.vue";
 import { fetchSiteProducts } from "@/services/mockupVariants";
+import { usePreOrders } from "@/stores/PreOrders";
 import {
   createDraft,
   deleteDraft,
@@ -725,9 +726,17 @@ const route = useRoute();
 const router = useRouter();
 const preOrderId =
   typeof route.query.preOrderId === "string" ? route.query.preOrderId : undefined;
-onMounted(
-  () => typeof route.query.draft === "string" && openDraft({ id: route.query.draft }),
-);
+onMounted(async () => {
+  if (typeof route.query.draft === "string") return openDraft({ id: route.query.draft });
+  // Просчёт из заявки сайта с товаром — этот памятник сразу на холсте.
+  if (!preOrderId) return;
+  try {
+    const product = (await usePreOrders().fetchPreOrder(preOrderId)).siteLeadAttribution?.product;
+    if (product && !m.value) await loadProduct(product);
+  } catch (error) {
+    console.error("Ошибка загрузки просчёта для макета:", error);
+  }
+});
 
 async function openDraft(d: { id: string }) {
   if (saveTimer) await saveDraft();

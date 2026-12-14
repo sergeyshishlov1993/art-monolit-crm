@@ -382,6 +382,7 @@ export interface PreOrderWithRelations extends PreOrder {
     utmCampaign?: string | null;
     utmContent?: string | null;
     entryPath?: string | null;
+    product?: { id: string; name: string; imageUrl: string } | null;
   } | null;
 }
 

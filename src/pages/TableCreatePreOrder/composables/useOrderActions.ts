@@ -18,7 +18,8 @@ export function useOrderActions(
   const route = useRoute();
   const storePreOrder = usePreOrders();
 
-  async function saveOrder() {
+  // openConstructor: после сохранения сразу собрать предварительный макет (просчёт из заявки с товаром).
+  async function saveOrder(opts: { openConstructor?: boolean } = {}) {
     isProcessing.value = true;
 
     if (!isValid.value) {
@@ -45,12 +46,16 @@ export function useOrderActions(
     try {
       isProcessing.value = true;
       if (!isOrderCreated.value) {
-        await storePreOrder.createPreOrder(
+        const saved = await storePreOrder.createPreOrder(
           { id: crypto.randomUUID(), ...order, isDraft: true, isPublic: false },
           dataTable.rowsMaterials,
           dataTable.rowsServices,
           dataTable.rowsWorks
         );
+        if (opts.openConstructor) {
+          router.push({ name: "constructor", query: { preOrderId: saved.id } });
+          return;
+        }
       } else {
         // id и статус (черновик / в заказах) при правке не трогаем
         await storePreOrder.updatePreOrder(

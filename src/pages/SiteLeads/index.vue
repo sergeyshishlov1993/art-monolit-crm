@@ -94,7 +94,7 @@ type SiteLeadRow = {
 
 const STATUS_LABELS: Record<string, string> = { NEW: "Новая", IN_PROGRESS: "В работе", DONE: "Выполнена", CANCELED: "Отменена" };
 // Цвета — как у статусов заказов и просчётов (переменная --pill, см. .status-badge).
-const STATUS_COLORS: Record<string, string> = { NEW: "#3b82f6", IN_PROGRESS: "var(--warning)", DONE: "var(--success)", CANCELED: "#8a8f98" };
+const STATUS_COLORS: Record<string, string> = { NEW: "#3b82f6", IN_PROGRESS: "var(--warning)", DONE: "var(--success)", CANCELED: "var(--destructive)" };
 const CITY_LABELS: Record<string, string> = { cherkasy: "Черкаси", zaporizhzhia: "Запоріжжя" };
 
 const router = useRouter();

@@ -72,9 +72,9 @@
           @select="(row) => (selected = selected && selected.id === row.id ? null : row)"
           @page="(p, perPage) => onRequest({ pagination: { page: p, rowsPerPage: perPage } })"
         >
-          <template #cell="{ row, col, index }">
+          <template #cell="{ row, col }">
             <template v-if="col.name === 'number'">
-              <div class="font-semibold">№{{ index + 1 }}</div>
+              <div class="font-semibold">№{{ row.number }}</div>
               <div class="text-muted-foreground text-[13px]">{{ new Date(row.createdAt).toLocaleDateString("ru-RU") }}</div>
             </template>
 

@@ -220,6 +220,7 @@ export interface OrderPhotoLink {
 // Модель PreOrders
 export interface PreOrder {
   id: string;
+  number?: number; // постоянный номер, ставит сервер
   first_name: string | null;
   second_name: string | null;
   phone: string | null;

@@ -2,16 +2,32 @@
   <div class="page">
     <div class="page-header">
       <div class="flex w-full flex-wrap items-center gap-3 sm:w-auto">
-        <SearchInput v-model="search" placeholder="Имя или телефон" @update:model-value="onSearch()" />
+        <SearchInput
+          v-model="search"
+          placeholder="Имя или телефон"
+          @update:model-value="onSearch()"
+        />
         <Select v-model="status" @update:model-value="load(1)">
-          <SelectTrigger class="min-w-40" aria-label="Статус"><SelectValue /></SelectTrigger>
+          <SelectTrigger class="min-w-40" aria-label="Статус"
+            ><SelectValue
+          /></SelectTrigger>
           <SelectContent>
             <SelectItem value="ALL">Все статусы</SelectItem>
-            <SelectItem v-for="(label, key) in STATUS_LABELS" :key="key" :value="key">{{ label }}</SelectItem>
+            <SelectItem
+              v-for="(label, key) in STATUS_LABELS"
+              :key="key"
+              :value="key"
+              >{{ label }}</SelectItem
+            >
           </SelectContent>
         </Select>
-        <span class="bg-secondary text-muted-foreground rounded-full px-3 py-1 text-sm">
-          Всего: <span class="text-foreground font-semibold tabular-nums">{{ pagination.rowsNumber }}</span>
+        <span
+          class="bg-secondary text-muted-foreground rounded-full px-3 py-1 text-sm"
+        >
+          Всего:
+          <span class="text-foreground font-semibold tabular-nums">{{
+            pagination.rowsNumber
+          }}</span>
         </span>
       </div>
     </div>
@@ -22,25 +38,56 @@
       :columns="columns"
       :loading="loading"
       no-data-label="Заявок нет"
-      @request="({ pagination: p }: { pagination: TablePagination }) => load(p.page)"
+      @request="
+        ({ pagination: p }: { pagination: TablePagination }) => load(p.page)
+      "
     >
       <template #body-cell-name="{ row }">
         <div class="flex flex-col">
           <span>{{ row.name }}</span>
-          <a :href="`tel:${row.phone}`" class="text-muted-foreground text-xs">{{ row.phone }}</a>
+          <a :href="`tel:${row.phone}`" class="text-muted-foreground text-xs">{{
+            row.phone
+          }}</a>
         </div>
       </template>
       <template #body-cell-request="{ row }">
-        <div class="flex max-w-72 flex-col">
-          <span v-if="row.productTitle" class="font-medium">{{ row.productTitle }}</span>
-          <span v-if="row.message" class="text-muted-foreground line-clamp-2 text-xs" :title="row.message">{{ row.message }}</span>
+        <div class="flex max-w-80 items-center gap-2">
+          <SiteThumb
+            :image-url="row.productImageUrl"
+            :title="row.productTitle"
+          />
+          <div class="flex min-w-0 flex-col">
+            <span v-if="row.productTitle" class="font-medium">{{
+              row.productTitle
+            }}</span>
+            <span
+              v-if="row.message"
+              class="text-muted-foreground line-clamp-2 text-xs"
+              :title="row.message"
+              >{{ row.message }}</span
+            >
+          </div>
         </div>
       </template>
       <template #body-cell-status="{ row }">
-        <Select :model-value="row.status" :disabled="saving === row.id" @update:model-value="(v) => save(row, { status: String(v) })">
-          <SelectTrigger class="lead-status min-w-36" :style="{ '--pill': STATUS_COLORS[row.status] }" aria-label="Статус заявки"><SelectValue /></SelectTrigger>
+        <Select
+          :model-value="row.status"
+          :disabled="saving === row.id"
+          @update:model-value="(v) => save(row, { status: String(v) })"
+        >
+          <SelectTrigger
+            class="lead-status min-w-36"
+            :style="{ '--pill': STATUS_COLORS[row.status] }"
+            aria-label="Статус заявки"
+            ><SelectValue
+          /></SelectTrigger>
           <SelectContent>
-            <SelectItem v-for="(label, key) in STATUS_LABELS" :key="key" :value="key">{{ label }}</SelectItem>
+            <SelectItem
+              v-for="(label, key) in STATUS_LABELS"
+              :key="key"
+              :value="key"
+              >{{ label }}</SelectItem
+            >
           </SelectContent>
         </Select>
       </template>
@@ -50,12 +97,23 @@
           placeholder="Комментарий"
           aria-label="Комментарий к заявке"
           class="min-w-40"
-          @change="(e: Event) => save(row, { adminComment: (e.target as HTMLInputElement).value })"
+          @change="
+            (e: Event) =>
+              save(row, { adminComment: (e.target as HTMLInputElement).value })
+          "
         />
       </template>
       <template #body-cell-actions="{ row }">
-        <Button v-if="row.preOrderId" variant="outline" size="sm" @click="openPreOrder(row.preOrderId)">Открыть просчёт</Button>
-        <Button v-else size="sm" @click="createPreOrder(row.id)">Создать просчёт</Button>
+        <Button
+          v-if="row.preOrderId"
+          variant="outline"
+          size="sm"
+          @click="openPreOrder(row.preOrderId)"
+          >Открыть просчёт</Button
+        >
+        <Button v-else size="sm" @click="createPreOrder(row.id)"
+          >Создать просчёт</Button
+        >
       </template>
     </app-table>
   </div>
@@ -69,8 +127,15 @@ import { toast } from "vue-sonner";
 import axios from "axios";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import SearchInput from "@/components/base/SearchInput.vue";
+import SiteThumb from "@/components/base/SiteThumb.vue";
 import { ApiUrl } from "@/services/api";
 import type { TablePagination } from "@/components/base/AppTable.vue";
 import type { TableColumn } from "@/types/table";
@@ -89,13 +154,27 @@ type SiteLeadRow = {
   utmSource: string | null;
   utmCampaign: string | null;
   productTitle: string | null;
+  productImageUrl: string | null;
   preOrderId: string | null;
 };
 
-const STATUS_LABELS: Record<string, string> = { NEW: "Новая", IN_PROGRESS: "В работе", DONE: "Выполнена", CANCELED: "Отменена" };
+const STATUS_LABELS: Record<string, string> = {
+  NEW: "Новая",
+  IN_PROGRESS: "В работе",
+  DONE: "Выполнена",
+  CANCELED: "Отменена",
+};
 // Цвета — как у статусов заказов и просчётов (переменная --pill, см. .status-badge).
-const STATUS_COLORS: Record<string, string> = { NEW: "#3b82f6", IN_PROGRESS: "var(--warning)", DONE: "var(--success)", CANCELED: "var(--destructive)" };
-const CITY_LABELS: Record<string, string> = { cherkasy: "Черкаси", zaporizhzhia: "Запоріжжя" };
+const STATUS_COLORS: Record<string, string> = {
+  NEW: "#3b82f6",
+  IN_PROGRESS: "var(--warning)",
+  DONE: "var(--success)",
+  CANCELED: "var(--destructive)",
+};
+const CITY_LABELS: Record<string, string> = {
+  cherkasy: "Черкаси",
+  zaporizhzhia: "Запоріжжя",
+};
 
 const router = useRouter();
 const rows = ref<SiteLeadRow[]>([]);
@@ -103,28 +182,71 @@ const loading = ref(true);
 const saving = ref<string | null>(null);
 const search = ref("");
 const status = ref("ALL");
-const pagination = ref<TablePagination>({ page: 1, rowsPerPage: 20, rowsNumber: 0 });
+const pagination = ref<TablePagination>({
+  page: 1,
+  rowsPerPage: 20,
+  rowsNumber: 0,
+});
 
 const columns: TableColumn[] = [
   { name: "number", label: "№", field: "number", align: "left" },
-  { name: "createdAt", label: "Когда", field: "createdAt", format: (v: string) => new Date(v).toLocaleString("ru-RU", { dateStyle: "short", timeStyle: "short" }), align: "left" },
+  {
+    name: "createdAt",
+    label: "Когда",
+    field: "createdAt",
+    format: (v: string) =>
+      new Date(v).toLocaleString("ru-RU", {
+        dateStyle: "short",
+        timeStyle: "short",
+      }),
+    align: "left",
+  },
   { name: "name", label: "Клиент", field: "name", align: "left" },
   { name: "request", label: "Запрос", field: "message", align: "left" },
-  { name: "city", label: "Город", field: "city", format: (v: string | null) => (v ? CITY_LABELS[v] ?? v : "—"), align: "left" },
-  { name: "source", label: "Реклама", field: (row) => [row.utmSource, row.utmCampaign].filter(Boolean).join(" / ") || "—", align: "left" },
+  {
+    name: "city",
+    label: "Город",
+    field: "city",
+    format: (v: string | null) => (v ? (CITY_LABELS[v] ?? v) : "—"),
+    align: "left",
+  },
+  {
+    name: "source",
+    label: "Реклама",
+    field: (row) =>
+      [row.utmSource, row.utmCampaign].filter(Boolean).join(" / ") || "—",
+    align: "left",
+  },
   { name: "status", label: "Статус", field: "status", align: "left" },
-  { name: "adminComment", label: "Комментарий", field: "adminComment", align: "left" },
+  {
+    name: "adminComment",
+    label: "Комментарий",
+    field: "adminComment",
+    align: "left",
+  },
   { name: "actions", label: "Просчёт", field: "id", align: "right" },
 ];
 
 async function load(page = pagination.value.page ?? 1) {
   loading.value = true;
   try {
-    const { data } = await axios.get<{ items: SiteLeadRow[]; total: number; page: number }>(`${ApiUrl}/site-leads`, {
-      params: { page, ...(status.value !== "ALL" && { status: status.value }), ...(search.value.trim() && { search: search.value.trim() }) },
+    const { data } = await axios.get<{
+      items: SiteLeadRow[];
+      total: number;
+      page: number;
+    }>(`${ApiUrl}/site-leads`, {
+      params: {
+        page,
+        ...(status.value !== "ALL" && { status: status.value }),
+        ...(search.value.trim() && { search: search.value.trim() }),
+      },
     });
     rows.value = data.items;
-    pagination.value = { ...pagination.value, page: data.page, rowsNumber: data.total };
+    pagination.value = {
+      ...pagination.value,
+      page: data.page,
+      rowsNumber: data.total,
+    };
   } catch (error) {
     console.error("Ошибка загрузки заявок с сайта:", error);
     toast.error("Не удалось загрузить заявки с сайта");
@@ -134,10 +256,16 @@ async function load(page = pagination.value.page ?? 1) {
 }
 const onSearch = useDebounceFn(() => load(1), 350);
 
-async function save(row: SiteLeadRow, patch: { status?: string; adminComment?: string }) {
+async function save(
+  row: SiteLeadRow,
+  patch: { status?: string; adminComment?: string },
+) {
   saving.value = row.id;
   try {
-    const { data } = await axios.put<{ status: string; adminComment: string | null }>(`${ApiUrl}/site-leads/${row.id}`, patch);
+    const { data } = await axios.put<{
+      status: string;
+      adminComment: string | null;
+    }>(`${ApiUrl}/site-leads/${row.id}`, patch);
     Object.assign(row, data);
   } catch (error) {
     console.error("Ошибка сохранения заявки:", error);
@@ -147,8 +275,10 @@ async function save(row: SiteLeadRow, patch: { status?: string; adminComment?: s
   }
 }
 
-const createPreOrder = (siteLeadId: string) => router.push({ name: "calculate-create", query: { siteLeadId } });
-const openPreOrder = (id: string) => router.push({ name: "calculate-create", query: { id, isCreated: "false" } });
+const createPreOrder = (siteLeadId: string) =>
+  router.push({ name: "calculate-create", query: { siteLeadId } });
+const openPreOrder = (id: string) =>
+  router.push({ name: "calculate-create", query: { id, isCreated: "false" } });
 
 onMounted(() => load(1));
 </script>

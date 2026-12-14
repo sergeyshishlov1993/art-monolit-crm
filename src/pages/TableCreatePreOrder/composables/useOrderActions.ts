@@ -31,6 +31,7 @@ export function useOrderActions(
       ...dataTable.customer,
       storeAddress: userStore.user!.address, // user есть после входа
       source: selectedSource.value,
+      ...(typeof route.query.siteLeadId === "string" ? { siteLeadId: route.query.siteLeadId } : {}),
       totalPrice: totalPrice.value,
       currentData: storePreOrder.getCurrentDate(),
 

@@ -254,7 +254,7 @@ import type { ListColumn } from "./components/ListTable.vue";
 import OrderDetails from "./components/OrderDetails.vue";
 import { avatarStyle, initial } from "./avatar";
 
-const source = ["Google", "Facebook", "Instagram", "Рекомендация", "Магазин"];
+const source = ["Google", "Facebook", "Instagram", "Рекомендация", "Магазин", "Сайт"];
 const store = useOrders();
 const storeOwner = useOwner();
 const storeUser = useUserStore();

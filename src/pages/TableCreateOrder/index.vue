@@ -112,7 +112,7 @@ const dataTable = reactive<CreateOrderDataTable>({
 const order = ref<Partial<OrderWithRelations>>({});
 const orderNumber = ref<string>();
 const selectedSource = ref<string | null>("Магазин");
-const source = ["Google", "Facebook", "Instagram", "Рекомендация", "Магазин"];
+const source = ["Google", "Facebook", "Instagram", "Рекомендация", "Магазин", "Сайт"];
 
 const baseTabs = [{ name: "Умерший" }, { name: "Материалы" }, { name: "Виды работ" }, { name: "Услуги" }, { name: "Фото" }, { name: "Макет" }];
 

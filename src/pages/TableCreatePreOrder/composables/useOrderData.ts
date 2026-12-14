@@ -25,7 +25,7 @@ export function useOrderData(dataTable: CreatePreOrderDataTable, totalPrice?: un
   const isOrderCreated = ref(route.query.isCreated === "false");
   const order = ref<PreOrderWithRelations | Record<string, never>>({});
   const selectedSource = ref("Магазин");
-  const source = ["Google", "Facebook", "Instagram", "Рекомендация", "Магазин"];
+  const source = ["Google", "Facebook", "Instagram", "Рекомендация", "Магазин", "Сайт"];
   const accountNumber = ref(route.query.accountNumber);
 
   // с бэка totalPrice просчёта приходит строкой (getOrder)

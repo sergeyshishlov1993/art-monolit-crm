@@ -27,7 +27,30 @@ type PreOrderFormData = Omit<Partial<PreOrder>, "totalPrice"> & {
   status?: string;
   currentData?: string;
   dataTable?: unknown;
+  siteLeadId?: string;
 };
+
+export interface SiteLeadForPreOrder {
+  firstName: string | null;
+  lastName: string | null;
+  phone: string | null;
+  comment: string | null;
+  productTitle: string | null;
+  productUrl: string | null;
+  city?: string | null;
+  utmSource?: string | null;
+  utmMedium?: string | null;
+  utmCampaign?: string | null;
+  utmContent?: string | null;
+  entryPath?: string | null;
+}
+
+export type SiteLeadAttribution = Pick<SiteLeadForPreOrder, "city" | "utmSource" | "utmMedium" | "utmCampaign" | "utmContent" | "entryPath">;
+
+export interface SiteLeadPreOrderResponse {
+  preOrderId: string | null;
+  lead: SiteLeadForPreOrder | null;
+}
 // Позиция просчёта из таблицы формы
 // расхождение с бэком: price в модели — строка, а новая строка формы шлёт число 0; accountNumber в модели нет
 export type PreOrderFormItem<T> = Omit<PreOrderItemInput<T>, "price"> & {
@@ -146,6 +169,11 @@ export const usePreOrders = defineStore("preOrders", () => {
     return data.order;
   }
 
+  async function fetchSiteLead(id: string) {
+    const { data } = await axios.get<SiteLeadPreOrderResponse>(`${ApiUrl}/pre-orders/site-lead/${id}`);
+    return data;
+  }
+
   async function createPreOrder(
     order: PreOrderFormData,
     materials: PreOrderFormItem<PreOrderMaterial>[],
@@ -237,6 +265,7 @@ export const usePreOrders = defineStore("preOrders", () => {
     getPreOrders,
     getCurrentDate,
     fetchPreOrder,
+    fetchSiteLead,
     pagination,
     onePreOrder,
   };

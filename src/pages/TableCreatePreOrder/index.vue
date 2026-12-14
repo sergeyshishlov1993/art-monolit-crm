@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref, reactive, onMounted } from "vue";
+import { ref, reactive, onMounted, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import { Loader2, MapPoint, Notes, Phone, Save, Store, Tag, User, Users, X } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,9 +19,14 @@ import { useTabsManagement } from "./composables/useTabsManagement";
 import { useTableManagement } from "./composables/useTableManagement";
 import { useOrderActions } from "./composables/useOrderActions";
 import { useUserStore } from "@/stores/User";
+import { usePreOrders } from "@/stores/PreOrders";
 import { useValidationOrder } from "./composables/useValidationOrder";
+import type { SiteLeadAttribution } from "@/stores/PreOrders";
 
 const userStore = useUserStore();
+const preOrdersStore = usePreOrders();
+const route = useRoute();
+const router = useRouter();
 const dataTable = reactive<CreatePreOrderDataTable>({
   customer: {
     name: "",
@@ -61,10 +67,26 @@ const dataTable = reactive<CreatePreOrderDataTable>({
   ],
 });
 
-const { getOrder, accountNumber, selectedSource, source, isOrderCreated, finalPrice } = useOrderData(dataTable);
+const { getOrder, order, accountNumber, selectedSource, source, isOrderCreated, finalPrice } = useOrderData(dataTable);
 
 // Открыт существующий просчёт — до загрузки вместо формы скелетон
 const isLoading = ref(isOrderCreated.value);
+const leadError = ref("");
+const isLeadLoading = ref(false);
+const siteLeadId = ref("");
+const siteAttribution = ref<SiteLeadAttribution | null>(null);
+const attributionFields = (value: SiteLeadAttribution | null) => {
+  if (!value) return [];
+  const city = value.city?.toLowerCase();
+  return [
+    ["Місто", city === "cherkasy" ? "Черкаси" : city === "zaporizhzhia" ? "Запоріжжя" : value.city],
+    ["UTM source", value.utmSource],
+    ["UTM medium", value.utmMedium],
+    ["UTM campaign", value.utmCampaign],
+    ["UTM content", value.utmContent],
+    ["Сторінка", value.entryPath],
+  ].filter(([, field]) => !!field) as [string, string][];
+};
 
 const { totalPrice, formatFinalPrice, calcTotalPrice, formatCurrency } = usePriceCalculation(dataTable);
 
@@ -109,31 +131,93 @@ const { isProcessing, saveOrder } = useOrderActions(
 // Как раньше: перед сохранением проверяется только название
 const onSave = () => validate(["name"]) && saveOrder();
 
-onMounted(async () => {
+const loadCurrentRoute = async () => {
+  const path = route.fullPath;
+  siteAttribution.value = null;
+  leadError.value = "";
+  isLeadLoading.value = false;
+  siteLeadId.value = "";
+  accountNumber.value = route.query.accountNumber;
+  isOrderCreated.value = route.query.isCreated === "false";
+  isLoading.value = isOrderCreated.value || typeof route.query.siteLeadId === "string";
+  const leadId = route.query.siteLeadId;
+  if (leadId !== undefined && (typeof leadId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(leadId))) {
+    siteLeadId.value = "invalid";
+    leadError.value = "Ссылка на заявку с сайта имеет неверный формат.";
+    isLoading.value = false;
+    return;
+  }
+  if (typeof leadId === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(leadId)) {
+    siteLeadId.value = leadId;
+    isLeadLoading.value = true;
+    try {
+      const result = await preOrdersStore.fetchSiteLead(leadId);
+      if (route.fullPath !== path) return;
+      if (result.preOrderId) {
+        await router.replace({ name: "calculate-create", query: { id: result.preOrderId, isCreated: "false" } });
+        return;
+      }
+      if (!result.lead) throw new Error("Заявка не найдена или уже недоступна.");
+      dataTable.customer.first_name = result.lead.firstName ?? "";
+      dataTable.customer.second_name = result.lead.lastName ?? "";
+      dataTable.customer.phone = result.lead.phone ?? "";
+      dataTable.customer.name = result.lead.productTitle ?? "";
+      dataTable.customer.comment = [result.lead.comment?.trim(), result.lead.productUrl && `Ссылка на товар: ${result.lead.productUrl}`].filter(Boolean).join("\n\n");
+      selectedSource.value = "Сайт";
+      siteAttribution.value = result.lead;
+    } catch (error) {
+      if (route.fullPath === path) {
+        leadError.value = "Не удалось загрузить заявку с сайта. Обновите страницу или откройте заявку повторно.";
+        console.error("Не удалось загрузить заявку сайта:", error);
+      }
+    } finally {
+      if (route.fullPath === path) {
+        isLeadLoading.value = false;
+        isLoading.value = false;
+      }
+    }
+    return;
+  }
+
   // открыт существующий просчёт (черновик или уже перенесённый в заказ)
   if (isOrderCreated.value) {
     try {
       await getOrder();
+      siteAttribution.value = "siteLeadAttribution" in order.value ? order.value.siteLeadAttribution ?? null : null;
     } finally {
       isLoading.value = false;
     }
   }
-});
+};
+
+watch(() => route.fullPath, loadCurrentRoute);
+onMounted(loadCurrentRoute);
 </script>
 
 <template>
   <div class="page">
     <div class="page-header">
       <div class="min-w-0">
-        <h2 class="text-xl font-semibold tracking-tight">Заказ №{{ accountNumber }}</h2>
+        <h2 class="text-xl font-semibold tracking-tight">{{ accountNumber ? `Заказ №${accountNumber}` : isOrderCreated ? "Просчёт" : "Новый просчёт" }}</h2>
         <p class="text-muted-foreground truncate text-sm">
-          Просчет {{ accountNumber
+          Просчет {{ accountNumber || "новый"
           }}<template v-if="dataTable.customer.name"> · {{ dataTable.customer.name }}</template>
         </p>
       </div>
     </div>
 
-    <OrderFormSkeleton v-if="isLoading" />
+    <section v-if="attributionFields(siteAttribution).length" class="mb-5 rounded-lg border bg-muted/20 p-3" aria-label="Источник заявки с сайта">
+      <h3 class="mb-2 text-sm font-medium">Источник заявки с сайта</h3>
+      <dl class="grid gap-x-4 gap-y-1 text-xs sm:grid-cols-2 lg:grid-cols-3">
+        <div v-for="[label, value] in attributionFields(siteAttribution)" :key="label" class="flex gap-1">
+          <dt class="text-muted-foreground">{{ label }}:</dt><dd class="break-all">{{ value }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <OrderFormSkeleton v-if="isLoading || isLeadLoading" />
+
+    <div v-else-if="leadError" role="alert" class="rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive">{{ leadError }}</div>
 
     <div v-else class="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
       <div class="flex min-w-0 flex-col gap-5">
@@ -245,7 +329,7 @@ onMounted(async () => {
 
       <SummaryCard :total="formatFinalPrice === '0' ? formatCurrency(finalPrice) : formatFinalPrice">
         <template #actions>
-          <Button class="w-full" :disabled="isProcessing" @click="onSave">
+          <Button class="w-full" :disabled="isProcessing || !!siteLeadId && (!dataTable.customer.name?.trim() || !!leadError)" @click="onSave">
             <Loader2 v-if="isProcessing" class="animate-spin" /><Save v-else />Сохранить
           </Button>
           <Button variant="ghost" class="w-full" as-child>

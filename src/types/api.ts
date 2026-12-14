@@ -375,6 +375,14 @@ export interface PreOrderWithRelations extends PreOrder {
   PreOrderMaterials: PreOrderMaterial[];
   PreOrderWorks: PreOrderWork[];
   PreOrderServices: PreOrderService[];
+  siteLeadAttribution?: {
+    city?: string | null;
+    utmSource?: string | null;
+    utmMedium?: string | null;
+    utmCampaign?: string | null;
+    utmContent?: string | null;
+    entryPath?: string | null;
+  } | null;
 }
 
 // ===== Auth (/auth) =====

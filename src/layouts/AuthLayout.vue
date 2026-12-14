@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { toast } from "vue-sonner";
 import type { AxiosError } from "axios";
 import { Eye, EyeOff, Loader2, Lock, User } from "@/lib/icons";
@@ -12,6 +12,7 @@ import type { ErrorResponse } from "@/types/api";
 import IconLogo from "@/assets/icons/IconLogo.vue";
 
 const router = useRouter();
+const route = useRoute();
 const name = ref("");
 const password = ref("");
 const showPassword = ref(false);
@@ -31,7 +32,11 @@ async function loginUser() {
   loading.value = true;
   try {
     await login(name.value, password.value);
-    router.push("/");
+    const redirect = route.query.redirect;
+    const leadRoute = typeof redirect === "string" && /^\/order-estimation\?siteLeadId=[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(redirect)
+      ? redirect
+      : "/";
+    router.push(leadRoute);
   } catch (error) {
     // в catch — ошибка axios; /auth отвечает { error }
     toast.error((error as AxiosError<ErrorResponse>).response?.data?.error || "Сервер недоступен");

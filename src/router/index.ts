@@ -164,11 +164,18 @@ const router = createRouter({
   ],
 });
 
+const isUuid = (value: unknown): value is string =>
+  typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+
 router.beforeEach((to) => {
   const permissionStore = usePermissionStore();
 
   if (to.name === "login" || to.meta.public) return true;
-  if (!localStorage.getItem("accessToken")) return "/login";
+  if (!localStorage.getItem("accessToken")) {
+    return to.name === "calculate-create" && isUuid(to.query.siteLeadId)
+      ? { name: "login", query: { redirect: `/order-estimation?siteLeadId=${to.query.siteLeadId}` } }
+      : "/login";
+  }
   if (to.name === "Hello" && permissionStore.isOwner) return "/owner";
   if (to.meta.ownerOnly && !permissionStore.isOwner) return "/";
   // Без права записи заказ открывается на просмотр (с тем же id в query).

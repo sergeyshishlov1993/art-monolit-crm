@@ -11,6 +11,7 @@ import {
   ChevronLeft,
   ChevronRight,
   History,
+  Inbox,
   LayoutGrid,
   Package,
   ReceiptText,
@@ -40,6 +41,7 @@ const nav: NavItem[][] = [
     { to: "/orders", label: "Заказы", icon: ReceiptText, can: "orders", match: ["orders", "orders-create", "readOrder"] },
     { to: "/orders/archive", label: "Архив заказов", icon: Archive, can: "orders" },
     { to: "/calculate", label: "Просчёты", icon: Calculator, can: "calculation", match: ["calculate", "calculate-create"] },
+    { to: "/site-leads", label: "Заявки с сайта", icon: Inbox, can: "calculation" },
     { to: "/constructor", label: "Конструктор", icon: Ruler, can: "can_write_orders" },
   ],
   [

@@ -1,0 +1,151 @@
+<template>
+  <div class="page">
+    <div class="page-header">
+      <div class="flex w-full flex-wrap items-center gap-3 sm:w-auto">
+        <SearchInput v-model="search" placeholder="Имя или телефон" @update:model-value="onSearch()" />
+        <NativeSelect v-model="status" aria-label="Статус" @update:model-value="load(1)">
+          <NativeSelectOption value="">Все статусы</NativeSelectOption>
+          <NativeSelectOption v-for="(label, key) in STATUS_LABELS" :key="key" :value="key">{{ label }}</NativeSelectOption>
+        </NativeSelect>
+        <span class="bg-secondary text-muted-foreground rounded-full px-3 py-1 text-sm">
+          Всего: <span class="text-foreground font-semibold tabular-nums">{{ pagination.rowsNumber }}</span>
+        </span>
+      </div>
+    </div>
+
+    <app-table
+      v-model:pagination="pagination"
+      :rows="rows"
+      :columns="columns"
+      :loading="loading"
+      no-data-label="Заявок нет"
+      @request="({ pagination: p }: { pagination: TablePagination }) => load(p.page)"
+    >
+      <template #body-cell-name="{ row }">
+        <div class="flex flex-col">
+          <span>{{ row.name }}</span>
+          <a :href="`tel:${row.phone}`" class="text-muted-foreground text-xs">{{ row.phone }}</a>
+        </div>
+      </template>
+      <template #body-cell-request="{ row }">
+        <div class="flex max-w-72 flex-col">
+          <span v-if="row.productTitle" class="font-medium">{{ row.productTitle }}</span>
+          <span v-if="row.message" class="text-muted-foreground line-clamp-2 text-xs" :title="row.message">{{ row.message }}</span>
+        </div>
+      </template>
+      <template #body-cell-status="{ row }">
+        <NativeSelect
+          :model-value="row.status"
+          aria-label="Статус заявки"
+          :disabled="saving === row.id"
+          @update:model-value="(v) => save(row, { status: String(v) })"
+        >
+          <NativeSelectOption v-for="(label, key) in STATUS_LABELS" :key="key" :value="key">{{ label }}</NativeSelectOption>
+        </NativeSelect>
+      </template>
+      <template #body-cell-adminComment="{ row }">
+        <Input
+          :model-value="row.adminComment ?? ''"
+          placeholder="Комментарий"
+          aria-label="Комментарий к заявке"
+          class="min-w-40"
+          @change="(e: Event) => save(row, { adminComment: (e.target as HTMLInputElement).value })"
+        />
+      </template>
+      <template #body-cell-actions="{ row }">
+        <Button v-if="row.preOrderId" variant="outline" size="sm" @click="openPreOrder(row.preOrderId)">Открыть просчёт</Button>
+        <Button v-else size="sm" @click="createPreOrder(row.id)">Создать просчёт</Button>
+      </template>
+    </app-table>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { onMounted, ref } from "vue";
+import { useRouter } from "vue-router";
+import { useDebounceFn } from "@vueuse/core";
+import { toast } from "vue-sonner";
+import axios from "axios";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import SearchInput from "@/components/base/SearchInput.vue";
+import { ApiUrl } from "@/services/api";
+import type { TablePagination } from "@/components/base/AppTable.vue";
+import type { TableColumn } from "@/types/table";
+
+// Заявки с сайта: хранятся на сайте, здесь — список, статус и комментарий (меняются и в админке сайта).
+type SiteLeadRow = {
+  id: string;
+  number: number;
+  createdAt: string;
+  name: string;
+  phone: string;
+  message: string | null;
+  status: string;
+  adminComment: string | null;
+  city: string | null;
+  utmSource: string | null;
+  utmCampaign: string | null;
+  productTitle: string | null;
+  preOrderId: string | null;
+};
+
+const STATUS_LABELS: Record<string, string> = { NEW: "Новая", IN_PROGRESS: "В работе", DONE: "Выполнена", CANCELED: "Отменена" };
+const CITY_LABELS: Record<string, string> = { cherkasy: "Черкаси", zaporizhzhia: "Запоріжжя" };
+
+const router = useRouter();
+const rows = ref<SiteLeadRow[]>([]);
+const loading = ref(true);
+const saving = ref<string | null>(null);
+const search = ref("");
+const status = ref("");
+const pagination = ref<TablePagination>({ page: 1, rowsPerPage: 20, rowsNumber: 0 });
+
+const columns: TableColumn[] = [
+  { name: "number", label: "№", field: "number", align: "left" },
+  { name: "createdAt", label: "Когда", field: "createdAt", format: (v: string) => new Date(v).toLocaleString("ru-RU", { dateStyle: "short", timeStyle: "short" }), align: "left" },
+  { name: "name", label: "Клиент", field: "name", align: "left" },
+  { name: "request", label: "Запрос", field: "message", align: "left" },
+  { name: "city", label: "Город", field: "city", format: (v: string | null) => (v ? CITY_LABELS[v] ?? v : "—"), align: "left" },
+  { name: "source", label: "Реклама", field: (row) => [row.utmSource, row.utmCampaign].filter(Boolean).join(" / ") || "—", align: "left" },
+  { name: "status", label: "Статус", field: "status", align: "left" },
+  { name: "adminComment", label: "Комментарий", field: "adminComment", align: "left" },
+  { name: "actions", label: "", field: "id", align: "right" },
+];
+
+async function load(page = pagination.value.page ?? 1) {
+  loading.value = true;
+  try {
+    const { data } = await axios.get<{ items: SiteLeadRow[]; total: number; page: number }>(`${ApiUrl}/site-leads`, {
+      params: { page, ...(status.value && { status: status.value }), ...(search.value.trim() && { search: search.value.trim() }) },
+    });
+    rows.value = data.items;
+    pagination.value = { ...pagination.value, page: data.page, rowsNumber: data.total };
+  } catch (error) {
+    console.error("Ошибка загрузки заявок с сайта:", error);
+    toast.error("Не удалось загрузить заявки с сайта");
+  } finally {
+    loading.value = false;
+  }
+}
+const onSearch = useDebounceFn(() => load(1), 350);
+
+async function save(row: SiteLeadRow, patch: { status?: string; adminComment?: string }) {
+  saving.value = row.id;
+  try {
+    const { data } = await axios.put<{ status: string; adminComment: string | null }>(`${ApiUrl}/site-leads/${row.id}`, patch);
+    Object.assign(row, data);
+  } catch (error) {
+    console.error("Ошибка сохранения заявки:", error);
+    toast.error("Не удалось сохранить заявку");
+  } finally {
+    saving.value = null;
+  }
+}
+
+const createPreOrder = (siteLeadId: string) => router.push({ name: "calculate-create", query: { siteLeadId } });
+const openPreOrder = (id: string) => router.push({ name: "calculate-create", query: { id, isCreated: "false" } });
+
+onMounted(() => load(1));
+</script>

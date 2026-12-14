@@ -60,6 +60,13 @@ const router = createRouter({
         },
 
         {
+          path: "/site-leads",
+          name: "site-leads",
+          component: () => import("../pages/SiteLeads/index.vue"),
+          meta: { title: "Заявки с сайта", requiresPermission: "calculation" },
+        },
+
+        {
           path: "/constructor",
           name: "constructor",
           component: () => import("../pages/Constructor/index.vue"),

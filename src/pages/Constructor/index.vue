@@ -35,9 +35,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  NativeSelect,
-  NativeSelectOption,
-} from "@/components/ui/native-select";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import IconButton from "@/components/base/IconButton.vue";
 import { fetchSiteProducts } from "@/services/mockupVariants";
 import { usePreOrders } from "@/stores/PreOrders";
@@ -1415,19 +1418,23 @@ const chip = (active: boolean, small = false) => [
       <template v-if="selectedText">
         <h2 class="font-medium">Надпись</h2>
         <Textarea v-model="selectedText.text" rows="3" aria-label="Текст" />
-        <NativeSelect
-          v-model="selectedText.font"
-          class="w-full"
-          aria-label="Шрифт"
-        >
-          <NativeSelectOption
-            v-for="(f, key) in FONTS"
-            :key="key"
-            :value="key"
-            :style="{ fontFamily: f.family }"
-            >{{ f.label }}</NativeSelectOption
-          >
-        </NativeSelect>
+        <Select v-model="selectedText.font">
+          <SelectTrigger
+            class="w-full"
+            aria-label="Шрифт"
+            :style="{ fontFamily: FONTS[selectedText.font]?.family }"
+            ><SelectValue
+          /></SelectTrigger>
+          <SelectContent>
+            <SelectItem
+              v-for="(f, key) in FONTS"
+              :key="key"
+              :value="key"
+              :style="{ fontFamily: f.family }"
+              >{{ f.label }}</SelectItem
+            >
+          </SelectContent>
+        </Select>
         <div class="flex flex-col gap-1">
           <span class="text-muted-foreground text-xs">Размер</span>
           <div class="flex items-center gap-1">
@@ -1533,14 +1540,15 @@ const chip = (active: boolean, small = false) => [
               min="20"
           /></Label>
         </div>
-        <NativeSelect
-          v-model="selectedPhoto.shape"
-          class="w-full"
-          aria-label="Форма фото"
-        >
-          <NativeSelectOption value="oval">Овал</NativeSelectOption>
-          <NativeSelectOption value="rect">Прямоугольник</NativeSelectOption>
-        </NativeSelect>
+        <Select v-model="selectedPhoto.shape">
+          <SelectTrigger class="w-full" aria-label="Форма фото"
+            ><SelectValue
+          /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="oval">Овал</SelectItem>
+            <SelectItem value="rect">Прямоугольник</SelectItem>
+          </SelectContent>
+        </Select>
         <div
           class="bg-secondary grid grid-cols-3 gap-1 rounded-xl p-1"
           role="tablist"

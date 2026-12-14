@@ -3,7 +3,7 @@ import { computed, ref } from "vue";
 import { toast } from "vue-sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CheckCircle, Loader2, Trash2 } from "@/lib/icons";
 import { useOrders } from "@/stores/Orders";
 import { confirmDelete } from "@/services/confirm";
@@ -89,9 +89,12 @@ const remove = (p: OrderPayment) =>
 
     <form v-if="canAdd" class="grid grid-cols-2 gap-2" @submit.prevent="add">
       <Input v-model="amount" inputmode="decimal" :placeholder="`Сумма, остаток ${money(left)}`" aria-label="Сумма оплаты" class="col-span-2" />
-      <NativeSelect v-model="method" aria-label="Способ оплаты">
-        <NativeSelectOption v-for="(label, key) in METHODS" :key="key" :value="key">{{ label }}</NativeSelectOption>
-      </NativeSelect>
+      <Select v-model="method">
+        <SelectTrigger class="w-full" aria-label="Способ оплаты"><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem v-for="(label, key) in METHODS" :key="key" :value="key">{{ label }}</SelectItem>
+        </SelectContent>
+      </Select>
       <Input v-model="date" type="date" :max="today()" aria-label="Дата оплаты" class="dark:[color-scheme:dark]" />
       <div class="col-span-2 flex gap-2">
         <Button type="button" variant="outline" class="flex-1" :disabled="busy" @click="amount = String(left)">Весь остаток</Button>

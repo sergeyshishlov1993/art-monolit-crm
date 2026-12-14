@@ -3,10 +3,13 @@
     <div class="page-header">
       <div class="flex w-full flex-wrap items-center gap-3 sm:w-auto">
         <SearchInput v-model="search" placeholder="Имя или телефон" @update:model-value="onSearch()" />
-        <NativeSelect v-model="status" aria-label="Статус" @update:model-value="load(1)">
-          <NativeSelectOption value="">Все статусы</NativeSelectOption>
-          <NativeSelectOption v-for="(label, key) in STATUS_LABELS" :key="key" :value="key">{{ label }}</NativeSelectOption>
-        </NativeSelect>
+        <Select v-model="status" @update:model-value="load(1)">
+          <SelectTrigger class="min-w-40" aria-label="Статус"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="ALL">Все статусы</SelectItem>
+            <SelectItem v-for="(label, key) in STATUS_LABELS" :key="key" :value="key">{{ label }}</SelectItem>
+          </SelectContent>
+        </Select>
         <span class="bg-secondary text-muted-foreground rounded-full px-3 py-1 text-sm">
           Всего: <span class="text-foreground font-semibold tabular-nums">{{ pagination.rowsNumber }}</span>
         </span>
@@ -34,14 +37,12 @@
         </div>
       </template>
       <template #body-cell-status="{ row }">
-        <NativeSelect
-          :model-value="row.status"
-          aria-label="Статус заявки"
-          :disabled="saving === row.id"
-          @update:model-value="(v) => save(row, { status: String(v) })"
-        >
-          <NativeSelectOption v-for="(label, key) in STATUS_LABELS" :key="key" :value="key">{{ label }}</NativeSelectOption>
-        </NativeSelect>
+        <Select :model-value="row.status" :disabled="saving === row.id" @update:model-value="(v) => save(row, { status: String(v) })">
+          <SelectTrigger class="min-w-36" aria-label="Статус заявки"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem v-for="(label, key) in STATUS_LABELS" :key="key" :value="key">{{ label }}</SelectItem>
+          </SelectContent>
+        </Select>
       </template>
       <template #body-cell-adminComment="{ row }">
         <Input
@@ -68,7 +69,7 @@ import { toast } from "vue-sonner";
 import axios from "axios";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import SearchInput from "@/components/base/SearchInput.vue";
 import { ApiUrl } from "@/services/api";
 import type { TablePagination } from "@/components/base/AppTable.vue";
@@ -99,7 +100,7 @@ const rows = ref<SiteLeadRow[]>([]);
 const loading = ref(true);
 const saving = ref<string | null>(null);
 const search = ref("");
-const status = ref("");
+const status = ref("ALL");
 const pagination = ref<TablePagination>({ page: 1, rowsPerPage: 20, rowsNumber: 0 });
 
 const columns: TableColumn[] = [
@@ -118,7 +119,7 @@ async function load(page = pagination.value.page ?? 1) {
   loading.value = true;
   try {
     const { data } = await axios.get<{ items: SiteLeadRow[]; total: number; page: number }>(`${ApiUrl}/site-leads`, {
-      params: { page, ...(status.value && { status: status.value }), ...(search.value.trim() && { search: search.value.trim() }) },
+      params: { page, ...(status.value !== "ALL" && { status: status.value }), ...(search.value.trim() && { search: search.value.trim() }) },
     });
     rows.value = data.items;
     pagination.value = { ...pagination.value, page: data.page, rowsNumber: data.total };

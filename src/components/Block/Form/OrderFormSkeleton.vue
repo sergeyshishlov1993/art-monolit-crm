@@ -6,7 +6,7 @@ defineProps<{ view?: boolean }>();
 </script>
 
 <template>
-  <div v-if="view" class="appear flex flex-col gap-5" aria-busy="true" aria-label="Загрузка заказа">
+  <div v-if="view" class="appear flex flex-col gap-5" aria-busy="true" :aria-label="$t('Загрузка заказа')">
     <div class="flex flex-col gap-2 border-b pb-[18px]">
       <Skeleton class="h-6 w-56" />
       <Skeleton class="h-4 w-36" />
@@ -18,7 +18,7 @@ defineProps<{ view?: boolean }>();
     </div>
   </div>
 
-  <div v-else class="appear grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]" aria-busy="true" aria-label="Загрузка заказа">
+  <div v-else class="appear grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]" aria-busy="true" :aria-label="$t('Загрузка заказа')">
     <div class="flex min-w-0 flex-col gap-5">
       <div class="bg-muted flex flex-col gap-4 rounded-[18px] border p-5 sm:p-6">
         <div class="flex items-center gap-3"><Skeleton class="size-9 rounded-lg" /><Skeleton class="h-4 w-40" /></div>

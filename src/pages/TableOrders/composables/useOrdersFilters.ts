@@ -6,6 +6,7 @@ import { useOrders } from "@/stores/Orders";
 import { useOwner } from "@/stores/Owner";
 import { useUserStore } from "@/stores/User";
 import type { OrderStatusKey, OrdersCalcQuery } from "@/types/api";
+import { tr } from "@/i18n";
 
 // Вариант статуса (фильтр и колонка статуса)
 export type OrderStatusOption = { label: string; value: OrderStatusKey };
@@ -24,19 +25,19 @@ export function useOrdersFilters() {
   const selectedSource = ref("");
 
   const statusOptions: OrderStatusOption[] = [
-    { label: "Новый", value: "new" },
-    { label: "Макет", value: "layout" },
-    { label: "Принят Макет", value: "layout_accepted" },
-    { label: "Гравировка(Фронт)", value: "engraving_front" },
-    { label: "Гравировка(Реверс)", value: "engraving_reverse" },
-    { label: "Гравировка(Плита)", value: "engraving_plate" },
-    { label: "Гравировка(Тумба)", value: "engraving_stand" },
-    { label: "Фрезеровка", value: "milling" },
-    { label: "Бетонирование", value: "concreting" },
-    { label: "Укладка плитки", value: "laying_tiles" },
-    { label: "Установка", value: "installation" },
-    { label: "Завершен", value: "completed" },
-    { label: "Отменён", value: "cancelled" },
+    { label: tr("Новый"), value: "new" },
+    { label: tr("Макет"), value: "layout" },
+    { label: tr("Принят Макет"), value: "layout_accepted" },
+    { label: tr("Гравировка(Фронт)"), value: "engraving_front" },
+    { label: tr("Гравировка(Реверс)"), value: "engraving_reverse" },
+    { label: tr("Гравировка(Плита)"), value: "engraving_plate" },
+    { label: tr("Гравировка(Тумба)"), value: "engraving_stand" },
+    { label: tr("Фрезеровка"), value: "milling" },
+    { label: tr("Бетонирование"), value: "concreting" },
+    { label: tr("Укладка плитки"), value: "laying_tiles" },
+    { label: tr("Установка"), value: "installation" },
+    { label: tr("Завершен"), value: "completed" },
+    { label: tr("Отменён"), value: "cancelled" },
   ];
 
   const formattedDateRange = computed(() => {

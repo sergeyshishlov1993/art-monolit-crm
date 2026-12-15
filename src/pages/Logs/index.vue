@@ -3,33 +3,33 @@
     <div class="page-header">
       <Tabs v-model="tab" class="max-w-full">
         <TabsList class="h-10 max-w-full justify-start overflow-x-auto">
-          <TabsTrigger value="logins" class="px-3"><History />Входы</TabsTrigger>
-          <TabsTrigger value="bans" class="px-3"><Lock />Заблокированные</TabsTrigger>
-          <TabsTrigger value="stock" class="px-3"><Package />Склад</TabsTrigger>
-          <TabsTrigger value="errors" class="px-3"><TriangleAlert />Ошибки</TabsTrigger>
+          <TabsTrigger value="logins" class="px-3"><History />{{ $t("Входы") }}</TabsTrigger>
+          <TabsTrigger value="bans" class="px-3"><Lock />{{ $t("Заблокированные") }}</TabsTrigger>
+          <TabsTrigger value="stock" class="px-3"><Package />{{ $t("Склад") }}</TabsTrigger>
+          <TabsTrigger value="errors" class="px-3"><TriangleAlert />{{ $t("Ошибки") }}</TabsTrigger>
         </TabsList>
       </Tabs>
-      <Button v-if="tab === 'bans'" size="sm" @click="banIp = ''"><Lock />Заблокировать IP</Button>
+      <Button v-if="tab === 'bans'" size="sm" @click="banIp = ''"><Lock />{{ $t("Заблокировать IP") }}</Button>
     </div>
 
     <section v-if="tab === 'logins'" class="bg-card flex flex-col gap-3 rounded-2xl border p-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <h3 class="font-medium">Попытки входа</h3>
+        <h3 class="font-medium">{{ $t("Попытки входа") }}</h3>
         <Tabs v-model="days">
           <TabsList>
             <TabsTrigger v-for="p in periods" :key="p.value" :value="p.value" class="px-3">{{ p.label }}</TabsTrigger>
           </TabsList>
         </Tabs>
       </div>
-      <BarChart :labels="chart.labels" :values="chart.ok" :danger="{ values: chart.failed, names: ['Вход', 'Неверный пароль'] }" :format="String" />
+      <BarChart :labels="chart.labels" :values="chart.ok" :danger="{ values: chart.failed, names: [$t('Вход'), $t('Неверный пароль')] }" :format="String" />
     </section>
 
     <app-table v-if="tab === 'logins'" v-model:pagination="pagination" :rows="logins" :columns="loginColumns" :loading="loading">
       <template #body-cell-success="{ row }">
-        <span :class="row.success ? 'text-emerald-600' : 'text-destructive'">{{ row.success ? "Вход" : "Неверный пароль" }}</span>
+        <span :class="row.success ? 'text-emerald-600' : 'text-destructive'">{{ row.success ? $t("Вход") : $t("Неверный пароль") }}</span>
       </template>
       <template #body-cell-delete="{ row }">
-        <IconButton v-if="row.ip && !bannedIps.has(row.ip)" :icon="Lock" label="Заблокировать IP" danger @click="banIp = row.ip" />
+        <IconButton v-if="row.ip && !bannedIps.has(row.ip)" :icon="Lock" :label="$t('Заблокировать IP')" danger @click="banIp = row.ip" />
       </template>
     </app-table>
 
@@ -40,13 +40,13 @@
       :columns="banColumns"
       row-key="ip"
       :loading="loading"
-      no-data-label="Заблокированных IP нет"
+      :no-data-label="$t('Заблокированных IP нет')"
     >
       <template #body-cell-delete="{ row }">
         <IconButton
           :icon="Unlock"
-          label="Разблокировать"
-          @click="confirmDelete(`Разблокировать IP ${row.ip}?`, () => unban(row.ip), { title: 'Разблокировка', okLabel: 'Разблокировать' })"
+          :label="$t('Разблокировать')"
+          @click="confirmDelete($t('Разблокировать IP {0}?', [row.ip]), () => unban(row.ip), { title: $t('Разблокировка'), okLabel: $t('Разблокировать') })"
         />
       </template>
     </app-table>
@@ -57,7 +57,7 @@
       :rows="stock"
       :columns="stockColumns"
       :loading="loading"
-      no-data-label="Записей пока нет: журнал ведётся с этой версии CRM"
+      :no-data-label="$t('Записей пока нет: журнал ведётся с этой версии CRM')"
     >
       <template #body-cell-change="{ value }">
         <span class="tabular-nums" :class="value > 0 ? 'text-emerald-600' : value < 0 && 'text-destructive'">{{ value > 0 ? "+" : "" }}{{ value }}</span>
@@ -88,6 +88,7 @@ import type { LoginStat } from "@/utils/loginStats";
 import { ApiUrl } from "@/services/api";
 import { useOwner } from "@/stores/Owner";
 import type { TableColumn } from "@/types/table";
+import { dateLocale, tr, trData } from "@/i18n";
 
 // Журналы владельца: входы (график и кто, когда, IP, гео), заблокированные IP, изменения остатков склада и ошибки сервера. Бэк отдаёт последние 500 записей.
 const storeOwner = useOwner();
@@ -101,9 +102,9 @@ const stats = ref<LoginStat[]>([]);
 const loading = ref(true);
 
 const periods = [
-  { value: "1", label: "24 часа" },
-  { value: "7", label: "7 дней" },
-  { value: "30", label: "30 дней" },
+  { value: "1", label: tr("24 часа") },
+  { value: "7", label: tr("7 дней") },
+  { value: "30", label: tr("30 дней") },
 ];
 const days = ref("7");
 const chart = computed(() => loginBuckets(stats.value, Number(days.value)));
@@ -116,44 +117,44 @@ const unban = async (ip: string) => {
   bans.value = bans.value.filter((b) => b.ip !== ip);
 };
 
-const dateTime = (value: string) => new Date(value).toLocaleString("ru-RU");
+const dateTime = (value: string) => new Date(value).toLocaleString(dateLocale);
 const userName = (id: string | null) => storeOwner.rowsUser.find((u) => u.id === id)?.name ?? "—";
 
 const loginColumns: TableColumn[] = [
-  { name: "createdAt", label: "Когда", field: "createdAt", format: dateTime, sortable: true, align: "left" },
-  { name: "name", label: "Имя при входе", field: "name", sortable: true, align: "left" },
-  { name: "success", label: "Результат", field: "success", sortable: true, align: "left" },
+  { name: "createdAt", label: tr("Когда"), field: "createdAt", format: dateTime, sortable: true, align: "left" },
+  { name: "name", label: tr("Имя при входе"), field: "name", sortable: true, align: "left" },
+  { name: "success", label: tr("Результат"), field: "success", sortable: true, align: "left" },
   { name: "ip", label: "IP", field: "ip", align: "left" },
-  { name: "geo", label: "Гео", field: "geo", sortable: true, align: "left" },
-  { name: "userAgent", label: "Браузер", field: "userAgent", align: "left", classes: "max-w-80 truncate" },
+  { name: "geo", label: tr("Гео"), field: "geo", sortable: true, align: "left" },
+  { name: "userAgent", label: tr("Браузер"), field: "userAgent", align: "left", classes: "max-w-80 truncate" },
   { name: "delete", label: "", align: "right" },
 ];
 
-const BAN_REASONS: Record<string, string> = { login: "Перебор паролей", notFound: "Сканирование адресов", manual: "Вручную" };
+const BAN_REASONS: Record<string, string> = { login: tr("Перебор паролей"), notFound: tr("Сканирование адресов"), manual: tr("Вручную") };
 const banColumns: TableColumn[] = [
-  { name: "createdAt", label: "Когда", field: "createdAt", format: dateTime, sortable: true, align: "left" },
+  { name: "createdAt", label: tr("Когда"), field: "createdAt", format: dateTime, sortable: true, align: "left" },
   { name: "ip", label: "IP", field: "ip", align: "left" },
-  { name: "geo", label: "Гео", field: "geo", sortable: true, align: "left" },
-  { name: "kind", label: "Причина", field: "kind", format: (v: string) => BAN_REASONS[v] ?? v, sortable: true, align: "left" },
-  { name: "bannedUntil", label: "Заблокирован до", field: "bannedUntil", format: (v: string) => (v.startsWith("9999") ? "Навсегда" : dateTime(v)), sortable: true, align: "left" },
+  { name: "geo", label: tr("Гео"), field: "geo", sortable: true, align: "left" },
+  { name: "kind", label: tr("Причина"), field: "kind", format: (v: string) => BAN_REASONS[v] ?? v, sortable: true, align: "left" },
+  { name: "bannedUntil", label: tr("Заблокирован до"), field: "bannedUntil", format: (v: string) => (v.startsWith("9999") ? tr("Навсегда") : dateTime(v)), sortable: true, align: "left" },
   { name: "delete", label: "", align: "right" },
 ];
 
 const stockColumns: TableColumn[] = [
-  { name: "createdAt", label: "Когда", field: "createdAt", format: dateTime, sortable: true, align: "left" },
-  { name: "item", label: "Камень", field: "item", sortable: true, align: "left" },
-  { name: "before", label: "Было", field: "before", align: "right" },
-  { name: "after", label: "Стало", field: "after", align: "right" },
-  { name: "change", label: "Изменение", field: (row) => Math.round((row.after - row.before) * 1000) / 1000, sortable: true, align: "right" },
-  { name: "reason", label: "Почему", field: "reason", sortable: true, align: "left" },
-  { name: "userId", label: "Кто", field: "userId", format: userName, align: "left" },
+  { name: "createdAt", label: tr("Когда"), field: "createdAt", format: dateTime, sortable: true, align: "left" },
+  { name: "item", label: tr("Камень"), field: "item", sortable: true, align: "left" },
+  { name: "before", label: tr("Было"), field: "before", align: "right" },
+  { name: "after", label: tr("Стало"), field: "after", align: "right" },
+  { name: "change", label: tr("Изменение"), field: (row) => Math.round((row.after - row.before) * 1000) / 1000, sortable: true, align: "right" },
+  { name: "reason", label: tr("Почему"), field: "reason", format: trData, sortable: true, align: "left" },
+  { name: "userId", label: tr("Кто"), field: "userId", format: userName, align: "left" },
 ];
 
 const errorColumns: TableColumn[] = [
-  { name: "createdAt", label: "Когда", field: "createdAt", format: dateTime, sortable: true, align: "left" },
-  { name: "userId", label: "Пользователь", field: "userId", format: userName, align: "left" },
-  { name: "request", label: "Запрос", field: (row) => `${row.method} ${row.path}`, align: "left" },
-  { name: "message", label: "Ошибка", field: "message", align: "left" },
+  { name: "createdAt", label: tr("Когда"), field: "createdAt", format: dateTime, sortable: true, align: "left" },
+  { name: "userId", label: tr("Пользователь"), field: "userId", format: userName, align: "left" },
+  { name: "request", label: tr("Запрос"), field: (row) => `${row.method} ${row.path}`, align: "left" },
+  { name: "message", label: tr("Ошибка"), field: "message", format: trData, align: "left" },
 ];
 
 onMounted(async () => {

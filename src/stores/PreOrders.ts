@@ -20,6 +20,7 @@ import type {
   PreOrderWithRelations,
   PreOrderWork,
 } from "@/types/api";
+import { tr } from "@/i18n";
 
 // Данные формы просчёта (TableCreatePreOrder/useOrderActions)
 // расхождение с бэком: totalPrice в модели — строка, а уходит число; status, currentData и dataTable в модели нет
@@ -65,7 +66,7 @@ export const usePreOrders = defineStore("preOrders", () => {
     {
       name: "accountNumber",
       required: true,
-      label: "Номер Заказа",
+      label: tr("Номер Заказа"),
       align: "rigth" as "right", // опечатка в исходнике, значение не меняем
       field: "accountNumber",
       sortable: true,
@@ -73,37 +74,37 @@ export const usePreOrders = defineStore("preOrders", () => {
     {
       name: "first_name",
       align: "left",
-      label: "Имя",
+      label: tr("Имя"),
       field: "first_name",
       sortable: true,
     },
     {
       name: "second_name",
       align: "left",
-      label: "Фамилия",
+      label: tr("Фамилия"),
       field: "second_name",
       sortable: true,
     },
-    { name: "phone", align: "left", label: "Телефон", field: "phone" },
-    { name: "name", align: "left", label: "Названия Заказа", field: "name" },
+    { name: "phone", align: "left", label: tr("Телефон"), field: "phone" },
+    { name: "name", align: "left", label: tr("Названия Заказа"), field: "name" },
 
     {
       name: "totalPrice",
       align: "left",
-      label: "Общая сумма",
+      label: tr("Общая сумма"),
       field: "totalPrice",
     },
 
     {
       name: "source",
-      label: "Источник",
+      label: tr("Источник"),
       align: "left",
       field: "source",
     },
 
     {
       name: "store",
-      label: "Магазин",
+      label: tr("Магазин"),
       align: "left",
       field: "store",
     },
@@ -111,13 +112,13 @@ export const usePreOrders = defineStore("preOrders", () => {
     {
       name: "move",
       align: "center",
-      label: "Переместить",
+      label: tr("Переместить"),
       field: "move",
     },
 
     {
       name: "isDraft",
-      label: "Статус расчёта",
+      label: tr("Статус расчёта"),
       align: "center",
       field: "isDraft",
     },
@@ -125,12 +126,12 @@ export const usePreOrders = defineStore("preOrders", () => {
     {
       name: "action",
       align: "center",
-      label: "Удалить",
+      label: tr("Удалить"),
       field: "action",
     },
     {
       name: "date",
-      label: "Дата",
+      label: tr("Дата"),
       align: "left",
       field: (row: PreOrderWithRelations) => new Date(row.createdAt).getTime(),
       sortable: true,
@@ -189,7 +190,7 @@ export const usePreOrders = defineStore("preOrders", () => {
       preOrderWorks: works,
     });
 
-    toast.success(`Просчет ${order.name} добавлен`);
+    toast.success(tr("Просчет {0} добавлен", [order.name]));
     return data.preOrder;
   }
   async function deletePreOrder(id: string) {
@@ -200,7 +201,7 @@ export const usePreOrders = defineStore("preOrders", () => {
 
       rows.value = rows.value.filter((el) => el.id !== id);
 
-      toast.success("Удалено!");
+      toast.success(tr("Удалено!"));
     } catch (error) {
       console.error(error);
     }
@@ -256,7 +257,7 @@ export const usePreOrders = defineStore("preOrders", () => {
       }
     );
 
-    toast.success("Просчет обновлен!");
+    toast.success(tr("Просчет обновлен!"));
   }
 
   return {

@@ -4,15 +4,15 @@
       <div class="flex w-full flex-wrap items-center gap-3 sm:w-auto">
         <SearchInput
           v-model="search"
-          placeholder="Имя или телефон"
+          :placeholder="$t('Имя или телефон')"
           @update:model-value="onSearch()"
         />
         <Select v-model="status" @update:model-value="load(1)">
-          <SelectTrigger class="min-w-40" aria-label="Статус"
+          <SelectTrigger class="min-w-40" :aria-label="$t('Статус')"
             ><SelectValue
           /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="ALL">Все статусы</SelectItem>
+            <SelectItem value="ALL">{{ $t("Все статусы") }}</SelectItem>
             <SelectItem
               v-for="(label, key) in STATUS_LABELS"
               :key="key"
@@ -24,7 +24,7 @@
         <span
           class="bg-secondary text-muted-foreground rounded-full px-3 py-1 text-sm"
         >
-          Всего:
+          {{ $t("Всего:") }}
           <span class="text-foreground font-semibold tabular-nums">{{
             pagination.rowsNumber
           }}</span>
@@ -37,7 +37,7 @@
       :rows="rows"
       :columns="columns"
       :loading="loading"
-      no-data-label="Заявок нет"
+      :no-data-label="$t('Заявок нет')"
       @request="
         ({ pagination: p }: { pagination: TablePagination }) => load(p.page)
       "
@@ -78,7 +78,7 @@
           <SelectTrigger
             class="lead-status min-w-36"
             :style="{ '--pill': STATUS_COLORS[row.status] }"
-            aria-label="Статус заявки"
+            :aria-label="$t('Статус заявки')"
             ><SelectValue
           /></SelectTrigger>
           <SelectContent>
@@ -94,8 +94,8 @@
       <template #body-cell-adminComment="{ row }">
         <Input
           :model-value="row.adminComment ?? ''"
-          placeholder="Комментарий"
-          aria-label="Комментарий к заявке"
+          :placeholder="$t('Комментарий')"
+          :aria-label="$t('Комментарий к заявке')"
           class="min-w-40"
           @change="
             (e: Event) =>
@@ -109,10 +109,10 @@
           variant="outline"
           size="sm"
           @click="openPreOrder(row.preOrderId)"
-          >Открыть просчёт</Button
+          >{{ $t("Открыть просчёт") }}</Button
         >
         <Button v-else size="sm" @click="createPreOrder(row.id)"
-          >Создать просчёт</Button
+          >{{ $t("Создать просчёт") }}</Button
         >
       </template>
     </app-table>
@@ -139,6 +139,7 @@ import SiteThumb from "@/components/base/SiteThumb.vue";
 import { ApiUrl } from "@/services/api";
 import type { TablePagination } from "@/components/base/AppTable.vue";
 import type { TableColumn } from "@/types/table";
+import { dateLocale, tr } from "@/i18n";
 
 // Заявки с сайта: хранятся на сайте, здесь — список, статус и комментарий (меняются и в админке сайта).
 type SiteLeadRow = {
@@ -159,10 +160,10 @@ type SiteLeadRow = {
 };
 
 const STATUS_LABELS: Record<string, string> = {
-  NEW: "Новая",
-  IN_PROGRESS: "В работе",
-  DONE: "Выполнена",
-  CANCELED: "Отменена",
+  NEW: tr("Новая"),
+  IN_PROGRESS: tr("В работе"),
+  DONE: tr("Выполнена"),
+  CANCELED: tr("Отменена"),
 };
 // Цвета — как у статусов заказов и просчётов (переменная --pill, см. .status-badge).
 const STATUS_COLORS: Record<string, string> = {
@@ -172,7 +173,7 @@ const STATUS_COLORS: Record<string, string> = {
   CANCELED: "var(--destructive)",
 };
 const CITY_LABELS: Record<string, string> = {
-  cherkasy: "Черкаси",
+  cherkasy: tr("Черкаси"),
   zaporizhzhia: "Запоріжжя",
 };
 
@@ -192,39 +193,39 @@ const columns: TableColumn[] = [
   { name: "number", label: "№", field: "number", align: "left" },
   {
     name: "createdAt",
-    label: "Когда",
+    label: tr("Когда"),
     field: "createdAt",
     format: (v: string) =>
-      new Date(v).toLocaleString("ru-RU", {
+      new Date(v).toLocaleString(dateLocale, {
         dateStyle: "short",
         timeStyle: "short",
       }),
     align: "left",
   },
-  { name: "name", label: "Клиент", field: "name", align: "left" },
-  { name: "request", label: "Запрос", field: "message", align: "left" },
+  { name: "name", label: tr("Клиент"), field: "name", align: "left" },
+  { name: "request", label: tr("Запрос"), field: "message", align: "left" },
   {
     name: "city",
-    label: "Город",
+    label: tr("Город"),
     field: "city",
     format: (v: string | null) => (v ? (CITY_LABELS[v] ?? v) : "—"),
     align: "left",
   },
   {
     name: "source",
-    label: "Реклама",
+    label: tr("Реклама"),
     field: (row) =>
       [row.utmSource, row.utmCampaign].filter(Boolean).join(" / ") || "—",
     align: "left",
   },
-  { name: "status", label: "Статус", field: "status", align: "left" },
+  { name: "status", label: tr("Статус"), field: "status", align: "left" },
   {
     name: "adminComment",
-    label: "Комментарий",
+    label: tr("Комментарий"),
     field: "adminComment",
     align: "left",
   },
-  { name: "actions", label: "Просчёт", field: "id", align: "right" },
+  { name: "actions", label: tr("Просчёт"), field: "id", align: "right" },
 ];
 
 async function load(page = pagination.value.page ?? 1) {
@@ -249,7 +250,7 @@ async function load(page = pagination.value.page ?? 1) {
     };
   } catch (error) {
     console.error("Ошибка загрузки заявок с сайта:", error);
-    toast.error("Не удалось загрузить заявки с сайта");
+    toast.error(tr("Не удалось загрузить заявки с сайта"));
   } finally {
     loading.value = false;
   }
@@ -269,7 +270,7 @@ async function save(
     Object.assign(row, data);
   } catch (error) {
     console.error("Ошибка сохранения заявки:", error);
-    toast.error("Не удалось сохранить заявку");
+    toast.error(tr("Не удалось сохранить заявку"));
   } finally {
     saving.value = null;
   }

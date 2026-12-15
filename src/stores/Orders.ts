@@ -31,6 +31,7 @@ import type {
   PaymentState,
   OrderWork,
 } from "@/types/api";
+import { tr, trData } from "@/i18n";
 
 // Сумма в форме: число из калькулятора или строка с бэка
 type Amount = number | string | null;
@@ -90,7 +91,7 @@ export const useOrders = defineStore("orders", () => {
     {
       name: "accountNumber",
       required: true,
-      label: "Номер",
+      label: tr("Номер"),
       align: "rigth" as "right", // опечатка в исходнике, значение не меняем
       field: "accountNumber",
       sortable: true,
@@ -98,7 +99,7 @@ export const useOrders = defineStore("orders", () => {
     {
       name: "order_number",
       required: true,
-      label: "Номер заказа",
+      label: tr("Номер заказа"),
       align: "rigth" as "right", // опечатка в исходнике, значение не меняем
       field: "order_number",
       sortable: true,
@@ -106,62 +107,62 @@ export const useOrders = defineStore("orders", () => {
     {
       name: "first_name",
       align: "left",
-      label: "Имя",
+      label: tr("Имя"),
       field: "first_name",
       sortable: true,
     },
     {
       name: "second_name",
       align: "left",
-      label: "Фамилия",
+      label: tr("Фамилия"),
       field: "second_name",
       sortable: true,
     },
-    { name: "phone", align: "left", label: "Телефон", field: "phone" },
-    { name: "name", align: "left", label: "Названия Заказа", field: "name" },
+    { name: "phone", align: "left", label: tr("Телефон"), field: "phone" },
+    { name: "name", align: "left", label: tr("Названия Заказа"), field: "name" },
     {
       name: "prepayment",
       align: "left",
-      label: "Предоплата",
+      label: tr("Предоплата"),
       field: "prepayment",
     },
-    { name: "pay", align: "left", label: "Остаток", field: "pay" },
+    { name: "pay", align: "left", label: tr("Остаток"), field: "pay" },
     {
       name: "totalPrice",
       align: "left",
-      label: "Общая сумма",
+      label: tr("Общая сумма"),
       field: "totalPrice",
     },
 
     {
       name: "status",
-      label: "Статус",
+      label: tr("Статус"),
       align: "center",
       field: "status",
     },
 
     {
       name: "source",
-      label: "Источник",
+      label: tr("Источник"),
       align: "left",
       field: "source",
     },
 
     {
       name: "storeAddress",
-      label: "Магазин",
+      label: tr("Магазин"),
       align: "left",
       field: "storeAddress",
     },
     {
       name: "action",
       align: "left",
-      label: "Удалить",
+      label: tr("Удалить"),
       field: "action",
     },
     {
       name: "date",
-      label: "Дата",
+      label: tr("Дата"),
       align: "left",
       field: (row: OrderRow) => new Date(row.createdAt).getTime(),
       sortable: true,
@@ -203,7 +204,7 @@ export const useOrders = defineStore("orders", () => {
       preOrderId,
     });
 
-    toast.success("Заказ добавлен!");
+    toast.success(tr("Заказ добавлен!"));
   }
 
   function deleteDraft() {
@@ -250,11 +251,11 @@ export const useOrders = defineStore("orders", () => {
         name: name,
       });
 
-      toast.success(`Статусы для заказа ${name} изменены`);
+      toast.success(tr("Статусы для заказа {0} изменены", [name]));
       return true;
     } catch (error) {
       console.error("ERROR", error);
-      toast.error((error as AxiosError<{ message?: string }>).response?.data?.message || "Статус не изменён");
+      toast.error(trData((error as AxiosError<{ message?: string }>).response?.data?.message) || tr("Статус не изменён"));
       return false;
     }
   }
@@ -324,7 +325,7 @@ export const useOrders = defineStore("orders", () => {
       rowsPhotos: photo,
     });
 
-    toast.success(`${order.name} успешно был обновлен!`);
+    toast.success(tr("{0} успешно был обновлен!", [order.name]));
   }
 
   function formatDate(dateString: string | number | Date) {

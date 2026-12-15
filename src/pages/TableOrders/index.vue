@@ -3,14 +3,14 @@
     <!-- Панель: поиск и число заказов слева, новый заказ справа (заголовок и аккаунт — в общей шапке) -->
     <div class="page-header">
       <div class="flex w-full flex-wrap items-center gap-3 sm:w-auto">
-        <SearchInput v-model="searchQuery" placeholder="Поиск по заказам" @update:model-value="handlerSearch()" />
+        <SearchInput v-model="searchQuery" :placeholder="$t('Поиск по заказам')" @update:model-value="handlerSearch()" />
         <span class="bg-secondary text-muted-foreground rounded-full px-3 py-1 text-sm">
-          Всего: <span class="text-foreground font-semibold tabular-nums">{{ store.pagination.rowsNumber }}</span>
+          {{ $t("Всего:") }} <span class="text-foreground font-semibold tabular-nums">{{ store.pagination.rowsNumber }}</span>
         </span>
       </div>
       <div class="flex flex-wrap gap-2">
-        <Button :variant="showArchive ? 'secondary' : 'outline'" :aria-pressed="showArchive" @click="toggleArchive"><Package />Архив заказов</Button>
-        <Button v-if="canWrite && !showArchive" @click="addItem"><Plus />Новый заказ</Button>
+        <Button :variant="showArchive ? 'secondary' : 'outline'" :aria-pressed="showArchive" @click="toggleArchive"><Package />{{ $t("Архив заказов") }}</Button>
+        <Button v-if="canWrite && !showArchive" @click="addItem"><Plus />{{ $t("Новый заказ") }}</Button>
       </div>
     </div>
 
@@ -38,32 +38,32 @@
 
           <FilterPopover v-model:open="filtersOpen" :count="filterCount" @reset="onReset">
             <div class="field">
-              <span>Источник</span>
+              <span>{{ $t("Источник") }}</span>
               <DropdownMenu>
                 <DropdownMenuTrigger as-child>
-                  <Button variant="secondary" class="field__control">{{ selectedSource || "Все" }}<ChevronDown class="ml-auto" /></Button>
+                  <Button variant="secondary" class="field__control">{{ $td(selectedSource) || $t("Все") }}<ChevronDown class="ml-auto" /></Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" class="w-(--reka-dropdown-menu-trigger-width)">
                   <DropdownMenuRadioGroup :model-value="selectedSource" @update:model-value="(v) => selectSource(String(v))">
-                    <DropdownMenuRadioItem v-for="opt in source" :key="opt" :value="opt">{{ opt }}</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem v-for="opt in source" :key="opt" :value="opt">{{ $td(opt) }}</DropdownMenuRadioItem>
                   </DropdownMenuRadioGroup>
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
 
             <div v-if="isAllStores" class="field">
-              <span>Магазин</span>
+              <span>{{ $t("Магазин") }}</span>
               <DropdownMenu>
                 <DropdownMenuTrigger as-child>
                   <Button variant="secondary" class="field__control">
-                    {{ storeOwner.storeOptions.find((s) => s.id === selectedStores)?.name || "Все" }}<ChevronDown class="ml-auto" />
+                    {{ $td(storeOwner.storeOptions.find((s) => s.id === selectedStores)?.name) || $t("Все") }}<ChevronDown class="ml-auto" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" class="w-(--reka-dropdown-menu-trigger-width)">
                   <!-- «Все магазины» — id null; в радио-группе значение должно быть строкой -->
                   <DropdownMenuRadioGroup :model-value="selectedStores ?? ''" @update:model-value="handleStoreChange">
                     <DropdownMenuRadioItem v-for="opt in storeOwner.storeOptions" :key="opt.id ?? ''" :value="opt.id ?? ''">
-                      {{ opt.name }}
+                      {{ $td(opt.name) }}
                     </DropdownMenuRadioItem>
                   </DropdownMenuRadioGroup>
                 </DropdownMenuContent>
@@ -72,7 +72,7 @@
 
             <div class="field">
               <span>
-                Период<template v-if="formattedDateRange">: <b class="text-foreground font-medium">{{ formattedDateRange }}</b></template>
+                {{ $t("Период") }}<template v-if="formattedDateRange">: <b class="text-foreground font-medium">{{ formattedDateRange }}</b></template>
               </span>
               <RangeCalendar v-model="period" class="-mx-1 p-0" locale="ru" :week-starts-on="1" @update:model-value="onPeriod" />
             </div>
@@ -82,13 +82,13 @@
             <Tooltip>
               <TooltipTrigger as-child>
                 <DropdownMenuTrigger as-child>
-                  <Button variant="outline" size="icon-lg" class="shrink-0 rounded-xl" aria-label="Ещё"><Ellipsis /></Button>
+                  <Button variant="outline" size="icon-lg" class="shrink-0 rounded-xl" :aria-label="$t('Ещё')"><Ellipsis /></Button>
                 </DropdownMenuTrigger>
               </TooltipTrigger>
-              <TooltipContent>Ещё</TooltipContent>
+              <TooltipContent>{{ $t("Ещё") }}</TooltipContent>
             </Tooltip>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem @select="showFilters = true"><SlidersHorizontal />Все фильтры</DropdownMenuItem>
+              <DropdownMenuItem @select="showFilters = true"><SlidersHorizontal />{{ $t("Все фильтры") }}</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -99,7 +99,7 @@
           :row-key="(row) => row.id ?? 'draft'"
           :selected="selected"
           :loading="pending > 0"
-          :empty-text="searchQuery || hasFilters ? 'Ничего не найдено. Измените поиск или фильтры.' : showArchive ? 'Архив заказов пуст' : 'Заказов пока нет'"
+          :empty-text="searchQuery || hasFilters ? $t('Ничего не найдено. Измените поиск или фильтры.') : showArchive ? $t('Архив заказов пуст') : $t('Заказов пока нет')"
           :pagination="store.pagination"
           @select="(row) => (selected = selected && selected.id === row.id ? null : row)"
           @page="(p, perPage) => onRequest({ pagination: { page: p, rowsPerPage: perPage } })"
@@ -107,9 +107,9 @@
           <template #cell="{ row, col }">
             <template v-if="col.name === 'order_number'">
               <div class="flex items-center gap-1.5 font-semibold">
-                <FilePen v-if="row.isDraft" class="text-warning size-4" aria-label="Черновик" />#{{ row.order_number || "—" }}
+                <FilePen v-if="row.isDraft" class="text-warning size-4" :aria-label="$t('Черновик')" />#{{ row.order_number || "—" }}
               </div>
-              <div class="text-muted-foreground text-[13px]">{{ new Date(row.createdAt).toLocaleDateString("ru-RU") }}</div>
+              <div class="text-muted-foreground text-[13px]">{{ new Date(row.createdAt).toLocaleDateString(dateLocale) }}</div>
             </template>
 
             <div v-else-if="col.name === 'client'" class="flex items-center gap-3">
@@ -133,7 +133,7 @@
                   class="status-badge status-trigger"
                   :class="getStatusClass(row.status)"
                   :disabled="row.status === 'cancelled'"
-                  aria-label="Статус заказа"
+                  :aria-label="$t('Статус заказа')"
                 >
                   {{ statusLabel(row.status) }}<ChevronDown class="size-3.5" />
                 </DropdownMenuTrigger>
@@ -150,19 +150,19 @@
                   </DropdownMenuCheckboxItem>
                 </DropdownMenuContent>
               </DropdownMenu>
-              <span v-else class="status-badge" :class="getStatusClass(row.isDraft ? null : row.status)">{{ row.isDraft ? 'Черновик' : statusLabel(row.status) }}</span>
+              <span v-else class="status-badge" :class="getStatusClass(row.isDraft ? null : row.status)">{{ row.isDraft ? $t("Черновик") : statusLabel(row.status) }}</span>
             </div>
 
             <div v-else-if="col.name === 'action'" class="inline-flex" @click.stop @keydown.enter.stop>
               <DropdownMenu v-if="canArchive || row.isDraft">
                 <DropdownMenuTrigger as-child>
-                  <Button variant="ghost" size="icon-sm" aria-label="Действия с заказом"><Ellipsis /></Button>
+                  <Button variant="ghost" size="icon-sm" :aria-label="$t('Действия с заказом')"><Ellipsis /></Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem @select="openOrder(row)"><ExternalLink />Открыть заказ</DropdownMenuItem>
+                  <DropdownMenuItem @select="openOrder(row)"><ExternalLink />{{ $t("Открыть заказ") }}</DropdownMenuItem>
                   <DropdownMenuItem :variant="row.isDraft ? 'destructive' : 'default'" @select="manageOrder(row)">
                     <component :is="row.isDraft ? Trash2 : row.archivedAt ? RefreshCw : Package" />
-                    {{ row.isDraft ? "Удалить черновик" : row.archivedAt ? "Восстановить" : "В архив" }}
+                    {{ row.isDraft ? $t("Удалить черновик") : row.archivedAt ? $t("Восстановить") : $t("В архив") }}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -175,7 +175,7 @@
               {{ row.name || "—" }}
             </div>
             <OrderDates v-else-if="col.name === 'dates'" :order="row" empty="—" class="text-[13px] whitespace-nowrap" />
-            <template v-else-if="col.name === 'source'">{{ row.source || "—" }}</template>
+            <template v-else-if="col.name === 'source'">{{ $td(row.source) || "—" }}</template>
             <template v-else-if="col.name === 'storeAddress'">{{ row.storeAddress || "—" }}</template>
           </template>
         </ListTable>
@@ -197,7 +197,7 @@
     <!-- Узкий экран: панель заказа поверх, справа -->
     <Sheet v-if="!inlinePanel" :open="!!selected" @update:open="(open) => !open && (selected = null)">
       <SheetContent side="right" class="w-full gap-0 border-0 p-0 sm:max-w-[440px] [&>button:last-child]:hidden">
-        <SheetTitle class="sr-only">Заказ</SheetTitle>
+        <SheetTitle class="sr-only">{{ $t("Заказ") }}</SheetTitle>
         <OrderDetails v-if="selected" v-bind="detailsProps" class="h-full rounded-none border-0" />
       </SheetContent>
     </Sheet>
@@ -259,6 +259,7 @@ import ListTable from "./components/ListTable.vue";
 import type { ListColumn } from "./components/ListTable.vue";
 import OrderDetails from "./components/OrderDetails.vue";
 import { avatarStyle, initial } from "./avatar";
+import { dateLocale, tr } from "@/i18n";
 
 const source = ["Google", "Facebook", "Instagram", "Рекомендация", "Магазин", "Сайт"];
 const store = useOrders();
@@ -341,9 +342,9 @@ const editableStatusOptions = canArchive ? statusOptions : statusOptions.filter(
 const toggleStatus = (row: OrderListRow, value: OrderStatusKey) =>
   value === "cancelled"
     ? confirmDelete(
-        `Отменить заказ «${row.name}»? Камень вернётся на склад, изменить заказ после отмены будет нельзя.`,
+        tr("Отменить заказ «{0}»? Камень вернётся на склад, изменить заказ после отмены будет нельзя.", [row.name]),
         () => applyStatus(row, value),
-        { title: "Отмена заказа", okLabel: "Отменить заказ" }
+        { title: tr("Отмена заказа"), okLabel: tr("Отменить заказ") }
       )
     : applyStatus(row, value);
 
@@ -360,7 +361,7 @@ const detailsProps = computed(() => {
   const row = selected.value as OrderListRow;
   return {
     row,
-    statusLabel: row?.isDraft ? "Черновик" : statusLabel(row?.status),
+    statusLabel: row?.isDraft ? tr("Черновик") : statusLabel(row?.status),
     statusClass: getStatusClass(row?.isDraft ? null : row?.status),
     canManage: canWrite && (canArchive || !!row?.isDraft),
     onClose: () => (selected.value = null),
@@ -374,25 +375,25 @@ const avatarClass = "grid size-9 shrink-0 place-items-center rounded-full text-s
 
 // Оплата по остатку: 0 — оплачен, есть предоплата — частично, иначе — не оплачен
 const payment = (row: OrderListRow) => {
-  if (toNumber(row.pay) <= 0) return { icon: Check, color: "text-success", label: "Оплачен" };
-  if (toNumber(row.prepayment) > 0) return { icon: Clock, color: "text-warning", label: `Остаток ${formatUAH(row.pay)}` };
-  return { icon: X, color: "text-destructive", label: "Не оплачен" };
+  if (toNumber(row.pay) <= 0) return { icon: Check, color: "text-success", label: tr("Оплачен") };
+  if (toNumber(row.prepayment) > 0) return { icon: Clock, color: "text-warning", label: tr("Остаток {0}", [formatUAH(row.pay)]) };
+  return { icon: X, color: "text-destructive", label: tr("Не оплачен") };
 };
 
 // Колонки. При открытой панели — короткий набор, как в референсе: остальное видно в панели.
 const compactColumns = ["order_number", "client", "payment", "totalPrice", "status", "action"];
 const columns = computed<ListColumn[]>(() => {
   const all: ListColumn[] = [
-    { name: "order_number", label: "Заказ", skeleton: "order" },
-    { name: "client", label: "Клиент", skeleton: "client" },
-    { name: "name", label: "Название" },
-    { name: "payment", label: "Оплата" },
-    { name: "prepayment", label: "Предоплата", class: "text-right tabular-nums", skeleton: "amount" },
-    { name: "totalPrice", label: "Сумма", class: "text-right tabular-nums font-semibold", skeleton: "amount" },
-    { name: "status", label: "Статус", skeleton: "badge" },
-    { name: "dates", label: "Сроки" },
-    { name: "source", label: "Источник" },
-    { name: "storeAddress", label: "Магазин" },
+    { name: "order_number", label: tr("Заказ"), skeleton: "order" },
+    { name: "client", label: tr("Клиент"), skeleton: "client" },
+    { name: "name", label: tr("Название") },
+    { name: "payment", label: tr("Оплата") },
+    { name: "prepayment", label: tr("Предоплата"), class: "text-right tabular-nums", skeleton: "amount" },
+    { name: "totalPrice", label: tr("Сумма"), class: "text-right tabular-nums font-semibold", skeleton: "amount" },
+    { name: "status", label: tr("Статус"), skeleton: "badge" },
+    { name: "dates", label: tr("Сроки") },
+    { name: "source", label: tr("Источник") },
+    { name: "storeAddress", label: tr("Магазин") },
     ...(canWrite ? [{ name: "action", label: "", class: "w-12 text-right", skeleton: "action" as const }] : []),
   ];
   return inlinePanel.value && selected.value ? all.filter((col) => compactColumns.includes(col.name)) : all;

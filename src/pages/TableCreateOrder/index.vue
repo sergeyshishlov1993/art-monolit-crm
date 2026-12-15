@@ -124,6 +124,7 @@ import { useCalcTotalPrice } from "./composables/useCalcTotalPrice";
 import { useTableManagement } from "./composables/useTableManagement";
 import { usePDFGenerator } from "./composables/usePDFGenerator";
 import { maskPhone, phoneRegex, useFormRules } from "./composables/useFormRules";
+import { tr } from "@/i18n";
 
 const {
   calcFinalPrice,
@@ -227,19 +228,19 @@ const filled = (val?: string | null) => !!val && val.length > 0;
 watch(() => dataTable.customer.installDate, (day) => { if (!day) dataTable.customer.installTime = null; });
 
 const { error, touch, validate } = useFormRules({
-  installTime: () => !dataTable.customer.installDate || !!dataTable.customer.installTime || "Укажите время установки",
-  name: () => filled(dataTable.customer.name) || "Введите название",
-  first_name: () => filled(dataTable.customer.first_name) || "Введите имя",
-  second_name: () => filled(dataTable.customer.second_name) || "Введите фамилию",
+  installTime: () => !dataTable.customer.installDate || !!dataTable.customer.installTime || tr("Укажите время установки"),
+  name: () => filled(dataTable.customer.name) || tr("Введите название"),
+  first_name: () => filled(dataTable.customer.first_name) || tr("Введите имя"),
+  second_name: () => filled(dataTable.customer.second_name) || tr("Введите фамилию"),
   phone: () =>
-    (!filled(dataTable.customer.phone) && "Введите номер телефона") ||
+    (!filled(dataTable.customer.phone) && tr("Введите номер телефона")) ||
     phoneRegex.test(dataTable.customer.phone ?? "") ||
-    "Неверный формат номера",
-  address: () => filled(dataTable.customer.address) || "Введите адрес",
+    tr("Неверный формат номера"),
+  address: () => filled(dataTable.customer.address) || tr("Введите адрес"),
   comment: () =>
-    (!filled(dataTable.customer.comment) && "Введите комментарий к заказу") ||
+    (!filled(dataTable.customer.comment) && tr("Введите комментарий к заказу")) ||
     (dataTable.customer.comment ?? "").length >= 3 ||
-    "Минимум 3 символа",
+    tr("Минимум 3 символа"),
 });
 const onPhoneInput = (event: Event) => {
   const input = event.target as HTMLInputElement;
@@ -299,7 +300,7 @@ onMounted(async () => {
       prepayment.value = toNumber(savedData.prepayment);
       sale.value = toNumber(savedData.sale);
       calcTotalPrice();
-      toast.success("Черновик заказа восстановлен", { duration: 2000 });
+      toast.success(tr("Черновик заказа восстановлен"), { duration: 2000 });
     } else if (movedId) {
       addMovedOrder(await storePreOrder.fetchPreOrder(movedId));
       calcTotalPrice();
@@ -373,10 +374,10 @@ onUnmounted(() => {
     <div class="page-header">
       <div class="min-w-0">
         <h2 class="text-xl font-semibold tracking-tight">
-          Заказ №{{ orderNumber ? String(orderNumber).toUpperCase() : "Новый" }}
+          {{ $t("Заказ №") }}{{ orderNumber ? String(orderNumber).toUpperCase() : $t("Новый") }}
         </h2>
         <p class="text-muted-foreground truncate text-sm">
-          Заказ {{ accountNumber }}<template v-if="dataTable.customer.name"> · {{ dataTable.customer.name }}</template>
+          {{ $t("Заказ") }} {{ accountNumber }}<template v-if="dataTable.customer.name"> · {{ dataTable.customer.name }}</template>
         </p>
       </div>
     </div>
@@ -385,8 +386,8 @@ onUnmounted(() => {
 
     <div v-else class="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
       <div class="flex min-w-0 flex-col gap-5">
-        <FormSection :icon="Tag" title="Название продукта">
-          <FormField id="order-name" label="Название" :icon="Tag" :error="error('name')" class="max-w-md">
+        <FormSection :icon="Tag" :title="$t('Название продукта')">
+          <FormField id="order-name" :label="$t('Название')" :icon="Tag" :error="error('name')" class="max-w-md">
             <Input
               id="order-name"
               v-model="dataTable.customer.name as string"
@@ -417,9 +418,9 @@ onUnmounted(() => {
           </transition>
         </FormSection>
 
-        <FormSection :icon="Users" title="Заказчик">
+        <FormSection :icon="Users" :title="$t('Заказчик')">
           <div class="grid gap-x-4 gap-y-[18px] sm:grid-cols-2 lg:grid-cols-3">
-            <FormField id="order-first-name" label="Имя заказчика" :icon="User" :error="error('first_name')">
+            <FormField id="order-first-name" :label="$t('Имя заказчика')" :icon="User" :error="error('first_name')">
               <Input
                 id="order-first-name"
                 v-model="dataTable.customer.first_name as string"
@@ -427,7 +428,7 @@ onUnmounted(() => {
                 @blur="touch('first_name')"
               />
             </FormField>
-            <FormField id="order-second-name" label="Фамилия заказчика" :icon="User" :error="error('second_name')">
+            <FormField id="order-second-name" :label="$t('Фамилия заказчика')" :icon="User" :error="error('second_name')">
               <Input
                 id="order-second-name"
                 v-model="dataTable.customer.second_name as string"
@@ -435,7 +436,7 @@ onUnmounted(() => {
                 @blur="touch('second_name')"
               />
             </FormField>
-            <FormField id="order-phone" label="Номер телефона *" :icon="Phone" :error="error('phone')">
+            <FormField id="order-phone" :label="$t('Номер телефона *')" :icon="Phone" :error="error('phone')">
               <!-- Нативное поле (вид как у Input): маска переписывает значение прямо в input -->
               <input
                 id="order-phone"
@@ -450,7 +451,7 @@ onUnmounted(() => {
             </FormField>
             <FormField
               id="order-address"
-              label="Адрес доставки"
+              :label="$t('Адрес доставки')"
               :icon="MapPoint"
               :error="error('address')"
               class="lg:col-span-2"
@@ -462,28 +463,28 @@ onUnmounted(() => {
                 @blur="touch('address')"
               />
             </FormField>
-            <FormField id="order-source" label="Источник" :icon="Store">
+            <FormField id="order-source" :label="$t('Источник')" :icon="Store">
               <Select v-model="selectedSource">
-                <SelectTrigger id="order-source" class="w-full"><SelectValue placeholder="Выберите источник" /></SelectTrigger>
+                <SelectTrigger id="order-source" class="w-full"><SelectValue :placeholder="$t('Выберите источник')" /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem v-if="selectedSource && !source.includes(selectedSource)" :value="selectedSource">{{ selectedSource }}</SelectItem>
-                  <SelectItem v-for="opt in source" :key="opt" :value="opt">{{ opt }}</SelectItem>
+                  <SelectItem v-if="selectedSource && !source.includes(selectedSource)" :value="selectedSource">{{ $td(selectedSource) }}</SelectItem>
+                  <SelectItem v-for="opt in source" :key="opt" :value="opt">{{ $td(opt) }}</SelectItem>
                 </SelectContent>
               </Select>
             </FormField>
-            <FormField id="order-site-url" label="Памятник на сайте" :icon="Globe" class="sm:col-span-2 lg:col-span-3">
+            <FormField id="order-site-url" :label="$t('Памятник на сайте')" :icon="Globe" class="sm:col-span-2 lg:col-span-3">
               <Input
                 id="order-site-url"
                 v-model="dataTable.customer.siteUrl as string"
                 type="url"
                 maxlength="500"
-                placeholder="https://art-monolit.com.ua/… — клиент увидит кнопку на своей странице"
+                :placeholder="$t('https://art-monolit.com.ua/… — клиент увидит кнопку на своей странице')"
               />
               <SiteThumb :url="dataTable.customer.siteUrl as string" size="md" class="mt-2" />
             </FormField>
             <FormField
               id="order-comment"
-              label="Примечание"
+              :label="$t('Примечание')"
               :icon="Notes"
               :error="error('comment')"
               class="sm:col-span-2 lg:col-span-3"
@@ -499,15 +500,15 @@ onUnmounted(() => {
           </div>
         </FormSection>
 
-        <FormSection :icon="CalendarDays" title="Сроки">
+        <FormSection :icon="CalendarDays" :title="$t('Сроки')">
           <div class="grid gap-x-4 gap-y-[18px] sm:grid-cols-2">
-            <FormField id="order-ready-date" label="Готовность" :icon="CalendarDays" class="sm:col-span-2">
+            <FormField id="order-ready-date" :label="$t('Готовность')" :icon="CalendarDays" class="sm:col-span-2">
               <Input id="order-ready-date" v-model="dataTable.customer.readyDate as string" type="date" class="dark:[color-scheme:dark]" />
             </FormField>
-            <FormField id="order-install-date" label="Установка" :icon="CalendarDays">
+            <FormField id="order-install-date" :label="$t('Установка')" :icon="CalendarDays">
               <Input id="order-install-date" v-model="dataTable.customer.installDate as string" type="date" class="dark:[color-scheme:dark]" />
             </FormField>
-            <FormField id="order-install-time" label="Время установки" :icon="CalendarDays" :error="error('installTime')">
+            <FormField id="order-install-time" :label="$t('Время установки')" :icon="CalendarDays" :error="error('installTime')">
               <Input
                 id="order-install-time"
                 v-model="dataTable.customer.installTime as string"
@@ -526,12 +527,12 @@ onUnmounted(() => {
 
       <SummaryCard :total="formatFinalPrice">
         <div class="summary-row">
-          <span class="text-muted-foreground flex items-center gap-2"><Wallet class="size-4" />Сумма</span>
+          <span class="text-muted-foreground flex items-center gap-2"><Wallet class="size-4" />{{ $t("Сумма") }}</span>
           <span class="font-medium tabular-nums">{{ formatTotalPrice }} ₴</span>
         </div>
         <div class="summary-row">
           <label for="order-sale" class="text-muted-foreground flex items-center gap-2"
-            ><Discount class="size-4" />Скидка</label
+            ><Discount class="size-4" />{{ $t("Скидка") }}</label
           >
           <div class="text-destructive flex items-center gap-1.5">
             −<input
@@ -545,7 +546,7 @@ onUnmounted(() => {
           </div>
         </div>
         <div v-if="order.id" class="summary-row">
-          <span class="text-muted-foreground flex items-center gap-2"><Wallet class="size-4" />Оплачено</span>
+          <span class="text-muted-foreground flex items-center gap-2"><Wallet class="size-4" />{{ $t("Оплачено") }}</span>
           <span class="font-medium tabular-nums">{{ formattedPrepayment || 0 }} ₴</span>
         </div>
         <OrderPayments
@@ -560,7 +561,7 @@ onUnmounted(() => {
         />
         <div v-else class="summary-row">
           <label for="order-prepayment" class="text-muted-foreground flex items-center gap-2"
-            ><Wallet class="size-4" />Предоплата</label
+            ><Wallet class="size-4" />{{ $t("Предоплата") }}</label
           >
           <div class="flex items-center gap-1.5">
             <input
@@ -576,11 +577,11 @@ onUnmounted(() => {
 
         <template #actions>
           <Button class="w-full" :disabled="isProcessing" @click="onSave">
-            <Loader2 v-if="isProcessing" class="animate-spin" /><Save v-else />Сохранить
+            <Loader2 v-if="isProcessing" class="animate-spin" /><Save v-else />{{ $t("Сохранить") }}
           </Button>
           <Button variant="outline" class="w-full" @click="generatePDF"><FileDown />PDF</Button>
           <ClientLinkButton v-if="order.id" :order-id="order.id" />
-          <Button variant="ghost" class="w-full" @click="onCancel"><X class="size-5" />Отменить</Button>
+          <Button variant="ghost" class="w-full" @click="onCancel"><X class="size-5" />{{ $t("Отменить") }}</Button>
         </template>
       </SummaryCard>
     </div>

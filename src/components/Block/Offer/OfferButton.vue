@@ -15,6 +15,7 @@ import type { OfferState } from "@/services/offers";
 import { confirmDelete } from "@/services/confirm";
 import { renderMockupImage } from "@/utils/mockup";
 import { formatUAH } from "@/utils/money";
+import { dateLocale, tr } from "@/i18n";
 
 // «Предложение клиенту»: менеджер отмечает картинки и отправляет ссылку. Клиент видит снимок сохранённого просчёта,
 // правки просчёта попадут к нему только по «Обновить предложение».
@@ -38,7 +39,7 @@ onUnmounted(freePreviews);
 
 const link = computed(() => (offer.value?.token ? offerLink(offer.value.token, offer.value.publishedAt!) : ""));
 // Варианты просчёта: подпись по порядку, если их несколько.
-const variants = computed(() => (offer.value?.variants ?? []).map((v, i) => ({ ...v, label: `Вариант ${i + 1}` })));
+const variants = computed(() => (offer.value?.variants ?? []).map((v, i) => ({ ...v, label: tr("Вариант {0}", [i + 1]) })));
 const several = computed(() => variants.value.length > 1);
 // Суммы разошлись с отправленными. Пустые варианты клиенту не уходят — вариант без суммы за изменение не считаем.
 const changed = computed(() => {
@@ -60,18 +61,18 @@ const unsent = computed(() => {
   );
 });
 const formatDate = (value: string) =>
-  new Date(value).toLocaleString("ru", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  new Date(value).toLocaleString(dateLocale, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
 // Картинки предложения одним списком: памятник с сайта, по каждому варианту — макеты и ИИ-фото.
 const pictures = computed(() => [
-  ...(offer.value?.product ? [{ id: "product", label: "Памятник с сайта", src: offer.value.product.imageUrl, removable: false, variant: "" }] : []),
+  ...(offer.value?.product ? [{ id: "product", label: tr("Памятник с сайта"), src: offer.value.product.imageUrl, removable: false, variant: "" }] : []),
   ...variants.value.flatMap(({ variant, label }) => [
     ...drafts.value
       .filter((d) => d.variant === variant)
-      .map((d) => ({ id: d.id, label: `Макет «${d.name}»`, src: previews.value[d.id], removable: false, variant: label })),
+      .map((d) => ({ id: d.id, label: tr("Макет «{0}»", [d.name]), src: previews.value[d.id], removable: false, variant: label })),
     ...offer.value!.photos
       .filter((p) => p.variant === variant)
-      .map((p, i) => ({ id: p.key, label: `ИИ-фото ${i + 1}`, src: p.url, removable: true, variant: label })),
+      .map((p, i) => ({ id: p.key, label: tr("ИИ-фото {0}", [i + 1]), src: p.url, removable: true, variant: label })),
   ]),
 ]);
 const shown = (id: string) => !hidden.value.has(id);
@@ -107,8 +108,8 @@ async function show() {
 
 const copy = () =>
   navigator.clipboard.writeText(link.value).then(
-    () => toast.success("Ссылка скопирована — отправьте клиенту", { description: link.value }),
-    () => toast.info("Скопируйте ссылку для клиента", { description: link.value, duration: 15000 }),
+    () => toast.success(tr("Ссылка скопирована — отправьте клиенту"), { description: link.value }),
+    () => toast.info(tr("Скопируйте ссылку для клиента"), { description: link.value, duration: 15000 }),
   );
 
 async function send() {
@@ -132,14 +133,14 @@ async function send() {
     await copy();
   } catch (error) {
     console.error("Ошибка отправки предложения:", error);
-    toast.error("Не удалось подготовить предложение");
+    toast.error(tr("Не удалось подготовить предложение"));
   } finally {
     sending.value = false;
   }
 }
 
 const removePhoto = (key: string) =>
-  confirmDelete("Удалить это ИИ-фото из предложения?", async () => {
+  confirmDelete(tr("Удалить это ИИ-фото из предложения?"), async () => {
     try {
       offer.value = await removeOfferPhoto(props.preOrderId, key);
     } catch (error) {
@@ -149,14 +150,14 @@ const removePhoto = (key: string) =>
 </script>
 
 <template>
-  <Button v-bind="$attrs" variant="outline" @click="show"><LinkIcon />Предложение клиенту</Button>
+  <Button v-bind="$attrs" variant="outline" @click="show"><LinkIcon />{{ $t("Предложение клиенту") }}</Button>
 
   <Dialog v-model:open="open">
     <!-- Верх окна закреплён: догрузка не сдвигает содержимое -->
     <DialogContent class="top-[4vh] max-h-[92vh] translate-y-0 overflow-y-auto sm:max-w-lg">
-      <DialogHead :icon="LinkIcon" title="Предложение клиенту" description="Страница по ссылке: картинки, таблица цен и итог." />
+      <DialogHead :icon="LinkIcon" :title="$t('Предложение клиенту')" :description="$t('Страница по ссылке: картинки, таблица цен и итог.')" />
 
-      <div v-if="loading" class="flex flex-col gap-2" aria-label="Загрузка">
+      <div v-if="loading" class="flex flex-col gap-2" :aria-label="$t('Загрузка')">
         <Skeleton v-for="i in 2" :key="i" class="h-[74px] rounded-xl" />
       </div>
       <template v-else-if="offer">
@@ -171,15 +172,15 @@ const removePhoto = (key: string) =>
                 <span class="truncate">{{ p.label }}</span>
               </span>
             </label>
-            <Button v-if="p.removable" variant="ghost" size="icon" class="text-destructive" :disabled="sending" :aria-label="`Удалить: ${p.label}`" @click="removePhoto(p.id)">
+            <Button v-if="p.removable" variant="ghost" size="icon" class="text-destructive" :disabled="sending" :aria-label="$t('Удалить: {0}', [p.label])" @click="removePhoto(p.id)">
               <Trash2 />
             </Button>
           </li>
         </ul>
-        <p v-else class="text-muted-foreground text-sm">Картинок пока нет — клиент увидит только таблицу цен.</p>
-        <p v-if="!drafts.length" class="text-muted-foreground text-xs">Макет из конструктора появится здесь, если собрать его в просчёте: вкладка «Предварительный макет».</p>
+        <p v-else class="text-muted-foreground text-sm">{{ $t("Картинок пока нет — клиент увидит только таблицу цен.") }}</p>
+        <p v-if="!drafts.length" class="text-muted-foreground text-xs">{{ $t("Макет из конструктора появится здесь, если собрать его в просчёте: вкладка «Предварительный макет».") }}</p>
         <p v-if="!offer.photos.length" class="text-muted-foreground text-xs">
-          ИИ-фото добавляется в просчёте: вкладка с макетом → «ИИ-фото на месте» → «Добавить в предложение».
+          {{ $t("ИИ-фото добавляется в просчёте: вкладка с макетом → «ИИ-фото на месте» → «Добавить в предложение».") }}
         </p>
 
       </template>
@@ -194,27 +195,27 @@ const removePhoto = (key: string) =>
       <template v-else-if="offer">
         <div class="flex flex-col gap-1 border-t pt-3">
           <div v-for="v in variants" :key="v.variant" class="flex items-baseline justify-between">
-            <span class="text-muted-foreground text-sm">{{ several ? v.label : "Сумма сохранённого просчёта" }}</span>
+            <span class="text-muted-foreground text-sm">{{ several ? v.label : $t("Сумма сохранённого просчёта") }}</span>
             <span class="text-success text-lg font-semibold tabular-nums">{{ formatUAH(v.total) }}</span>
           </div>
         </div>
 
         <div v-if="offer.token" class="bg-muted flex flex-col gap-2 rounded-xl border p-3 text-sm">
           <p>
-            Отправлено {{ formatDate(offer.publishedAt!) }} ·
-            {{ offer.openedAt ? `клиент открыл ${formatDate(offer.openedAt)}` : "клиент ещё не открывал" }}
+            {{ $t("Отправлено") }} {{ formatDate(offer.publishedAt!) }} ·
+            {{ offer.openedAt ? $t("клиент открыл {0}", [formatDate(offer.openedAt)]) : $t("клиент ещё не открывал") }}
           </p>
-          <p v-if="changed" class="text-warning">Просчёт изменился: клиент видит {{ offer.publishedVariants!.map((v) => formatUAH(v.total)).join(", ") }}. Обновите предложение.</p>
-          <p v-if="unsent" class="text-warning">Изменения ещё не у клиента. Нажмите «Обновить предложение».</p>
+          <p v-if="changed" class="text-warning">{{ $t("Просчёт изменился: клиент видит") }} {{ offer.publishedVariants!.map((v) => formatUAH(v.total)).join(", ") }}. {{ $t("Обновите предложение.") }}</p>
+          <p v-if="unsent" class="text-warning">{{ $t("Изменения ещё не у клиента. Нажмите «Обновить предложение».") }}</p>
           <div v-else class="grid grid-cols-2 gap-2">
-            <Button variant="outline" size="sm" @click="copy"><LinkIcon />Скопировать</Button>
-            <Button variant="outline" size="sm" as="a" :href="link" target="_blank" rel="noopener"><ExternalLink />Открыть</Button>
+            <Button variant="outline" size="sm" @click="copy"><LinkIcon />{{ $t("Скопировать") }}</Button>
+            <Button variant="outline" size="sm" as="a" :href="link" target="_blank" rel="noopener"><ExternalLink />{{ $t("Открыть") }}</Button>
           </div>
         </div>
 
         <Button :disabled="sending" @click="send">
           <Loader2 v-if="sending" class="animate-spin" /><LinkIcon v-else />
-          {{ sending ? "Готовим…" : offer.token ? "Обновить предложение" : "Создать и скопировать ссылку" }}
+          {{ sending ? $t("Готовим…") : offer.token ? $t("Обновить предложение") : $t("Создать и скопировать ссылку") }}
         </Button>
       </template>
     </DialogContent>

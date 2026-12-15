@@ -1,5 +1,6 @@
 import axios from "axios";
 import { ApiUrl } from "@/services/api";
+import { tr } from "@/i18n";
 
 // Экраны владельца «Аналитика» и «Настройки».
 export interface Row {
@@ -106,7 +107,7 @@ export const saveSettings = (body: {
 export async function downloadExport(from: string, to: string, type: "orders" | "payments") {
   const { data } = await axios.get<Blob>(`${ApiUrl}/owner/analytics/export`, { params: { from, to, type }, responseType: "blob" });
   const url = URL.createObjectURL(data);
-  const a = Object.assign(document.createElement("a"), { href: url, download: `${type === "orders" ? "заказы" : "оплаты"}_${from}_${to}.csv` });
+  const a = Object.assign(document.createElement("a"), { href: url, download: `${type === "orders" ? tr("заказы") : tr("оплаты")}_${from}_${to}.csv` });
   a.click();
   URL.revokeObjectURL(url);
 }

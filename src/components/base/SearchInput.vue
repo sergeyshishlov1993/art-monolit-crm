@@ -15,7 +15,7 @@ const model = defineModel<string | null>();
       v-if="model"
       type="button"
       class="text-muted-foreground hover:text-foreground absolute top-1/2 right-2 grid size-6 -translate-y-1/2 place-items-center rounded-md"
-      aria-label="Очистить поиск"
+      :aria-label="$t('Очистить поиск')"
       @click="model = ''"
     >
       <X class="size-5" />

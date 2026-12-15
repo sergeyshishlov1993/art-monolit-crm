@@ -26,6 +26,7 @@ import type {
   OwnerUsersResponse,
   Store,
 } from "@/types/api";
+import { tr } from "@/i18n";
 
 // Вариант магазина для q-select: «Все магазины» (id: null) + магазины с бэка
 export type StoreOption = { id: string | null; name: string | null };
@@ -78,7 +79,7 @@ export const useOwner = defineStore("owner", () => {
     {
       name: "accountNumber",
       required: true,
-      label: "Номер",
+      label: tr("Номер"),
       align: "left",
       field: "accountNumber",
       sortable: true,
@@ -87,7 +88,7 @@ export const useOwner = defineStore("owner", () => {
     {
       name: "name",
       align: "left",
-      label: "Имя пользователя",
+      label: tr("Имя пользователя"),
       field: "name",
       sortable: true,
       style: "width: 50px",
@@ -96,7 +97,7 @@ export const useOwner = defineStore("owner", () => {
     {
       name: "password",
       align: "left",
-      label: "Пароль",
+      label: tr("Пароль"),
       field: "password",
       style: "width: 50px",
     },
@@ -104,7 +105,7 @@ export const useOwner = defineStore("owner", () => {
     {
       name: "address",
       align: "left",
-      label: "Адрес",
+      label: tr("Адрес"),
       field: "address",
       style: "width: 100px",
     },
@@ -112,14 +113,14 @@ export const useOwner = defineStore("owner", () => {
     {
       name: "role",
       align: "left",
-      label: "Роль",
+      label: tr("Роль"),
       field: "role",
       style: "width: 100px",
     },
 
     {
       name: "createdAt",
-      label: "Дата",
+      label: tr("Дата"),
       align: "left",
       field: (row: UserTableRow) => new Date(row.createdAt).getTime(),
       sortable: true,
@@ -129,7 +130,7 @@ export const useOwner = defineStore("owner", () => {
 
     {
       name: "delete",
-      label: "Действия",
+      label: tr("Действия"),
       align: "left",
       field: "delete",
       style: "width: 50px",
@@ -139,7 +140,7 @@ export const useOwner = defineStore("owner", () => {
     {
       name: "accountNumber",
       required: true,
-      label: "Номер",
+      label: tr("Номер"),
       align: "left",
       field: "accountNumber",
       sortable: true,
@@ -149,7 +150,7 @@ export const useOwner = defineStore("owner", () => {
     {
       name: "name",
       align: "left",
-      label: "Роль",
+      label: tr("Роль"),
       field: "name",
       sortable: true,
       style: "width: 100px",
@@ -158,7 +159,7 @@ export const useOwner = defineStore("owner", () => {
     {
       name: "arrival",
       align: "left",
-      label: "Приход",
+      label: tr("Приход"),
       field: "arrival",
       sortable: true,
       style: "width: 50px",
@@ -167,7 +168,7 @@ export const useOwner = defineStore("owner", () => {
     {
       name: "calculation",
       align: "left",
-      label: "Просчет",
+      label: tr("Просчет"),
       field: "calculation",
       sortable: true,
       style: "width: 50px",
@@ -176,7 +177,7 @@ export const useOwner = defineStore("owner", () => {
     {
       name: "orders",
       align: "left",
-      label: "Заказы",
+      label: tr("Заказы"),
       field: "orders",
       sortable: true,
       style: "width: 50px",
@@ -185,7 +186,7 @@ export const useOwner = defineStore("owner", () => {
     {
       name: "can_write_orders",
       align: "left",
-      label: "Может вносить заказы",
+      label: tr("Может вносить заказы"),
       field: "can_write_orders",
       sortable: true,
       style: "width: 50px",
@@ -194,7 +195,7 @@ export const useOwner = defineStore("owner", () => {
     {
       name: "can_delete_orders",
       align: "left",
-      label: "Архивация и отмена заказов",
+      label: tr("Архивация и отмена заказов"),
       field: "can_delete_orders",
       sortable: true,
       style: "width: 50px",
@@ -203,7 +204,7 @@ export const useOwner = defineStore("owner", () => {
     {
       name: "defective",
       align: "left",
-      label: "Брак",
+      label: tr("Брак"),
       field: "defective",
       sortable: true,
       style: "width: 50px",
@@ -212,7 +213,7 @@ export const useOwner = defineStore("owner", () => {
     {
       name: "materials",
       align: "left",
-      label: "Расходники",
+      label: tr("Расходники"),
       field: "materials",
       sortable: true,
       style: "width: 50px",
@@ -221,7 +222,7 @@ export const useOwner = defineStore("owner", () => {
     {
       name: "warehouse",
       align: "left",
-      label: "Склад",
+      label: tr("Склад"),
       field: "warehouse",
       sortable: true,
       style: "width: 50px",
@@ -230,7 +231,7 @@ export const useOwner = defineStore("owner", () => {
     {
       name: "docs_dev",
       align: "left",
-      label: "Документация разработчика",
+      label: tr("Документация разработчика"),
       field: "docs_dev",
       sortable: true,
       style: "width: 50px",
@@ -238,7 +239,7 @@ export const useOwner = defineStore("owner", () => {
 
     {
       name: "createdAt",
-      label: "Дата",
+      label: tr("Дата"),
       align: "left",
       field: (row: RoleRow) => new Date(row.createdAt).getTime(),
       sortable: true,
@@ -248,7 +249,7 @@ export const useOwner = defineStore("owner", () => {
 
     {
       name: "delete",
-      label: "Действия",
+      label: tr("Действия"),
       align: "left",
       field: "delete",
       style: "width: 50px",
@@ -258,7 +259,7 @@ export const useOwner = defineStore("owner", () => {
     {
       name: "accountNumber",
       required: true,
-      label: "Номер",
+      label: tr("Номер"),
       align: "left",
       field: "accountNumber",
       sortable: true,
@@ -267,7 +268,7 @@ export const useOwner = defineStore("owner", () => {
     {
       name: "name",
       align: "left",
-      label: "Адрес магазина",
+      label: tr("Адрес магазина"),
       field: "name",
       sortable: true,
       style: "width: 50px",
@@ -275,14 +276,14 @@ export const useOwner = defineStore("owner", () => {
     {
       name: "phone",
       align: "left",
-      label: "Телефон для клиентов",
+      label: tr("Телефон для клиентов"),
       field: "phone",
       style: "width: 50px",
     },
 
     {
       name: "createdAt",
-      label: "Дата",
+      label: tr("Дата"),
       align: "left",
       field: (row: StoreTableRow) => new Date(row.createdAt).getTime(),
       sortable: true,
@@ -292,7 +293,7 @@ export const useOwner = defineStore("owner", () => {
 
     {
       name: "delete",
-      label: "Действия",
+      label: tr("Действия"),
       align: "left",
       field: "delete",
       style: "width: 50px",
@@ -341,7 +342,7 @@ export const useOwner = defineStore("owner", () => {
   async function createUser(data: OwnerCreateUserRequest) {
     try {
       await axios.post<OwnerCreateUserResponse>(`${ApiUrl}/owner/create-user`, data);
-      notifyCreated("Пользователь создан !");
+      notifyCreated(tr("Пользователь создан !"));
       await getAllUsers();
       return true;
     } catch (err) {
@@ -352,7 +353,7 @@ export const useOwner = defineStore("owner", () => {
   async function createRole(data: OwnerCreateRoleRequest) {
     try {
       await axios.post<OwnerCreateRoleResponse>(`${ApiUrl}/owner/create-role-with-permissions`, data);
-      notifyCreated("Роль успешно создана !");
+      notifyCreated(tr("Роль успешно создана !"));
       await getAllRows();
       return true;
     } catch (err) {
@@ -363,7 +364,7 @@ export const useOwner = defineStore("owner", () => {
   async function createStore(data: OwnerCreateStoreRequest) {
     try {
       await axios.post<OwnerCreateStoreResponse>(`${ApiUrl}/owner/create-store`, data);
-      notifyCreated("Магазин добавлен!");
+      notifyCreated(tr("Магазин добавлен!"));
       await getAllStores();
       return true;
     } catch (err) {
@@ -432,7 +433,7 @@ export const useOwner = defineStore("owner", () => {
           value, // расхождение с бэком: value бэк не читает
         } satisfies OwnerUpdateRolePermissionsRequest & { value: unknown });
 
-        toast.success("Роль успешно изменина !");
+        toast.success(tr("Роль успешно изменина !"));
       }
     } catch (error) {
       console.error("Error updating permission:", error);
@@ -444,7 +445,7 @@ export const useOwner = defineStore("owner", () => {
         await axios.delete<OwnerDeleteRoleResponse>(`${ApiUrl}/owner/delete-role/${row.id}`);
         rowsRole.value = rowsRole.value.filter((r) => r.id !== row.id);
 
-        toast.success("Удалено !");
+        toast.success(tr("Удалено !"));
       } catch (error) {
         console.error("Error deleting role:", error);
       }
@@ -456,7 +457,7 @@ export const useOwner = defineStore("owner", () => {
   async function endSessions(row: UserTableRow) {
     try {
       await axios.delete(`${ApiUrl}/owner/user-sessions/${row.id}`);
-      toast.success("Сеансы завершены");
+      toast.success(tr("Сеансы завершены"));
     } catch (error) {
       console.error("Error ending sessions:", error);
     }
@@ -466,7 +467,7 @@ export const useOwner = defineStore("owner", () => {
       try {
         await axios.delete<OwnerDeleteUserResponse>(`${ApiUrl}/owner/delete-user/${row.id}`);
         rowsUser.value = rowsUser.value.filter((r) => r.id !== row.id);
-        toast.success("Удалено !");
+        toast.success(tr("Удалено !"));
       } catch (error) {
         console.error("Error deleting role:", error);
       }
@@ -480,7 +481,7 @@ export const useOwner = defineStore("owner", () => {
       try {
         await axios.delete<OwnerDeleteStoreResponse>(`${ApiUrl}/owner/delete-store/${row.id}`);
         rowsStores.value = rowsStores.value.filter((r) => r.id !== row.id);
-        toast.success("Удалено !");
+        toast.success(tr("Удалено !"));
       } catch (error) {
         console.error("Error deleting role:", error);
       }
@@ -501,7 +502,7 @@ export const useOwner = defineStore("owner", () => {
         }
       );
 
-      toast.success("Пользователь обновлен !");
+      toast.success(tr("Пользователь обновлен !"));
 
       return response.data;
     } catch (err) {
@@ -519,7 +520,7 @@ export const useOwner = defineStore("owner", () => {
         }
       );
 
-      toast.success("Адрес магазина обновлен !");
+      toast.success(tr("Адрес магазина обновлен !"));
 
       return response.data;
     } catch (err) {

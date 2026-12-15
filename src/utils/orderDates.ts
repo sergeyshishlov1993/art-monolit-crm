@@ -1,3 +1,5 @@
+import { tr } from "@/i18n";
+
 // Сроки заказа: даты без времени (ГГГГ-ММ-ДД), «сегодня» — по Киеву.
 type Dates = { status?: string | null; archivedAt?: string | null; readyDate?: string | null; installDate?: string | null; installTime?: string | null };
 
@@ -10,8 +12,8 @@ export function orderDates(order: Dates, today = kyivToday()) {
   const item = (label: string, day: string | null | undefined, done: boolean, time?: string | null) =>
     day ? [{ label, day: [formatDay(day), time].filter(Boolean).join(" "), overdue: !done && day < today }] : [];
   return [
-    ...item("Готовность", order.readyDate, closed || order.status === "installation"),
-    ...item("Установка", order.installDate, closed, order.installTime),
+    ...item(tr("Готовность"), order.readyDate, closed || order.status === "installation"),
+    ...item(tr("Установка"), order.installDate, closed, order.installTime),
   ];
 }
 

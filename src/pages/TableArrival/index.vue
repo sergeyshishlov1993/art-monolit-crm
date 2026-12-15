@@ -30,8 +30,8 @@ const transfer = async () => {
 <template>
   <div class="page">
     <div class="page-header">
-      <SearchInput v-model="searchQuery" placeholder="Поиск по приходу" />
-      <Button @click="showAdd = true"><Plus />Добавить</Button>
+      <SearchInput v-model="searchQuery" :placeholder="$t('Поиск по приходу')" />
+      <Button @click="showAdd = true"><Plus />{{ $t("Добавить") }}</Button>
     </div>
 
     <app-table
@@ -40,7 +40,7 @@ const transfer = async () => {
       :rows="storeArrival.rows"
       :columns="storeArrival.columns"
       row-key="id"
-      no-data-label="Приход пуст"
+      :no-data-label="$t('Приход пуст')"
     >
       <template #body-cell-accountNumber="{ pageIndex }">{{ pageIndex + 1 }}</template>
 
@@ -60,21 +60,21 @@ const transfer = async () => {
       <template #body-cell-delete="{ row }">
         <div class="flex items-center gap-1">
           <SaveButton :changed="row.isChanged" @click="storeArrival.handleUpdate(row)" />
-          <IconButton :icon="Trash2" label="Удалить" danger @click="confirmDelete(`Удалить «${row.name || 'строку'}»?`, () => storeArrival.handleDelete(row))" />
+          <IconButton :icon="Trash2" :label="$t('Удалить')" danger @click="confirmDelete($t('Удалить «{0}»?', [row.name || $t('строку')]), () => storeArrival.handleDelete(row))" />
         </div>
       </template>
     </app-table>
 
     <div class="flex flex-wrap justify-end gap-2 border-t pt-4">
-      <Button variant="ghost" class="text-destructive hover:text-destructive" @click="clearTableArrival()"><Eraser />Очистить</Button>
+      <Button variant="ghost" class="text-destructive hover:text-destructive" @click="clearTableArrival()"><Eraser />{{ $t("Очистить") }}</Button>
       <Button :disabled="storeArrival.hasUnsavedChanges || !storeArrival.rows.length || transferring" @click="transfer">
-        <Loader2 v-if="transferring" class="animate-spin" /><PackagePlus v-else />Внести в склад
+        <Loader2 v-if="transferring" class="animate-spin" /><PackagePlus v-else />{{ $t("Внести в склад") }}
       </Button>
     </div>
 
     <AddItemDialog
       v-model="showAdd"
-      title="Новый приход"
+      :title="$t('Новый приход')"
       :fields="addFields"
       :required="['name', 'length', 'width', 'thickness', 'quantity']"
       :save="storeArrival.createItem"

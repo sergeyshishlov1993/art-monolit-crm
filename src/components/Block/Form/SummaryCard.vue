@@ -12,7 +12,7 @@ defineProps<{ total: string }>();
       <span class="bg-secondary text-foreground grid size-9 shrink-0 place-items-center rounded-lg border">
         <Wallet class="size-5" />
       </span>
-      <h3 class="text-[15px] leading-tight font-semibold">Итог</h3>
+      <h3 class="text-[15px] leading-tight font-semibold">{{ $t("Итог") }}</h3>
     </div>
 
     <div v-if="$slots.default" class="flex flex-col gap-3 text-sm">
@@ -20,7 +20,7 @@ defineProps<{ total: string }>();
     </div>
 
     <div class="flex items-end justify-between gap-3 border-t pt-4">
-      <span class="text-muted-foreground text-sm">Итого</span>
+      <span class="text-muted-foreground text-sm">{{ $t("Итого") }}</span>
       <span class="text-success text-[28px] leading-none font-semibold tabular-nums">{{ total }} ₴</span>
     </div>
 

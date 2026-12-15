@@ -1,5 +1,6 @@
 import { downloadPdf } from "@/utils/pdf";
 import { useMaterials } from "@/stores/Materials";
+import { dateLocale, tr } from "@/i18n";
 
 export function useMaterialsPDF() {
   const storeMaterials = useMaterials();
@@ -8,7 +9,7 @@ export function useMaterialsPDF() {
     const docDefinition = {
       content: [
         {
-          text: `Заказ ${storeMaterials.getCurrentDate()}`,
+          text: tr("Заказ {0}", [storeMaterials.getCurrentDate()]),
           style: "header",
           alignment: "center",
         },
@@ -18,13 +19,13 @@ export function useMaterialsPDF() {
             widths: ["*", "*", "*", "*", "*", "*", "*"],
             body: [
               [
-                "Номер",
-                "Название",
-                "Длина",
-                "Ширина",
-                "Толщина",
-                "Вес",
-                "Количество",
+                tr("Номер"),
+                tr("Название"),
+                tr("Длина"),
+                tr("Ширина"),
+                tr("Толщина"),
+                tr("Вес"),
+                tr("Количество"),
               ],
               ...storeMaterials.rows.map((row, index) => [
                 index + 1,
@@ -40,9 +41,9 @@ export function useMaterialsPDF() {
           layout: "grid",
         },
         {
-          text: `Общий вес ${storeMaterials
+          text: tr("Общий вес {0} кг", [storeMaterials
             .calculateTotalWeight()
-            .toLocaleString("ru-RU")} кг`,
+            .toLocaleString(dateLocale)]),
           style: "header",
           alignment: "right",
           margin: [0, 10, 0, 5],
@@ -55,7 +56,7 @@ export function useMaterialsPDF() {
       defaultStyle: { fontSize: 12 },
     };
 
-    downloadPdf(docDefinition, `Заказ ${storeMaterials.getCurrentDate()} .pdf`);
+    downloadPdf(docDefinition, tr("Заказ {0} .pdf", [storeMaterials.getCurrentDate()]));
   }
 
   return {

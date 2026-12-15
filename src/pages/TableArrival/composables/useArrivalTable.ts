@@ -1,5 +1,6 @@
 import { ref, onMounted } from "vue";
 import { useArrival } from "@/stores/Arrival";
+import { dateLocale } from "@/i18n";
 
 export function useArrivalTable() {
   const storeArrival = useArrival();
@@ -16,7 +17,7 @@ export function useArrivalTable() {
 
   function formatDate(dateString: string | number | Date) {
     const date = new Date(dateString);
-    return date.toLocaleDateString("ru-RU", {
+    return date.toLocaleDateString(dateLocale, {
       day: "2-digit",
       month: "2-digit",
       year: "numeric",

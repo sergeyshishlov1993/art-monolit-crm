@@ -31,6 +31,7 @@ const isProcessing = ref(false);
 
 import { variantOf } from "@/utils/variants";
 import { useValidation } from "@/composables/useValidation";
+import { tr } from "@/i18n";
 
 export function useOrderManagement(
   dataTable: CreateOrderDataTable,
@@ -104,7 +105,7 @@ export function useOrderManagement(
     isProcessing.value = true;
 
     if (finalPrice.value < 0) {
-      toast.error("Скидка и предоплата больше суммы заказа");
+      toast.error(tr("Скидка и предоплата больше суммы заказа"));
       isProcessing.value = false;
       return;
     }
@@ -115,7 +116,7 @@ export function useOrderManagement(
       return;
     }
 
-    if (!validationTable(dataTable.rowsDead, "Умерший")) {
+    if (!validationTable(dataTable.rowsDead, tr("Умерший"))) {
       isProcessing.value = false;
       console.warn("❌ Валидация не пройдена!");
       return;

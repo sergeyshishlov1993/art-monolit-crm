@@ -9,6 +9,7 @@ import DialogHead from "@/components/base/DialogHead.vue";
 import { Loader2, PhoneCalling } from "@/lib/icons";
 import { ApiUrl } from "@/services/api";
 import type { PreOrder } from "@/types/api";
+import { tr } from "@/i18n";
 
 // «Перезвонить»: в назначенное время автору просчёта придёт уведомление в колокольчик.
 const props = defineProps<{ row: PreOrder | null }>();
@@ -20,9 +21,9 @@ const pad = (n: number) => String(n).padStart(2, "0");
 const local = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 // Быстрый выбор: через N дней в 10:00
 const QUICK = [
-  { label: "Завтра", days: 1 },
-  { label: "Через 3 дня", days: 3 },
-  { label: "Через неделю", days: 7 },
+  { label: tr("Завтра"), days: 1 },
+  { label: tr("Через 3 дня"), days: 3 },
+  { label: tr("Через неделю"), days: 7 },
 ];
 const inDays = (days: number) => {
   const d = new Date();
@@ -42,13 +43,13 @@ watch(
 );
 
 async function save(clear = false) {
-  if (!clear && !at.value) return toast.error("Выберите дату");
+  if (!clear && !at.value) return toast.error(tr("Выберите дату"));
   busy.value = true;
   try {
     const body = { at: clear ? null : new Date(at.value).toISOString() };
     const { data } = await axios.put<{ callbackAt: string | null }>(`${ApiUrl}/pre-orders/callback/${props.row!.id}`, body);
     emit("saved", data.callbackAt);
-    toast.success(clear ? "Напоминание убрано" : "Напомним в колокольчике");
+    toast.success(clear ? tr("Напоминание убрано") : tr("Напомним в колокольчике"));
     emit("close");
   } catch {
     // текст ошибки показывает общий перехватчик axios
@@ -61,14 +62,14 @@ async function save(clear = false) {
 <template>
   <Dialog :open="!!row" @update:open="(open) => !open && emit('close')">
     <DialogContent class="sm:max-w-md">
-      <DialogHead :icon="PhoneCalling" title="Перезвонить клиенту" :description="row?.name || 'Просчёт'" />
+      <DialogHead :icon="PhoneCalling" :title="$t('Перезвонить клиенту')" :description="row?.name || $t('Просчёт')" />
       <div class="flex flex-wrap gap-2">
         <Button v-for="q in QUICK" :key="q.days" type="button" size="sm" variant="secondary" @click="inDays(q.days)">{{ q.label }}</Button>
       </div>
-      <Input v-model="at" type="datetime-local" class="dark:[color-scheme:dark]" aria-label="Когда напомнить" />
+      <Input v-model="at" type="datetime-local" class="dark:[color-scheme:dark]" :aria-label="$t('Когда напомнить')" />
       <DialogFooter class="gap-2">
-        <Button v-if="row?.callbackAt" variant="ghost" :disabled="busy" @click="save(true)">Убрать напоминание</Button>
-        <Button :disabled="busy" @click="save()"><Loader2 v-if="busy" class="animate-spin" />Напомнить</Button>
+        <Button v-if="row?.callbackAt" variant="ghost" :disabled="busy" @click="save(true)">{{ $t("Убрать напоминание") }}</Button>
+        <Button :disabled="busy" @click="save()"><Loader2 v-if="busy" class="animate-spin" />{{ $t("Напомнить") }}</Button>
       </DialogFooter>
     </DialogContent>
   </Dialog>

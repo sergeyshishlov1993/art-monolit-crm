@@ -15,10 +15,10 @@ const emit = defineEmits<{ "update:modelValue": [value: string | null] }>();
     @update:model-value="(v) => emit('update:modelValue', v === ALL ? null : String(v))"
   >
     <div class="status-tabs min-w-0 overflow-x-auto">
-      <TabsList aria-label="Статус">
-        <TabsTrigger :value="ALL" class="h-full flex-none px-3.5">Все</TabsTrigger>
+      <TabsList :aria-label="$t('Статус')">
+        <TabsTrigger :value="ALL" class="h-full flex-none px-3.5">{{ $t("Все") }}</TabsTrigger>
         <TabsTrigger v-for="opt in options" :key="opt.value" :value="opt.value" class="h-full flex-none px-3.5">
-          <span v-if="dots" class="status-dot size-2 rounded-full" :class="`status-${opt.value}`" />{{ opt.label }}
+          <span v-if="dots" class="status-dot size-2 rounded-full" :class="`status-${opt.value}`" />{{ $td(opt.label) }}
         </TabsTrigger>
       </TabsList>
     </div>

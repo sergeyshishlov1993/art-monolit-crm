@@ -7,7 +7,7 @@
             <IconButton
               v-if="col.name === 'expand'"
               :icon="expanded.has(row.id) ? ChevronUp : ChevronDown"
-              :label="expanded.has(row.id) ? 'Свернуть' : 'Подробнее'"
+              :label="expanded.has(row.id) ? $t('Свернуть') : $t('Подробнее')"
               @click.stop="toggle(row.id)"
             />
             <template v-else>{{ row[col.field as string] }}</template>
@@ -17,12 +17,12 @@
         <TableRow v-show="expanded.has(row.id)" class="hover:bg-transparent">
           <TableCell :colspan="cols.length" class="whitespace-normal">
             <div class="text-muted-foreground grid gap-1 px-3 py-2">
-              <p><strong class="text-foreground">Детали заказа</strong></p>
-              <p>Имя: {{ row.firstName }} {{ row.secondName }}</p>
-              <p>Телефон: {{ row.phone }}</p>
-              <p>Адрес: {{ row.address }}</p>
-              <p>Комментарий: {{ row.comment }}</p>
-              <p>Дата создания: {{ row.createdAt }}</p>
+              <p><strong class="text-foreground">{{ $t("Детали заказа") }}</strong></p>
+              <p>{{ $t("Имя:") }} {{ row.firstName }} {{ row.secondName }}</p>
+              <p>{{ $t("Телефон:") }} {{ row.phone }}</p>
+              <p>{{ $t("Адрес:") }} {{ row.address }}</p>
+              <p>{{ $t("Комментарий:") }} {{ row.comment }}</p>
+              <p>{{ $t("Дата создания:") }} {{ row.createdAt }}</p>
             </div>
           </TableCell>
         </TableRow>
@@ -38,6 +38,7 @@ import { TableCell, TableRow } from "@/components/ui/table";
 import IconButton from "@/components/base/IconButton.vue";
 import type { TableColumn } from "@/types/table";
 import type { ReadOrderCustomer } from "../../composables/useOrderData";
+import { dateLocale, tr } from "@/i18n";
 
 // rows не обязательный, как и раньше; useOrderTabs передаёт его всегда
 const props = defineProps<{
@@ -52,12 +53,12 @@ const toggle = (id: unknown) => {
 
 const columns = ref<TableColumn[]>([
   { name: "expand", label: "", classes: "w-12" },
-  { name: "firstName", align: "left", label: "Имя", field: "firstName" },
-  { name: "secondName", align: "left", label: "Фамилия", field: "secondName" },
-  { name: "phone", align: "left", label: "Телефон", field: "phone" },
-  { name: "address", align: "left", label: "Адрес", field: "address" },
-  { name: "comment", align: "left", label: "Комментарий", field: "comment", classes: "max-w-[150px] truncate" },
-  { name: "createdAt", align: "left", label: "Дата создания", field: "createdAt" },
+  { name: "firstName", align: "left", label: tr("Имя"), field: "firstName" },
+  { name: "secondName", align: "left", label: tr("Фамилия"), field: "secondName" },
+  { name: "phone", align: "left", label: tr("Телефон"), field: "phone" },
+  { name: "address", align: "left", label: tr("Адрес"), field: "address" },
+  { name: "comment", align: "left", label: tr("Комментарий"), field: "comment", classes: "max-w-[150px] truncate" },
+  { name: "createdAt", align: "left", label: tr("Дата создания"), field: "createdAt" },
 ]);
 
 const data = computed(() => {
@@ -69,7 +70,7 @@ const data = computed(() => {
       phone: props.rows!.phone,
       address: props.rows!.address,
       comment: props.rows!.comment,
-      createdAt: props.rows!.createdAt ? props.rows!.createdAt.toLocaleString("ru-RU") : "",
+      createdAt: props.rows!.createdAt ? props.rows!.createdAt.toLocaleString(dateLocale) : "",
     },
   ];
 });

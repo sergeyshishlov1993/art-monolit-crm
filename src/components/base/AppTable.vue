@@ -9,6 +9,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { pending } from "@/services/loading";
 import { useSmoothLoading } from "@/composables/useSmoothLoading";
 import type { TableColumn } from "@/types/table";
+import { tr } from "@/i18n";
 
 type Row = Record<string, any>;
 
@@ -33,7 +34,7 @@ const props = withDefaults(
     noDataLabel?: string;
     rowClass?: (row: Row) => string | false | null | undefined;
   }>(),
-  { rowKey: "id", loading: undefined, noDataLabel: "Нет данных", rowClass: undefined }
+  { rowKey: "id", loading: undefined, noDataLabel: tr("Нет данных"), rowClass: undefined }
 );
 const emit = defineEmits<{ request: [{ pagination: TablePagination }] }>();
 const model = defineModel<TablePagination>("pagination");
@@ -98,7 +99,7 @@ const firstIndex = computed(() => (isServer.value || !pg.value.rowsPerPage ? 0 :
 
 const rangeLabel = computed(() => {
   const from = (page.value - 1) * perPage.value + 1;
-  return `${from}–${Math.min(page.value * perPage.value, total.value)} из ${total.value}`;
+  return tr("{0}–{1} из {2}", [from, Math.min(page.value * perPage.value, total.value), total.value]);
 });
 // Номера страниц: первая, последняя и соседние с текущей, между ними «…»
 const pages = computed(() => {
@@ -205,23 +206,23 @@ const skeletonKind = (col: TableColumn, c: number) =>
     <div v-if="!hideBottom && total" class="text-muted-foreground flex flex-wrap items-center justify-between gap-3 text-sm">
       <div class="flex items-center gap-2">
         <span class="tabular-nums">{{ rangeLabel }}</span>
-        <span>· строк на странице</span>
+        <span>· {{ $t("строк на странице") }}</span>
         <DropdownMenu>
           <DropdownMenuTrigger as-child>
             <Button variant="secondary" size="sm" class="h-8 gap-1 rounded-lg px-2.5">
-              {{ pg.rowsPerPage || "Все" }}<ChevronDown class="size-3.5" />
+              {{ pg.rowsPerPage || $t("Все") }}<ChevronDown class="size-3.5" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">
             <DropdownMenuItem v-for="n in [10, 25, 50, 0]" :key="n" @select="setPagination({ rowsPerPage: n, page: 1 })">
-              {{ n || "Все" }}
+              {{ n || $t("Все") }}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
 
-      <nav v-if="pageCount > 1" class="flex items-center gap-1.5" aria-label="Страницы">
-        <Button variant="ghost" size="icon-sm" aria-label="Предыдущая страница" :disabled="page <= 1" @click="setPagination({ page: page - 1 })">
+      <nav v-if="pageCount > 1" class="flex items-center gap-1.5" :aria-label="$t('Страницы')">
+        <Button variant="ghost" size="icon-sm" :aria-label="$t('Предыдущая страница')" :disabled="page <= 1" @click="setPagination({ page: page - 1 })">
           <ChevronLeft />
         </Button>
         <template v-for="(p, i) in pages" :key="i">
@@ -241,7 +242,7 @@ const skeletonKind = (col: TableColumn, c: number) =>
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label="Следующая страница"
+          :aria-label="$t('Следующая страница')"
           :disabled="page >= pageCount"
           @click="setPagination({ page: page + 1 })"
         >

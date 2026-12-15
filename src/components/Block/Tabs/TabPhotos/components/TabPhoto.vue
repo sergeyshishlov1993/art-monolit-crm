@@ -4,11 +4,11 @@
       <div v-if="props.canWrite" class="flex flex-wrap items-center justify-end gap-2">
         <input ref="fileInput" type="file" multiple :accept="accept" class="sr-only" tabindex="-1" @change="onFileChange" />
         <Button v-if="previewUrls.length" variant="ghost" class="text-muted-foreground" @click="clearPreviews">
-          <X class="size-5" />Очистить превью
+          <X class="size-5" />{{ $t("Очистить превью") }}
         </Button>
         <Button variant="outline" :disabled="uploading" @click="fileInput?.click()">
-          <template v-if="uploading"><Loader2 class="animate-spin" />Загрузка {{ uploadPercent }}%</template>
-          <template v-else><Paperclip />Выберите файлы</template>
+          <template v-if="uploading"><Loader2 class="animate-spin" />{{ $t("Загрузка") }} {{ uploadPercent }}%</template>
+          <template v-else><Paperclip />{{ $t("Выберите файлы") }}</template>
         </Button>
       </div>
 
@@ -53,6 +53,7 @@ import PhotoCard from "./PhotoCard.vue";
 import { uploadToS3 } from "@/services/upload";
 import type { OrderFormPhoto } from "@/stores/Orders";
 import type { PhotoType } from "@/pages/TableCreateOrder/composables/useOrderManagement";
+import { tr } from "@/i18n";
 
 // объявление рантаймовое: из типа PhotoType компилятор не выводит String для type
 const props = defineProps({
@@ -141,7 +142,7 @@ const onFileChange = async () => {
       console.error("Ошибка загрузки файла:", error);
       const item = card();
       if (item) item.error = true;
-      toast.error(`Не удалось загрузить «${file.name}»`);
+      toast.error(tr("Не удалось загрузить «{0}»", [file.name]));
 
       if (error.response) {
         console.log("❌ Статус код:", error.response.status);

@@ -6,6 +6,7 @@ import { logout } from "@/services/authService";
 import router from "@/router";
 import { pending } from "@/services/loading";
 import type { ErrorResponse, MessageResponse, RefreshRequest, RefreshResponse } from "@/types/api";
+import { tr, trData } from "@/i18n";
 
 // Конфиг с пометкой повтора после refresh
 type RetryConfig = InternalAxiosRequestConfig & { _retried?: boolean };
@@ -37,7 +38,7 @@ axios.interceptors.response.use((response) => {
   if (!isApi(config) || config.url!.includes("/auth/")) throw error;
   if (response?.status !== 401 || config._retried) {
     // Единый тост для любой ошибки API — в компонентах свои тосты ошибок не нужны.
-    toast.error(response?.data?.message || response?.data?.error || "Сервер недоступен");
+    toast.error(trData(response?.data?.message || response?.data?.error) || tr("Сервер недоступен"));
     throw error;
   }
 

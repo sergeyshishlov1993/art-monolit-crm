@@ -11,7 +11,7 @@
     <template #body-cell-delete="{ row }">
       <div class="flex items-center gap-1">
         <SaveButton :changed="row.isChanged" @click="storeOwner.updateStore(row)" />
-        <IconButton :icon="Trash2" label="Удалить" danger @click="confirmDelete(`Удалить магазин «${row.name}»?`, () => storeOwner.handleDeleteStores(row))" />
+        <IconButton :icon="Trash2" :label="$t('Удалить')" danger @click="confirmDelete($t('Удалить магазин «{0}»?', [row.name]), () => storeOwner.handleDeleteStores(row))" />
       </div>
     </template>
   </app-table>

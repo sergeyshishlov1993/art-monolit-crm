@@ -6,13 +6,14 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { fetchSettings, saveSettings } from "@/services/ownerPanel";
 import type { BotName, Settings } from "@/services/ownerPanel";
+import { tr } from "@/i18n";
 
 // Настройки владельца. Токены ботов не показываются целиком: пустое поле — оставить как есть.
 const BOTS: { name: BotName; label: string }[] = [
-  { name: "orders", label: "Новые заказы" },
-  { name: "status", label: "Статусы заказов" },
-  { name: "warehouse", label: "Склад" },
-  { name: "client", label: "Для клиентов (статус заказа)" },
+  { name: "orders", label: tr("Новые заказы") },
+  { name: "status", label: tr("Статусы заказов") },
+  { name: "warehouse", label: tr("Склад") },
+  { name: "client", label: tr("Для клиентов (статус заказа)") },
 ];
 
 const settings = ref<Settings | null>(null);
@@ -53,7 +54,7 @@ async function save() {
       ...(clientPhone.value !== settings.value.clientPhone && { clientPhone: clientPhone.value }),
       ...(clientSite.value !== settings.value.clientSite && { clientSite: clientSite.value }),
     });
-    toast.success("Настройки сохранены");
+    toast.success(tr("Настройки сохранены"));
     await load();
   } catch (error) {
     console.error("Ошибка сохранения настроек:", error); // текст ошибки показывает общий перехватчик
@@ -65,75 +66,71 @@ async function save() {
 
 <template>
   <div class="page">
-    <p v-if="!settings" class="text-muted-foreground text-sm">Загружаем…</p>
+    <p v-if="!settings" class="text-muted-foreground text-sm">{{ $t("Загружаем…") }}</p>
     <form v-else class="grid gap-5 xl:grid-cols-2" @submit.prevent="save">
       <section class="bg-card flex flex-col gap-4 rounded-2xl border p-4">
-        <h3 class="font-medium">Telegram-боты</h3>
+        <h3 class="font-medium">{{ $t("Telegram-боты") }}</h3>
         <label v-for="b in BOTS" :key="b.name" class="flex flex-col gap-1.5 text-sm">
           <span class="flex justify-between gap-2">
             {{ b.label }}
-            <span class="text-muted-foreground text-xs">{{ settings.tokens[b.name] ? `сейчас ${settings.tokens[b.name]}` : "не задан" }}</span>
+            <span class="text-muted-foreground text-xs">{{ settings.tokens[b.name] ? $t("сейчас {0}", [settings.tokens[b.name]]) : $t("не задан") }}</span>
           </span>
-          <Input v-model="tokens[b.name]" type="password" autocomplete="off" placeholder="Новый токен от @BotFather — пусто, чтобы не менять" />
+          <Input v-model="tokens[b.name]" type="password" autocomplete="off" :placeholder="$t('Новый токен от @BotFather — пусто, чтобы не менять')" />
         </label>
         <label class="flex flex-col gap-1.5 text-sm">
-          Кому слать уведомления (ID чатов)
-          <Input v-model="chatIds" placeholder="Например: 123456789, -1001234567890" />
+          {{ $t("Кому слать уведомления (ID чатов)") }}
+          <Input v-model="chatIds" :placeholder="$t('Например: 123456789, -1001234567890')" />
           <span class="text-muted-foreground text-xs">
-            Через запятую. Пока список пуст, уведомления получит любой, кто напишет боту /start. Когда список задан, чужому чату бот
-            ответит его ID — его можно добавить сюда. Бота «Для клиентов» список не касается: на него подписываются клиенты по
-            кнопке на странице заказа.
+            {{ $t("Через запятую. Пока список пуст, уведомления получит любой, кто напишет боту /start. Когда список задан, чужому чату бот ответит его ID — его можно добавить сюда. Бота «Для клиентов» список не касается: на него подписываются клиенты по кнопке на странице заказа.") }}
           </span>
         </label>
       </section>
 
       <section class="bg-card flex flex-col gap-3 rounded-2xl border p-4">
         <div class="flex items-center justify-between gap-2">
-          <h3 class="font-medium">Мастер-промт ИИ-фото</h3>
+          <h3 class="font-medium">{{ $t("Мастер-промт ИИ-фото") }}</h3>
           <Button type="button" variant="ghost" size="sm" :disabled="prompt === settings.defaultMasterPrompt" @click="prompt = settings.defaultMasterPrompt">
-            Сбросить к стандартному
+            {{ $t("Сбросить к стандартному") }}
           </Button>
         </div>
         <Textarea v-model="prompt" rows="12" maxlength="4000" class="flex-1" />
         <span class="text-muted-foreground text-xs">
-          Сцена, погода, размеры — для каждой генерации. Лучше писать по-английски. Описание менеджера, фото участка и аксессуары
-          добавляются к нему сами.
+          {{ $t("Сцена, погода, размеры — для каждой генерации. Лучше писать по-английски. Описание менеджера, фото участка и аксессуары добавляются к нему сами.") }}
         </span>
       </section>
 
       <section class="bg-card flex flex-col gap-4 rounded-2xl border p-4">
-        <h3 class="font-medium">Заказы и просчёты</h3>
+        <h3 class="font-medium">{{ $t("Заказы и просчёты") }}</h3>
         <label class="flex flex-col gap-1.5 text-sm">
-          Заказ «застрял», если дольше, дней, в одном статусе
+          {{ $t("Заказ «застрял», если дольше, дней, в одном статусе") }}
           <Input v-model.number="stuckDays" type="number" min="1" max="365" class="w-28" />
-          <span class="text-muted-foreground text-xs">Список — в «Аналитике», каждое утро — в бот «Статусы заказов».</span>
+          <span class="text-muted-foreground text-xs">{{ $t("Список — в «Аналитике», каждое утро — в бот «Статусы заказов».") }}</span>
         </label>
         <label class="flex flex-col gap-1.5 text-sm">
-          Причины отказа по просчёту
+          {{ $t("Причины отказа по просчёту") }}
           <Textarea v-model="reasons" rows="6" />
-          <span class="text-muted-foreground text-xs">По одной в строке. Пусто — стандартный список.</span>
+          <span class="text-muted-foreground text-xs">{{ $t("По одной в строке. Пусто — стандартный список.") }}</span>
         </label>
       </section>
 
       <section class="bg-card flex flex-col gap-4 rounded-2xl border p-4">
-        <h3 class="font-medium">Страница клиента по ссылке</h3>
+        <h3 class="font-medium">{{ $t("Страница клиента по ссылке") }}</h3>
         <label class="flex flex-col gap-1.5 text-sm">
-          Общий телефон для связи
+          {{ $t("Общий телефон для связи") }}
           <Input v-model="clientPhone" type="tel" maxlength="40" placeholder="+380 67 000 00 00" />
           <span class="text-muted-foreground text-xs">
-            Клиент видит телефон магазина своего заказа («Владелец» → «Магазины»). Этот номер — для магазинов без своего
-            телефона. Пусто — не показывается.
+            {{ $t("Клиент видит телефон магазина своего заказа («Владелец» → «Магазины»). Этот номер — для магазинов без своего телефона. Пусто — не показывается.") }}
           </span>
         </label>
         <label class="flex flex-col gap-1.5 text-sm">
-          Сайт
+          {{ $t("Сайт") }}
           <Input v-model="clientSite" type="url" maxlength="200" placeholder="https://art-monolit.com.ua" />
-          <span class="text-muted-foreground text-xs">Пусто — art-monolit.com.ua. Адрес магазина берётся из заказа.</span>
+          <span class="text-muted-foreground text-xs">{{ $t("Пусто — art-monolit.com.ua. Адрес магазина берётся из заказа.") }}</span>
         </label>
       </section>
 
       <div class="flex justify-end xl:col-span-2">
-        <Button type="submit" :disabled="saving">{{ saving ? "Сохраняем…" : "Сохранить" }}</Button>
+        <Button type="submit" :disabled="saving">{{ saving ? $t("Сохраняем…") : $t("Сохранить") }}</Button>
       </div>
     </form>
   </div>

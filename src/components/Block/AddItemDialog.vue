@@ -64,7 +64,7 @@ async function submit() {
 <template>
   <Dialog v-model:open="show">
     <DialogContent class="max-h-[90vh] overflow-y-auto sm:max-w-[560px]">
-      <DialogHead :icon="AddSquare" :title="title" description="Поля со звёздочкой обязательны" />
+      <DialogHead :icon="AddSquare" :title="title" :description="$t('Поля со звёздочкой обязательны')" />
 
       <form id="add-item-form" class="grid grid-cols-1 gap-4 sm:grid-cols-2" novalidate @submit.prevent="submit">
         <template v-for="(field, i) in fields" :key="field.name">
@@ -86,7 +86,7 @@ async function submit() {
               @update:model-value="(v) => (form[field.name] = v === NONE ? null : (v as string))"
             >
               <SelectTrigger :id="`f-${field.name}`" class="w-full" :aria-invalid="errors[field.name] || undefined">
-                <SelectValue placeholder="Выберите" />
+                <SelectValue :placeholder="$t('Выберите')" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem v-for="opt in field.options" :key="opt.value ?? NONE" :value="opt.value ?? NONE">
@@ -104,15 +104,15 @@ async function submit() {
               :autofocus="i === 0"
               :aria-invalid="errors[field.name] || undefined"
             />
-            <p v-if="errors[field.name]" class="text-destructive text-xs">Обязательное поле</p>
+            <p v-if="errors[field.name]" class="text-destructive text-xs">{{ $t("Обязательное поле") }}</p>
           </div>
         </template>
       </form>
 
       <DialogFooter>
-        <Button variant="ghost" @click="show = false">Отмена</Button>
+        <Button variant="ghost" @click="show = false">{{ $t("Отмена") }}</Button>
         <Button type="submit" form="add-item-form" :disabled="saving">
-          <Loader2 v-if="saving" class="size-4" />Сохранить
+          <Loader2 v-if="saving" class="size-4" />{{ $t("Сохранить") }}
         </Button>
       </DialogFooter>
     </DialogContent>

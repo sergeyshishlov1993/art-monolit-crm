@@ -28,6 +28,7 @@ import { formatUAH } from "@/utils/money";
 import { variantsOf } from "@/utils/variants";
 import { useValidationOrder } from "./composables/useValidationOrder";
 import type { SiteLeadAttribution } from "@/stores/PreOrders";
+import { tr } from "@/i18n";
 
 const userStore = useUserStore();
 const preOrdersStore = usePreOrders();
@@ -58,7 +59,7 @@ const attributionFields = (value: SiteLeadAttribution | null) => {
   if (!value) return [];
   const city = value.city?.toLowerCase();
   return [
-    ["Місто", city === "cherkasy" ? "Черкаси" : city === "zaporizhzhia" ? "Запоріжжя" : value.city],
+    ["Місто", city === "cherkasy" ? tr("Черкаси") : city === "zaporizhzhia" ? "Запоріжжя" : value.city],
     ["UTM source", value.utmSource],
     ["UTM medium", value.utmMedium],
     ["UTM campaign", value.utmCampaign],
@@ -71,7 +72,7 @@ const { formatFinalPrice, calcTotalPrice } = usePriceCalculation(dataTable);
 const variants = useVariants(dataTable, calcTotalPrice);
 const { active: activeVariant, items: variantItems, canAdd: canAddVariant } = variants;
 const removeVariant = (n: number, label: string) =>
-  confirmDelete(`Убрать «${label}» ? После «Сохранить» его строки, ИИ-фото и макеты удалятся, вернуть их будет нельзя.`, () => variants.remove(n));
+  confirmDelete(tr("Убрать «{0}» ? После «Сохранить» его строки, ИИ-фото и макеты удалятся, вернуть их будет нельзя.", [label]), () => variants.remove(n));
 
 // Макеты, отмеченные на удаление: до «Сохранить» их можно вернуть.
 const removedMockups = ref<string[]>([]);
@@ -94,15 +95,15 @@ const { addItem, addSelectedValue, updateInput, createCell, removeItem } = useTa
 
 const { isValid } = useValidationOrder(dataTable);
 // Правила полей (как были у q-input)
-const filled = (val?: string | null) => (!!val && val.length > 0) || "Обязательное поле";
+const filled = (val?: string | null) => (!!val && val.length > 0) || tr("Обязательное поле");
 const { error, touch, validate } = useFormRules({
   name: () => filled(dataTable.customer.name),
   first_name: () => filled(dataTable.customer.first_name),
   second_name: () => filled(dataTable.customer.second_name),
   phone: () =>
-    (!dataTable.customer.phone && "Введите номер телефона") ||
+    (!dataTable.customer.phone && tr("Введите номер телефона")) ||
     phoneRegex.test(dataTable.customer.phone ?? "") ||
-    "Неверный формат номера",
+    tr("Неверный формат номера"),
   address: () => filled(dataTable.customer.address),
   comment: () => filled(dataTable.customer.comment),
 });
@@ -137,7 +138,7 @@ const loadCurrentRoute = async () => {
   const leadId = route.query.siteLeadId;
   if (leadId !== undefined && (typeof leadId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(leadId))) {
     siteLeadId.value = "invalid";
-    leadError.value = "Ссылка на заявку с сайта имеет неверный формат.";
+    leadError.value = tr("Ссылка на заявку с сайта имеет неверный формат.");
     isLoading.value = false;
     return;
   }
@@ -151,17 +152,17 @@ const loadCurrentRoute = async () => {
         await router.replace({ name: "calculate-create", query: { id: result.preOrderId, isCreated: "false" } });
         return;
       }
-      if (!result.lead) throw new Error("Заявка не найдена или уже недоступна.");
+      if (!result.lead) throw new Error(tr("Заявка не найдена или уже недоступна."));
       dataTable.customer.first_name = result.lead.firstName ?? "";
       dataTable.customer.second_name = result.lead.lastName ?? "";
       dataTable.customer.phone = result.lead.phone ?? "";
       dataTable.customer.name = result.lead.productTitle ?? "";
-      dataTable.customer.comment = [result.lead.comment?.trim(), result.lead.productUrl && `Ссылка на товар: ${result.lead.productUrl}`].filter(Boolean).join("\n\n");
+      dataTable.customer.comment = [result.lead.comment?.trim(), result.lead.productUrl && tr("Ссылка на товар: {0}", [result.lead.productUrl])].filter(Boolean).join("\n\n");
       selectedSource.value = "Сайт";
       siteAttribution.value = result.lead;
     } catch (error) {
       if (route.fullPath === path) {
-        leadError.value = "Не удалось загрузить заявку с сайта. Обновите страницу или откройте заявку повторно.";
+        leadError.value = tr("Не удалось загрузить заявку с сайта. Обновите страницу или откройте заявку повторно.");
         console.error("Не удалось загрузить заявку сайта:", error);
       }
     } finally {
@@ -197,16 +198,16 @@ onMounted(loadCurrentRoute);
   <div class="page">
     <div class="page-header">
       <div class="min-w-0">
-        <h2 class="text-xl font-semibold tracking-tight">{{ accountNumber ? `Заказ №${accountNumber}` : isOrderCreated ? "Просчёт" : "Новый просчёт" }}</h2>
+        <h2 class="text-xl font-semibold tracking-tight">{{ accountNumber ? $t("Заказ №{0}", [accountNumber]) : isOrderCreated ? $t("Просчёт") : $t("Новый просчёт") }}</h2>
         <p class="text-muted-foreground truncate text-sm">
-          Просчет {{ accountNumber || "новый"
+          {{ $t("Просчет") }} {{ accountNumber || $t("новый")
           }}<template v-if="dataTable.customer.name"> · {{ dataTable.customer.name }}</template>
         </p>
       </div>
     </div>
 
-    <section v-if="attributionFields(siteAttribution).length" class="mb-5 rounded-lg border bg-muted/20 p-3" aria-label="Источник заявки с сайта">
-      <h3 class="mb-2 text-sm font-medium">Источник заявки с сайта</h3>
+    <section v-if="attributionFields(siteAttribution).length" class="mb-5 rounded-lg border bg-muted/20 p-3" :aria-label="$t('Источник заявки с сайта')">
+      <h3 class="mb-2 text-sm font-medium">{{ $t("Источник заявки с сайта") }}</h3>
       <div class="flex gap-3">
         <SiteThumb :image-url="siteAttribution?.product?.imageUrl" :title="siteAttribution?.product?.name" :url="siteLinkIn(dataTable.customer.comment)" size="lg" />
         <dl class="grid flex-1 gap-x-4 gap-y-1 text-xs sm:grid-cols-2 lg:grid-cols-3">
@@ -223,8 +224,8 @@ onMounted(loadCurrentRoute);
 
     <div v-else class="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
       <div class="flex min-w-0 flex-col gap-5">
-        <FormSection :icon="Tag" title="Название продукта">
-          <FormField id="pre-order-name" label="Название" :icon="Tag" :error="error('name')" class="max-w-md">
+        <FormSection :icon="Tag" :title="$t('Название продукта')">
+          <FormField id="pre-order-name" :label="$t('Название')" :icon="Tag" :error="error('name')" class="max-w-md">
             <Input
               id="pre-order-name"
               v-model="dataTable.customer.name as string"
@@ -236,7 +237,7 @@ onMounted(loadCurrentRoute);
 
         <FormSection>
           <!-- Варианты: у каждого свои строки, макеты и итог -->
-          <div class="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="Варианты просчёта">
+          <div class="mb-4 flex flex-wrap items-center gap-2" role="group" :aria-label="$t('Варианты просчёта')">
             <div
               v-for="v in variantItems"
               :key="v.n"
@@ -247,11 +248,11 @@ onMounted(loadCurrentRoute);
                 <span class="font-medium">{{ v.label }}</span>
                 <span class="text-xs tabular-nums opacity-70">{{ formatUAH(v.total) }}</span>
               </button>
-              <button v-if="variantItems.length > 1" type="button" class="grid size-8 place-items-center opacity-60 hover:opacity-100" :aria-label="`Убрать ${v.label}`" @click="removeVariant(v.n, v.label)">
+              <button v-if="variantItems.length > 1" type="button" class="grid size-8 place-items-center opacity-60 hover:opacity-100" :aria-label="$t('Убрать {0}', [v.label])" @click="removeVariant(v.n, v.label)">
                 <X class="size-4" />
               </button>
             </div>
-            <Button v-if="canAddVariant" variant="ghost" size="sm" @click="variants.add"><Plus />Вариант</Button>
+            <Button v-if="canAddVariant" variant="ghost" size="sm" @click="variants.add"><Plus />{{ $t("Вариант") }}</Button>
           </div>
 
           <OrderTabs
@@ -279,9 +280,9 @@ onMounted(loadCurrentRoute);
           </transition>
         </FormSection>
 
-        <FormSection :icon="Users" title="Заказчик">
+        <FormSection :icon="Users" :title="$t('Заказчик')">
           <div class="grid gap-x-4 gap-y-[18px] sm:grid-cols-2 lg:grid-cols-3">
-            <FormField id="pre-order-first-name" label="Имя заказчика" :icon="User" :error="error('first_name')">
+            <FormField id="pre-order-first-name" :label="$t('Имя заказчика')" :icon="User" :error="error('first_name')">
               <Input
                 id="pre-order-first-name"
                 v-model="dataTable.customer.first_name as string"
@@ -289,7 +290,7 @@ onMounted(loadCurrentRoute);
                 @blur="touch('first_name')"
               />
             </FormField>
-            <FormField id="pre-order-second-name" label="Фамилия заказчика" :icon="User" :error="error('second_name')">
+            <FormField id="pre-order-second-name" :label="$t('Фамилия заказчика')" :icon="User" :error="error('second_name')">
               <Input
                 id="pre-order-second-name"
                 v-model="dataTable.customer.second_name as string"
@@ -297,7 +298,7 @@ onMounted(loadCurrentRoute);
                 @blur="touch('second_name')"
               />
             </FormField>
-            <FormField id="pre-order-phone" label="Номер телефона *" :icon="Phone" :error="error('phone')">
+            <FormField id="pre-order-phone" :label="$t('Номер телефона *')" :icon="Phone" :error="error('phone')">
               <!-- Нативное поле (вид как у Input): маска переписывает значение прямо в input -->
               <input
                 id="pre-order-phone"
@@ -312,7 +313,7 @@ onMounted(loadCurrentRoute);
             </FormField>
             <FormField
               id="pre-order-address"
-              label="Адрес доставки"
+              :label="$t('Адрес доставки')"
               :icon="MapPoint"
               :error="error('address')"
               class="lg:col-span-2"
@@ -324,17 +325,17 @@ onMounted(loadCurrentRoute);
                 @blur="touch('address')"
               />
             </FormField>
-            <FormField id="pre-order-source" label="Источник" :icon="Store">
+            <FormField id="pre-order-source" :label="$t('Источник')" :icon="Store">
               <Select v-model="selectedSource">
                 <SelectTrigger id="pre-order-source" class="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem v-for="opt in source" :key="opt" :value="opt">{{ opt }}</SelectItem>
+                  <SelectItem v-for="opt in source" :key="opt" :value="opt">{{ $td(opt) }}</SelectItem>
                 </SelectContent>
               </Select>
             </FormField>
             <FormField
               id="pre-order-comment"
-              label="Примечание"
+              :label="$t('Примечание')"
               :icon="Notes"
               :error="error('comment')"
               class="sm:col-span-2 lg:col-span-3"
@@ -354,11 +355,11 @@ onMounted(loadCurrentRoute);
       <SummaryCard :total="formatFinalPrice">
         <template #actions>
           <Button class="w-full" :disabled="isProcessing || !!siteLeadId && (!dataTable.customer.name?.trim() || !!leadError)" @click="onSave">
-            <Loader2 v-if="isProcessing" class="animate-spin" /><Save v-else />Сохранить
+            <Loader2 v-if="isProcessing" class="animate-spin" /><Save v-else />{{ $t("Сохранить") }}
           </Button>
           <OfferButton v-if="isOrderCreated && order.id" :pre-order-id="order.id" class="w-full" />
           <Button variant="ghost" class="w-full" as-child>
-            <RouterLink to="/calculate"><X class="size-5" />Отменить</RouterLink>
+            <RouterLink to="/calculate"><X class="size-5" />{{ $t("Отменить") }}</RouterLink>
           </Button>
         </template>
       </SummaryCard>

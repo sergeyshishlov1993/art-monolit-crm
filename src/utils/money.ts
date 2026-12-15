@@ -1,3 +1,5 @@
+import { dateLocale } from "@/i18n";
+
 // Деньги и количества из полей ввода: "1 250,50" → 1250.5; мусор → 0. Итоги — до копеек.
 export const toNumber = (value: string | number | null | undefined) => {
   const n = parseFloat(String(value ?? "").replace(/\s/g, "").replace(",", "."));
@@ -17,7 +19,7 @@ export const toMoney = (value: string | number | null | undefined) => round2(toN
 // Пустое количество = 1 шт., а явный 0 остаётся 0.
 export const quantity = (value: string | number | null | undefined) => (value === "" || value == null ? 1 : toNumber(value));
 
-export const formatMoney = (value: string | number | null | undefined) => toNumber(value).toLocaleString("ru-RU");
+export const formatMoney = (value: string | number | null | undefined) => toNumber(value).toLocaleString(dateLocale);
 
 // Сумма с валютой. Валюта у заказов одна — гривна (поля валюты в БД нет).
 export const formatUAH = (value: string | number | null | undefined) => `${formatMoney(value)} ₴`;

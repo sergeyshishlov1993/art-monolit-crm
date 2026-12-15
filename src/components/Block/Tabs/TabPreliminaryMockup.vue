@@ -13,6 +13,7 @@ import { fetchOffer } from "@/services/offers";
 import type { OfferState } from "@/services/offers";
 import type { DraftListItem } from "@/services/mockupDrafts";
 import { downloadBlob, renderMockupImage } from "@/utils/mockup";
+import { dateLocale, tr } from "@/i18n";
 
 // Предварительный макет: менеджер собирает его в конструкторе из просчёта,
 // дизайнер видит в заказе, перенесённом из этого просчёта, — смотрит и скачивает.
@@ -55,7 +56,7 @@ watch(
       }
     } catch (error) {
       console.error("Ошибка загрузки предварительного макета:", error);
-      toast.error("Не удалось загрузить предварительный макет");
+      toast.error(tr("Не удалось загрузить предварительный макет"));
     } finally {
       loading.value = false;
     }
@@ -67,17 +68,17 @@ const downloading = ref<string | null>(null);
 async function downloadPng(d: DraftListItem) {
   downloading.value = d.id;
   try {
-    downloadBlob(await renderMockupImage(d.data!), `макет-${d.name}.png`);
+    downloadBlob(await renderMockupImage(d.data!), tr("макет-{0}.png", [d.name]));
   } catch (error) {
     console.error("Ошибка экспорта макета:", error);
-    toast.error("Не удалось собрать файл");
+    toast.error(tr("Не удалось собрать файл"));
   } finally {
     downloading.value = null;
   }
 }
 
 const dateOf = (d: DraftListItem) =>
-  new Date(d.updatedAt).toLocaleString("ru", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  new Date(d.updatedAt).toLocaleString(dateLocale, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 </script>
 
 <template>
@@ -85,22 +86,22 @@ const dateOf = (d: DraftListItem) =>
     <div v-if="props.product" class="flex items-center gap-3">
       <SiteThumb :image-url="props.product.imageUrl" :title="props.product.name" size="md" />
       <div class="text-sm">
-        <p class="text-muted-foreground text-xs">Памятник из заявки</p>
+        <p class="text-muted-foreground text-xs">{{ $t("Памятник из заявки") }}</p>
         <p class="font-medium">{{ props.product.name }}</p>
       </div>
     </div>
     <div v-if="!props.preOrderId && props.editable && props.canBuild" class="flex flex-col items-center gap-3 py-6 text-center">
-      <p class="text-muted-foreground text-sm">Просчёт сохранится, и откроется конструктор.</p>
-      <Button variant="outline" @click="emit('build')"><Plus />Собрать макет</Button>
+      <p class="text-muted-foreground text-sm">{{ $t("Просчёт сохранится, и откроется конструктор.") }}</p>
+      <Button variant="outline" @click="emit('build')"><Plus />{{ $t("Собрать макет") }}</Button>
     </div>
     <p v-else-if="!props.preOrderId" class="text-muted-foreground text-sm">
-      Сохраните просчёт — после этого можно собрать предварительный макет.
+      {{ $t("Сохраните просчёт — после этого можно собрать предварительный макет.") }}
     </p>
 
     <template v-else>
-      <Skeleton v-if="loading" class="h-64 rounded-xl" aria-label="Загружаем макет" />
+      <Skeleton v-if="loading" class="h-64 rounded-xl" :aria-label="$t('Загружаем макет')" />
       <p v-else-if="!drafts.length" class="text-muted-foreground pt-6 text-center text-sm">
-        Предварительного макета пока нет.
+        {{ $t("Предварительного макета пока нет.") }}
       </p>
 
       <div
@@ -113,7 +114,7 @@ const dateOf = (d: DraftListItem) =>
           type="button"
           class="grid w-full shrink-0 place-items-center sm:w-[200px]"
           :disabled="!previews[d.id]"
-          :aria-label="`Открыть макет ${d.name}`"
+          :aria-label="$t('Открыть макет {0}', [d.name])"
           @click="opened = { title: d.name, src: previews[d.id] }"
         >
           <img
@@ -129,41 +130,41 @@ const dateOf = (d: DraftListItem) =>
           <div class="flex items-start justify-between gap-2">
             <p class="min-w-0 font-medium break-words">{{ d.name }}</p>
             <template v-if="props.editable && d.mine">
-              <Button v-if="isRemoved(d.id)" variant="outline" size="sm" class="-mt-1" @click="emit('toggleRemove', d.id)"><Undo />Вернуть</Button>
-              <Button v-else variant="ghost" size="sm" class="text-destructive hover:text-destructive -mt-1" @click="emit('toggleRemove', d.id)"><Trash2 />Удалить</Button>
+              <Button v-if="isRemoved(d.id)" variant="outline" size="sm" class="-mt-1" @click="emit('toggleRemove', d.id)"><Undo />{{ $t("Вернуть") }}</Button>
+              <Button v-else variant="ghost" size="sm" class="text-destructive hover:text-destructive -mt-1" @click="emit('toggleRemove', d.id)"><Trash2 />{{ $t("Удалить") }}</Button>
             </template>
           </div>
           <p class="text-muted-foreground text-xs">{{ d.author ? `${d.author} · ` : "" }}{{ dateOf(d) }}</p>
-          <p v-if="isRemoved(d.id)" class="text-destructive text-sm" role="status">Удалится вместе с фото, когда нажмёте «Сохранить» в просчёте.</p>
+          <p v-if="isRemoved(d.id)" class="text-destructive text-sm" role="status">{{ $t("Удалится вместе с фото, когда нажмёте «Сохранить» в просчёте.") }}</p>
           <div v-else class="mt-auto flex flex-wrap gap-2">
             <Button variant="outline" size="sm" :disabled="downloading === d.id" @click="downloadPng(d)">
-              <Loader2 v-if="downloading === d.id" class="animate-spin" /><FileDown v-else />Скачать PNG
+              <Loader2 v-if="downloading === d.id" class="animate-spin" /><FileDown v-else />{{ $t("Скачать PNG") }}
             </Button>
             <Button v-for="(p, i) in d.data?.photos ?? []" :key="p.id" variant="outline" size="sm" as-child>
-              <a :href="p.url" target="_blank" rel="noopener"><Gallery />Фото {{ i + 1 }}</a>
+              <a :href="p.url" target="_blank" rel="noopener"><Gallery />{{ $t("Фото") }} {{ i + 1 }}</a>
             </Button>
             <Button v-if="props.editable" variant="outline" size="sm" @click="visualizing = d">
-              <MagicStick />ИИ-фото на месте
+              <MagicStick />{{ $t("ИИ-фото на месте") }}
             </Button>
             <Button v-if="props.editable && d.mine" size="sm" :disabled="!props.canBuild" @click="emit('build', d.id)">
-              Открыть в конструкторе
+              {{ $t("Открыть в конструкторе") }}
             </Button>
           </div>
         </div>
       </div>
 
-      <Button v-if="props.editable && !loading" variant="outline" class="self-center" :disabled="!props.canBuild" @click="emit('build')"><Plus />Собрать макет</Button>
+      <Button v-if="props.editable && !loading" variant="outline" class="self-center" :disabled="!props.canBuild" @click="emit('build')"><Plus />{{ $t("Собрать макет") }}</Button>
 
       <div v-if="ownPhotos.length" class="flex flex-col gap-2">
-        <p class="text-sm font-medium">ИИ-фото в предложении</p>
+        <p class="text-sm font-medium">{{ $t("ИИ-фото в предложении") }}</p>
         <div class="flex flex-wrap gap-3">
           <button
             v-for="(p, i) in ownPhotos"
             :key="p.key"
             type="button"
             class="cursor-zoom-in"
-            :aria-label="`Открыть ИИ-фото ${i + 1}`"
-            @click="opened = { title: `ИИ-фото ${i + 1}`, src: p.url }"
+            :aria-label="$t('Открыть ИИ-фото {0}', [i + 1])"
+            @click="opened = { title: $t('ИИ-фото {0}', [i + 1]), src: p.url }"
           >
             <img :src="p.url" alt="" class="h-[200px] w-[140px] rounded-lg border object-cover" loading="lazy" />
           </button>
@@ -173,13 +174,13 @@ const dateOf = (d: DraftListItem) =>
 
     <Dialog :open="!!opened" @update:open="(v) => !v && (opened = null)">
       <DialogContent class="w-auto max-w-[95vw] sm:max-w-[95vw]">
-        <DialogHead :icon="Gallery" :title="opened?.title ?? 'Макет'" />
+        <DialogHead :icon="Gallery" :title="opened?.title ?? $t('Макет')" />
         <img v-if="opened" :src="opened.src" :alt="opened.title" class="max-h-[78vh] max-w-full rounded-xl" />
       </DialogContent>
     </Dialog>
     <Dialog :open="!!visualizing" @update:open="(v) => !v && (visualizing = null)">
       <DialogContent class="top-[4vh] max-h-[92vh] translate-y-0 overflow-y-auto pb-0 sm:max-w-3xl">
-        <DialogHead :icon="MagicStick" :title="`ИИ-фото · ${visualizing?.name ?? ''}`" />
+        <DialogHead :icon="MagicStick" :title="$t('ИИ-фото · {0}', [visualizing?.name ?? ''])" />
         <MockupVisualize
           v-if="visualizing?.data"
           :mockup="visualizing.data"

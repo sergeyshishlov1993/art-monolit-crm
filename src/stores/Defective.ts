@@ -11,6 +11,7 @@ import type {
   DefectiveListResponse,
   DefectiveUpdateQuantityResponse,
 } from "@/types/api";
+import { tr } from "@/i18n";
 
 // Строка таблицы брака: запись с бэка + пометка правки из UI
 export type DefectiveRow = Defective & { isChanged?: boolean };
@@ -20,7 +21,7 @@ export const useDefective = defineStore("defective", () => {
     {
       name: "accountNumber",
       required: true,
-      label: "Номер",
+      label: tr("Номер"),
       align: "left",
       field: "accountNumber",
       sortable: true,
@@ -28,42 +29,42 @@ export const useDefective = defineStore("defective", () => {
     {
       name: "name",
       align: "left",
-      label: "Название",
+      label: tr("Название"),
       field: "name",
       sortable: true,
     },
     {
       name: "length",
       align: "left",
-      label: "Длина",
+      label: tr("Длина"),
       field: "length",
       sortable: true,
     },
-    { name: "width", align: "left", label: "Ширина", field: "width" },
+    { name: "width", align: "left", label: tr("Ширина"), field: "width" },
     {
       name: "thickness",
       align: "left",
-      label: "Толщина",
+      label: tr("Толщина"),
       field: "thickness",
     },
-    { name: "priceM2", align: "left", label: "Цена м2", field: "priceM2" },
+    { name: "priceM2", align: "left", label: tr("Цена м2"), field: "priceM2" },
 
     {
       name: "price",
-      label: "Цена детали",
+      label: tr("Цена детали"),
       align: "left",
       field: "price",
     },
     {
       name: "weight",
       align: "left",
-      label: "Вес",
+      label: tr("Вес"),
       field: "weight",
     },
 
     {
       name: "quantity",
-      label: "Количество",
+      label: tr("Количество"),
       align: "left",
       field: "quantity",
       sortable: true,
@@ -71,7 +72,7 @@ export const useDefective = defineStore("defective", () => {
 
     {
       name: "createdAt",
-      label: "Дата",
+      label: tr("Дата"),
       align: "left",
       field: (row: DefectiveRow) => new Date(row.createdAt).getTime(),
       sortable: true,
@@ -80,7 +81,7 @@ export const useDefective = defineStore("defective", () => {
 
     {
       name: "delete",
-      label: "Удалить",
+      label: tr("Удалить"),
       align: "left",
       field: "delete",
       sortable: true,
@@ -126,7 +127,7 @@ export const useDefective = defineStore("defective", () => {
       row.quantity = response.data.warehouseItem.defective;
       row.isChanged = false;
 
-      toast.success("Успешно изменено!");
+      toast.success(tr("Успешно изменено!"));
     } catch (error) {
       console.error("Ошибка обновления строки:", error);
     }
@@ -142,7 +143,7 @@ export const useDefective = defineStore("defective", () => {
         `${ApiUrl}/defective/delete/${row.id}`
       );
 
-      toast.success(`Позиция ${row.name} ${row.length}X${row.width}X${row.thickness} удалена!`);
+      toast.success(tr("Позиция {0} {1}X{2}X{3} удалена!", [row.name, row.length, row.width, row.thickness]));
     } catch (error) {
       console.error("Ошибка удаления:", error);
     }

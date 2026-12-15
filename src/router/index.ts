@@ -4,6 +4,7 @@ import HelloPage from "../pages/HelloPage/index.vue";
 import MainLayout from "@/layouts/MainLayout.vue";
 import { usePermissionStore } from "@/stores/PermissionStore";
 import AuthLayout from "@/layouts/AuthLayout.vue";
+import { tr } from "@/i18n";
 
 // Поля meta, которые читает beforeEach
 declare module "vue-router" {
@@ -28,91 +29,91 @@ const router = createRouter({
           path: "",
           component: HelloPage,
           name: "Hello",
-          meta: { title: "Главная" },
+          meta: { title: tr("Главная") },
         },
 
         {
           path: "/orders",
           component: TableOrders,
           name: "orders",
-          meta: { title: "Заказы", requiresPermission: "orders" },
+          meta: { title: tr("Заказы"), requiresPermission: "orders" },
         },
 
         {
           path: "/orders/archive",
           component: TableOrders,
           name: "orders-archive",
-          meta: { title: "Архив заказов", parent: "orders", requiresPermission: "orders" },
+          meta: { title: tr("Архив заказов"), parent: "orders", requiresPermission: "orders" },
         },
 
         {
           path: "/installations",
           name: "installations",
           component: () => import("../pages/Installations/index.vue"),
-          meta: { title: "Календарь установок", requiresPermission: "orders" },
+          meta: { title: tr("Календарь установок"), requiresPermission: "orders" },
         },
 
         {
           path: "/create",
           name: "orders-create",
           component: () => import("../pages/TableCreateOrder/index.vue"),
-          meta: { title: "Заказ", parent: "orders", requiresPermission: "can_write_orders" },
+          meta: { title: tr("Заказ"), parent: "orders", requiresPermission: "can_write_orders" },
         },
 
         {
           path: "/read-order",
           name: "readOrder",
           component: () => import("../pages/TableReadOrder/index.vue"),
-          meta: { title: "Просмотр заказа", parent: "orders", requiresPermission: "orders" },
+          meta: { title: tr("Просмотр заказа"), parent: "orders", requiresPermission: "orders" },
         },
 
         {
           path: "/site-leads",
           name: "site-leads",
           component: () => import("../pages/SiteLeads/index.vue"),
-          meta: { title: "Заявки с сайта", requiresPermission: "calculation" },
+          meta: { title: tr("Заявки с сайта"), requiresPermission: "calculation" },
         },
 
         {
           path: "/constructor",
           name: "constructor",
           component: () => import("../pages/Constructor/index.vue"),
-          meta: { title: "Конструктор памятника", requiresPermission: "can_write_orders" },
+          meta: { title: tr("Конструктор памятника"), requiresPermission: "can_write_orders" },
         },
 
         {
           path: "/owner",
           name: "owner",
           component: () => import("../pages/TableOwner/index.vue"),
-          meta: { title: "Владелец", ownerOnly: true },
+          meta: { title: tr("Владелец"), ownerOnly: true },
         },
 
         {
           path: "/analytics",
           name: "analytics",
           component: () => import("../pages/Analytics/index.vue"),
-          meta: { title: "Аналитика", ownerOnly: true },
+          meta: { title: tr("Аналитика"), ownerOnly: true },
         },
 
         {
           path: "/logs",
           name: "logs",
           component: () => import("../pages/Logs/index.vue"),
-          meta: { title: "Журналы", ownerOnly: true },
+          meta: { title: tr("Журналы"), ownerOnly: true },
         },
 
         {
           path: "/settings",
           name: "settings",
           component: () => import("../pages/Settings/index.vue"),
-          meta: { title: "Настройки", ownerOnly: true },
+          meta: { title: tr("Настройки"), ownerOnly: true },
         },
 
         {
           path: "/docs",
           component: () => import("../pages/Docs/index.vue"),
           name: "docs",
-          meta: { title: "Документация" },
+          meta: { title: tr("Документация") },
         },
 
         {
@@ -120,42 +121,42 @@ const router = createRouter({
           name: "calculate",
           component: () =>
             import("../pages/TablePreOrdersCalculation/index.vue"),
-          meta: { title: "Просчёты", requiresPermission: "calculation" },
+          meta: { title: tr("Просчёты"), requiresPermission: "calculation" },
         },
 
         {
           path: "/order-estimation",
           name: "calculate-create",
           component: () => import("../pages/TableCreatePreOrder/index.vue"),
-          meta: { title: "Просчёт", parent: "calculate", requiresPermission: "calculation" },
+          meta: { title: tr("Просчёт"), parent: "calculate", requiresPermission: "calculation" },
         },
 
         {
           path: "/warehouse",
           name: "warehouse",
           component: () => import("../pages/TableWarehouse/index.vue"),
-          meta: { title: "Склад", requiresPermission: "warehouse" },
+          meta: { title: tr("Склад"), requiresPermission: "warehouse" },
         },
 
         {
           path: "/arrival",
           name: "arrival",
           component: () => import("../pages/TableArrival/index.vue"),
-          meta: { title: "Приход", requiresPermission: "arrival" },
+          meta: { title: tr("Приход"), requiresPermission: "arrival" },
         },
 
         {
           path: "/defective",
           name: "defective",
           component: () => import("../pages/TableDefective/index.vue"),
-          meta: { title: "Брак", requiresPermission: "defective" },
+          meta: { title: tr("Брак"), requiresPermission: "defective" },
         },
 
         {
           path: "/materials",
           name: "materials",
           component: () => import("../pages/TableMaterials/index.vue"),
-          meta: { title: "Материалы", requiresPermission: "materials" },
+          meta: { title: tr("Материалы"), requiresPermission: "materials" },
         },
       ],
     },
@@ -171,7 +172,7 @@ const router = createRouter({
       path: "/status/:token",
       name: "publicOrder",
       component: () => import("../pages/PublicOrder/index.vue"),
-      meta: { title: "Статус заказа", public: true },
+      meta: { title: tr("Статус заказа"), public: true },
     },
 
     // Страница входа целиком в AuthLayout
@@ -179,7 +180,7 @@ const router = createRouter({
       path: "/login",
       name: "login",
       component: AuthLayout,
-      meta: { title: "Вход" },
+      meta: { title: tr("Вход") },
     },
   ],
 });

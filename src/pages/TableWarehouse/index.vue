@@ -22,8 +22,8 @@ const addFields = storeWarehouse.columns.filter((c) => !["accountNumber", "creat
 <template>
   <div class="page">
     <div class="page-header">
-      <SearchInput v-model="searchQuery" placeholder="Поиск по складу" />
-      <Button @click="showAdd = true"><Plus />Добавить</Button>
+      <SearchInput v-model="searchQuery" :placeholder="$t('Поиск по складу')" />
+      <Button @click="showAdd = true"><Plus />{{ $t("Добавить") }}</Button>
     </div>
 
     <app-table
@@ -31,7 +31,7 @@ const addFields = storeWarehouse.columns.filter((c) => !["accountNumber", "creat
       :rows="storeWarehouse.rows"
       :columns="storeWarehouse.columns"
       row-key="id"
-      no-data-label="На складе пока пусто"
+      :no-data-label="$t('На складе пока пусто')"
     >
       <template #body-cell-accountNumber="{ pageIndex }">{{ pageIndex + 1 }}</template>
 
@@ -51,14 +51,14 @@ const addFields = storeWarehouse.columns.filter((c) => !["accountNumber", "creat
       <template #body-cell-delete="{ row }">
         <div class="flex items-center gap-1">
           <SaveButton :changed="row.isChanged" @click="storeWarehouse.handleUpdate(row)" />
-          <IconButton :icon="Trash2" label="Удалить" danger @click="confirmDelete(`Удалить «${row.name || 'строку'}»?`, () => storeWarehouse.handleDelete(row))" />
+          <IconButton :icon="Trash2" :label="$t('Удалить')" danger @click="confirmDelete($t('Удалить «{0}»?', [row.name || $t('строку')]), () => storeWarehouse.handleDelete(row))" />
         </div>
       </template>
     </app-table>
 
     <AddItemDialog
       v-model="showAdd"
-      title="Новая позиция на складе"
+      :title="$t('Новая позиция на складе')"
       :fields="addFields"
       :required="['name', 'length', 'width', 'thickness', 'quantity']"
       :save="storeWarehouse.createItem"

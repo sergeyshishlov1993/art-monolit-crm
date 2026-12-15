@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { login } from "@/services/authService";
 import type { ErrorResponse } from "@/types/api";
 import IconLogo from "@/assets/icons/IconLogo.vue";
+import { LOCALES, locale, setLocale, tr, trData } from "@/i18n";
 
 const router = useRouter();
 const route = useRoute();
@@ -21,8 +22,8 @@ const errors = ref<{ name?: string; password?: string }>({});
 
 const validate = () => {
   errors.value = {
-    name: name.value.length > 2 ? undefined : "Имя не может быть пустым или меньше 2 символов",
-    password: password.value ? undefined : "Пароль не может быть пустым",
+    name: name.value.length > 2 ? undefined : tr("Имя не может быть пустым или меньше 2 символов"),
+    password: password.value ? undefined : tr("Пароль не может быть пустым"),
   };
   return !errors.value.name && !errors.value.password;
 };
@@ -39,7 +40,7 @@ async function loginUser() {
     router.push(leadRoute);
   } catch (error) {
     // в catch — ошибка axios; /auth отвечает { error }
-    toast.error((error as AxiosError<ErrorResponse>).response?.data?.error || "Сервер недоступен");
+    toast.error(trData((error as AxiosError<ErrorResponse>).response?.data?.error) || tr("Сервер недоступен"));
   } finally {
     loading.value = false;
   }
@@ -54,12 +55,12 @@ async function loginUser() {
           <IconLogo class="size-9" />
         </span>
         <div class="text-2xl font-bold tracking-tight">ART Monolit <span class="text-muted-foreground font-medium">CRM</span></div>
-        <p class="text-muted-foreground text-sm">Войдите в систему</p>
+        <p class="text-muted-foreground text-sm">{{ $t("Войдите в систему") }}</p>
       </div>
 
       <form class="flex flex-col gap-4" novalidate @submit.prevent="loginUser">
         <div class="flex flex-col gap-1.5">
-          <Label for="login-name">Имя пользователя</Label>
+          <Label for="login-name">{{ $t("Имя пользователя") }}</Label>
           <div class="relative">
             <User class="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
             <Input id="login-name" v-model="name" class="h-11 pl-9" autocomplete="username" :aria-invalid="!!errors.name || undefined" />
@@ -68,7 +69,7 @@ async function loginUser() {
         </div>
 
         <div class="flex flex-col gap-1.5">
-          <Label for="login-password">Пароль</Label>
+          <Label for="login-password">{{ $t("Пароль") }}</Label>
           <div class="relative">
             <Lock class="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
             <Input
@@ -82,7 +83,7 @@ async function loginUser() {
             <button
               type="button"
               class="text-muted-foreground hover:text-foreground absolute top-1/2 right-2 grid size-8 -translate-y-1/2 place-items-center rounded-md"
-              :aria-label="showPassword ? 'Скрыть пароль' : 'Показать пароль'"
+              :aria-label="showPassword ? $t('Скрыть пароль') : $t('Показать пароль')"
               @click="showPassword = !showPassword"
             >
               <component :is="showPassword ? EyeOff : Eye" class="size-4" />
@@ -92,9 +93,23 @@ async function loginUser() {
         </div>
 
         <Button type="submit" size="lg" class="mt-2 w-full" :disabled="loading">
-          <Loader2 v-if="loading" class="animate-spin" />Войти
+          <Loader2 v-if="loading" class="animate-spin" />{{ $t("Войти") }}
         </Button>
       </form>
+
+      <div class="mt-6 flex justify-center gap-4 text-sm">
+        <button
+          v-for="l in LOCALES"
+          :key="l.value"
+          type="button"
+          :lang="l.value"
+          :aria-pressed="l.value === locale"
+          :class="l.value === locale ? 'font-medium' : 'text-muted-foreground hover:text-foreground'"
+          @click="setLocale(l.value)"
+        >
+          {{ l.label }}
+        </button>
+      </div>
     </div>
   </div>
 </template>

@@ -10,7 +10,7 @@ defineProps<{ changed?: boolean }>();
 <template>
   <IconButton
     :icon="Save"
-    label="Сохранить изменения"
+    :label="$t('Сохранить изменения')"
     :disabled="!changed"
     class="text-success! disabled:opacity-100 [&_svg]:size-6!"
   />

@@ -9,6 +9,7 @@
 import { ref } from "vue";
 import type { TableColumn } from "@/types/table";
 import type { OrderFormMaterial } from "@/stores/Orders";
+import { tr } from "@/i18n";
 const props = defineProps<{
   rows?: OrderFormMaterial[];
 }>();
@@ -17,27 +18,27 @@ const columns = ref<TableColumn[]>([
   {
     name: "accountNumber",
     required: true,
-    label: "Номер",
+    label: tr("Номер"),
     align: "left",
     field: "accountNumber",
   },
   {
     name: "name",
     align: "left",
-    label: "Название",
+    label: tr("Название"),
     field: "name",
   },
   {
     name: "price",
     align: "left",
-    label: "Цена",
+    label: tr("Цена"),
     field: "price",
   },
 
   {
     name: "quantity",
     align: "left",
-    label: "Количество",
+    label: tr("Количество"),
     field: "quantity",
   },
 ]);

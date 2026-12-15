@@ -8,6 +8,7 @@ import IconButton from "@/components/base/IconButton.vue";
 import { confirmDelete } from "@/services/confirm";
 import type { OrderFormDead } from "@/stores/Orders";
 import type { TabRow } from "./composables/useTableState";
+import { tr } from "@/i18n";
 
 
 const props = defineProps<{
@@ -25,7 +26,7 @@ const columns = ref<TableColumn[]>([
   {
     name: "accountNumber",
     required: true,
-    label: "Номер",
+    label: tr("Номер"),
     align: "left",
     field: "accountNumber",
     sortable: true,
@@ -34,21 +35,21 @@ const columns = ref<TableColumn[]>([
   {
     name: "deadSecondName",
     align: "left",
-    label: "Фамилия",
+    label: tr("Фамилия"),
     field: "deadSecondName",
     sortable: true,
   },
   {
     name: "deadName",
     align: "left",
-    label: "Имя",
+    label: tr("Имя"),
     field: "deadName",
     sortable: true,
   },
   {
     name: "deadSurName",
     align: "left",
-    label: "Отчество",
+    label: tr("Отчество"),
     field: "deadSurName",
     sortable: true,
   },
@@ -56,7 +57,7 @@ const columns = ref<TableColumn[]>([
   {
     name: "deadDateBirth",
     align: "left",
-    label: "Дата рождения",
+    label: tr("Дата рождения"),
     field: "deadDateBirth",
     sortable: true,
   },
@@ -64,14 +65,14 @@ const columns = ref<TableColumn[]>([
   {
     name: "deadDateDeath",
     align: "left",
-    label: "Дата смерти",
+    label: tr("Дата смерти"),
     field: "deadDateDeath",
     sortable: true,
   },
 
   {
     name: "delete",
-    label: "Удалить",
+    label: tr("Удалить"),
     align: "left",
     field: "delete",
   },
@@ -117,8 +118,8 @@ function onDateInput(row: OrderFormDead, fieldName: "deadDateBirth" | "deadDateD
       v-model:pagination="pagination"
     >
       <template #no-data>
-        Нет данных
-        <Button variant="outline" @click.stop="addItem"><Plus />Добавить строку</Button>
+        {{ $t("Нет данных") }}
+        <Button variant="outline" @click.stop="addItem"><Plus />{{ $t("Добавить строку") }}</Button>
       </template>
 
       <template #body-cell-accountNumber="{ pageIndex }">{{ pageIndex + 1 }}</template>
@@ -129,7 +130,7 @@ function onDateInput(row: OrderFormDead, fieldName: "deadDateBirth" | "deadDateD
           v-if="col.name === 'deadDateBirth' || col.name === 'deadDateDeath'"
           :value="row[col.name]"
           class="cell-input placeholder:text-muted-foreground w-full min-w-28 rounded-lg border text-sm outline-none"
-          placeholder="дд.мм.гггг"
+          :placeholder="$t('дд.мм.гггг')"
           inputmode="numeric"
           :aria-label="col.label"
           @input="onDateInput(row, col.name, $event)"
@@ -138,18 +139,18 @@ function onDateInput(row: OrderFormDead, fieldName: "deadDateBirth" | "deadDateD
           v-else
           v-model="row[col.name]"
           class="cell-input min-w-28"
-          placeholder="Внести"
+          :placeholder="$t('Внести')"
           :aria-label="col.label"
           @update:model-value="emitValue(row, col.name, row.id)"
         />
       </template>
 
       <template #body-cell-delete="{ row }">
-        <IconButton :icon="Trash2" label="Удалить" danger @click="confirmDelete('Удалить строку?', () => removeItem(row.id))" />
+        <IconButton :icon="Trash2" :label="$t('Удалить')" danger @click="confirmDelete($t('Удалить строку?'), () => removeItem(row.id))" />
       </template>
     </app-table>
 
     <!-- У пустой таблицы кнопка в заглушке -->
-    <Button v-if="data?.length" variant="outline" class="self-center" @click="addItem"><Plus />Добавить строку</Button>
+    <Button v-if="data?.length" variant="outline" class="self-center" @click="addItem"><Plus />{{ $t("Добавить строку") }}</Button>
   </div>
 </template>

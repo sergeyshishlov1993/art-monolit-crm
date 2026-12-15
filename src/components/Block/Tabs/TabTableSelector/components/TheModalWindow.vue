@@ -4,50 +4,50 @@
     <DialogContent class="sm:max-w-[520px]">
       <DialogHead
         :icon="props.tab === 'rowsMaterials' ? PackagePlus : AddSquare"
-        :title="props.tab === 'rowsMaterials' ? 'Новый материал' : 'Новая позиция'"
+        :title="props.tab === 'rowsMaterials' ? $t('Новый материал') : $t('Новая позиция')"
       />
 
       <div v-if="props.tab === 'rowsMaterials'" class="grid grid-cols-1 gap-x-4 gap-y-[18px] sm:grid-cols-2">
-        <FormField id="mw-name" label="Название" :icon="Tag" class="sm:col-span-2">
+        <FormField id="mw-name" :label="$t('Название')" :icon="Tag" class="sm:col-span-2">
           <Input id="mw-name" v-model="newWarehouseItem.name as string" />
         </FormField>
-        <FormField id="mw-length" label="Длина" :icon="Ruler">
+        <FormField id="mw-length" :label="$t('Длина')" :icon="Ruler">
           <Input id="mw-length" v-numeric v-model="newWarehouseItem.length" />
         </FormField>
-        <FormField id="mw-width" label="Ширина" :icon="Ruler">
+        <FormField id="mw-width" :label="$t('Ширина')" :icon="Ruler">
           <Input id="mw-width" v-numeric v-model="newWarehouseItem.width" />
         </FormField>
-        <FormField id="mw-thickness" label="Толщина" :icon="Ruler">
+        <FormField id="mw-thickness" :label="$t('Толщина')" :icon="Ruler">
           <Input id="mw-thickness" v-numeric v-model="newWarehouseItem.thickness" />
         </FormField>
-        <FormField id="mw-quantity" label="Количество" :icon="Hashtag">
+        <FormField id="mw-quantity" :label="$t('Количество')" :icon="Hashtag">
           <Input id="mw-quantity" v-numeric v-model.number="newWarehouseItem.quantity as string | number" />
         </FormField>
-        <FormField id="mw-price" label="Цена" :icon="Wallet" class="sm:col-span-2">
+        <FormField id="mw-price" :label="$t('Цена')" :icon="Wallet" class="sm:col-span-2">
           <Input id="mw-price" v-numeric v-model.number="newWarehouseItem.price as string | number" />
         </FormField>
       </div>
 
       <div v-else class="flex flex-col gap-[18px]">
-        <FormField v-if="props.tab === 'typeWork'" id="mi-parent" label="Расположение" :icon="MapPoint">
+        <FormField v-if="props.tab === 'typeWork'" id="mi-parent" :label="$t('Расположение')" :icon="MapPoint">
           <Select v-model="newItem.parentTitle">
-            <SelectTrigger id="mi-parent" class="w-full"><SelectValue placeholder="Выберите" /></SelectTrigger>
+            <SelectTrigger id="mi-parent" class="w-full"><SelectValue :placeholder="$t('Выберите')" /></SelectTrigger>
             <SelectContent>
               <SelectItem v-for="opt in ['На стелі', 'На плиті']" :key="opt" :value="opt">{{ opt }}</SelectItem>
             </SelectContent>
           </Select>
         </FormField>
-        <FormField id="mi-name" label="Название материала/услуги" :icon="Tag">
+        <FormField id="mi-name" :label="$t('Название материала/услуги')" :icon="Tag">
           <Input id="mi-name" v-model="newItem.name as string" />
         </FormField>
-        <FormField id="mi-price" label="Цена" :icon="Wallet">
+        <FormField id="mi-price" :label="$t('Цена')" :icon="Wallet">
           <Input id="mi-price" v-numeric v-model.number="newItem.price as string | number" />
         </FormField>
       </div>
 
       <DialogFooter>
-        <Button variant="ghost" @click="closeModal">Отмена</Button>
-        <Button :disabled="props.tab === 'rowsMaterials' && !canSaveMaterial" @click="createCell"><Save />Сохранить</Button>
+        <Button variant="ghost" @click="closeModal">{{ $t("Отмена") }}</Button>
+        <Button :disabled="props.tab === 'rowsMaterials' && !canSaveMaterial" @click="createCell"><Save />{{ $t("Сохранить") }}</Button>
       </DialogFooter>
     </DialogContent>
   </Dialog>

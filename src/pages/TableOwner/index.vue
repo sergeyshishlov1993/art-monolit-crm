@@ -4,7 +4,7 @@
       <Tabs v-model="currentTab">
         <TabsList class="h-10 max-w-full justify-start overflow-x-auto">
           <TabsTrigger v-for="tab in tabs" :key="tab.name" :value="tab.name" class="px-3"
-            ><component :is="tab.icon" />{{ tab.name }}</TabsTrigger
+            ><component :is="tab.icon" />{{ $td(tab.name) }}</TabsTrigger
           >
         </TabsList>
       </Tabs>
@@ -37,6 +37,7 @@ import type { FormField, FormValue } from "@/components/Block/AddItemDialog.vue"
 import TabRolePermission from "./components/Tabs/TabRolePermission.vue";
 import TabUsers from "./components/Tabs/TabUsers.vue";
 import TabStores from "./components/Tabs/TabStores.vue";
+import { tr, trData } from "@/i18n";
 
 const storeOwner = useOwner();
 
@@ -52,7 +53,7 @@ const tabs = computed(() => [
     name: "Роли и разрешения",
     icon: Key,
     component: TabRolePermission,
-    addLabel: "Добавить роль",
+    addLabel: tr("Добавить роль"),
     fields: [
       {
         name: "name",
@@ -76,7 +77,7 @@ const tabs = computed(() => [
     name: "Магазины",
     icon: Store,
     component: TabStores,
-    addLabel: "Добавить магазин",
+    addLabel: tr("Добавить магазин"),
     fields: [
       {
         name: "name",
@@ -96,7 +97,7 @@ const tabs = computed(() => [
     name: "Пользователи",
     icon: Users,
     component: TabUsers,
-    addLabel: "Добавить пользователя",
+    addLabel: tr("Добавить пользователя"),
     fields: [
       {
         name: "name",
@@ -113,7 +114,7 @@ const tabs = computed(() => [
         label: labelOf(storeOwner.columnsUser, "address"),
         type: "select",
         options: storeOwner.storeOptions.map((s) => ({
-          label: s.name ?? "",
+          label: trData(s.name) ?? "",
           value: s.name,
         })),
       },

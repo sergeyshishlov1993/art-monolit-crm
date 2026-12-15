@@ -3,6 +3,7 @@ import { ref, computed } from "vue";
 import { TableCell, TableRow } from "@/components/ui/table";
 import type { TableColumn } from "@/types/table";
 import type { OrderFormWork } from "@/stores/Orders";
+import { tr } from "@/i18n";
 
 const props = defineProps<{
   rows?: OrderFormWork[];
@@ -12,13 +13,13 @@ const columns = ref<TableColumn[]>([
   {
     name: "name",
     align: "left",
-    label: "Название",
+    label: tr("Название"),
     field: "name",
   },
   {
     name: "price",
     align: "left",
-    label: "Цена",
+    label: tr("Цена"),
     field: "price",
   },
 ]);

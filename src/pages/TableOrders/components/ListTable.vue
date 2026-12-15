@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useSmoothLoading } from "@/composables/useSmoothLoading";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { tr } from "@/i18n";
 
 // Колонка: skeleton — форма заглушки, повторяет настоящую ячейку
 export type ListColumn = {
@@ -32,7 +33,7 @@ defineSlots<{ cell: (p: { row: T; col: ListColumn; index: number }) => unknown }
 const pageCount = computed(() => Math.max(1, Math.ceil(props.pagination.rowsNumber / props.pagination.rowsPerPage)));
 const rangeLabel = computed(() => {
   const { page, rowsPerPage: per, rowsNumber: total } = props.pagination;
-  return `${(page - 1) * per + 1}–${Math.min(page * per, total)} из ${total}`;
+  return tr("{0}–{1} из {2}", [(page - 1) * per + 1, Math.min(page * per, total), total]);
 });
 const goTo = (page: number, perPage = props.pagination.rowsPerPage) => emit("page", page, perPage);
 const skeletonWidths = ["w-28", "w-20", "w-24", "w-16"];
@@ -104,7 +105,7 @@ const showSkeleton = useSmoothLoading(() => props.loading);
     <!-- Пагинация на сервере: страница и размер страницы уходят в запрос -->
     <div v-if="pagination.rowsNumber" class="text-muted-foreground flex flex-wrap items-center justify-end gap-4 text-sm">
       <div class="flex items-center gap-1">
-        На странице
+        {{ $t("На странице") }}
         <DropdownMenu>
           <DropdownMenuTrigger as-child>
             <Button variant="ghost" size="sm">{{ pagination.rowsPerPage }}<ChevronDown /></Button>
@@ -119,7 +120,7 @@ const showSkeleton = useSmoothLoading(() => props.loading);
         <Button
           variant="outline"
           size="icon-sm"
-          aria-label="Предыдущая страница"
+          :aria-label="$t('Предыдущая страница')"
           :disabled="pagination.page <= 1"
           @click="goTo(pagination.page - 1)"
         >
@@ -128,7 +129,7 @@ const showSkeleton = useSmoothLoading(() => props.loading);
         <Button
           variant="outline"
           size="icon-sm"
-          aria-label="Следующая страница"
+          :aria-label="$t('Следующая страница')"
           :disabled="pagination.page >= pageCount"
           @click="goTo(pagination.page + 1)"
         >

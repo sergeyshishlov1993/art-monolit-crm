@@ -15,7 +15,7 @@ const open = defineModel<boolean>("open", { default: false });
     <Tooltip>
       <TooltipTrigger as-child>
         <PopoverTrigger as-child>
-          <Button variant="outline" size="icon-lg" class="relative shrink-0 rounded-xl" aria-label="Фильтры">
+          <Button variant="outline" size="icon-lg" class="relative shrink-0 rounded-xl" :aria-label="$t('Фильтры')">
             <Filter />
             <span
               v-if="count"
@@ -26,13 +26,13 @@ const open = defineModel<boolean>("open", { default: false });
           </Button>
         </PopoverTrigger>
       </TooltipTrigger>
-      <TooltipContent>Фильтры</TooltipContent>
+      <TooltipContent>{{ $t("Фильтры") }}</TooltipContent>
     </Tooltip>
     <PopoverContent align="end" class="w-[320px] rounded-2xl p-0">
       <div class="flex items-center justify-between border-b px-4 py-3">
-        <span class="font-semibold">Фильтры</span>
+        <span class="font-semibold">{{ $t("Фильтры") }}</span>
         <Button v-if="count" variant="ghost" size="sm" class="text-destructive hover:text-destructive -mr-2" @click="emit('reset')">
-          <X class="size-5" />Сбросить
+          <X class="size-5" />{{ $t("Сбросить") }}
         </Button>
       </div>
       <div class="flex flex-col gap-4 p-4">

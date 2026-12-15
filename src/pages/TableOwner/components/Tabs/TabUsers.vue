@@ -14,7 +14,7 @@
         :model-value="selectedRoles[row.id] ?? undefined"
         @update:model-value="(v) => { selectedRoles[row.id] = (v as string) ?? null; handleRoleChange(row.id, row); }"
       >
-        <SelectTrigger class="min-w-40" aria-label="Роль"><SelectValue placeholder="Роль" /></SelectTrigger>
+        <SelectTrigger class="min-w-40" :aria-label="$t('Роль')"><SelectValue :placeholder="$t('Роль')" /></SelectTrigger>
         <SelectContent>
           <SelectItem v-for="opt in storeOwner.optionsRole" :key="opt.id" :value="opt.id">{{ opt.name }}</SelectItem>
         </SelectContent>
@@ -28,9 +28,9 @@
         :model-value="toKey(selectedStores[row.id])"
         @update:model-value="(v) => { selectedStores[row.id] = fromKey(v as string); handleStoreChange(row.id, row); }"
       >
-        <SelectTrigger class="min-w-44" aria-label="Магазин"><SelectValue placeholder="Магазин" /></SelectTrigger>
+        <SelectTrigger class="min-w-44" :aria-label="$t('Магазин')"><SelectValue :placeholder="$t('Магазин')" /></SelectTrigger>
         <SelectContent>
-          <SelectItem v-for="opt in storeOwner.storeOptions" :key="toKey(opt.id)" :value="toKey(opt.id)">{{ opt.name }}</SelectItem>
+          <SelectItem v-for="opt in storeOwner.storeOptions" :key="toKey(opt.id)" :value="toKey(opt.id)">{{ $td(opt.name) }}</SelectItem>
         </SelectContent>
       </Select>
     </template>
@@ -57,10 +57,10 @@
         <IconButton
           v-if="!row.isCreated"
           :icon="LogOut"
-          label="Завершить сеансы"
-          @click="confirmDelete(`Разлогинить «${row.name}» на всех устройствах? Ваш текущий вход останется.`, () => storeOwner.endSessions(row), { title: 'Завершить сеансы', okLabel: 'Завершить' })"
+          :label="$t('Завершить сеансы')"
+          @click="confirmDelete($t('Разлогинить «{0}» на всех устройствах? Ваш текущий вход останется.', [row.name]), () => storeOwner.endSessions(row), { title: $t('Завершить сеансы'), okLabel: $t('Завершить') })"
         />
-        <IconButton v-if="row.name !== 'Владелец'" :icon="Trash2" label="Удалить" danger @click="confirmDelete(`Удалить пользователя «${row.name}»?`, () => storeOwner.handleDeleteUser(row))" />
+        <IconButton v-if="row.name !== 'Владелец'" :icon="Trash2" :label="$t('Удалить')" danger @click="confirmDelete($t('Удалить пользователя «{0}»?', [row.name]), () => storeOwner.handleDeleteUser(row))" />
       </div>
     </template>
   </app-table>

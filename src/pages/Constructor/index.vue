@@ -81,6 +81,7 @@ import type {
   SiteProduct,
   VariantCategory,
 } from "@/utils/mockup";
+import { dateLocale, tr } from "@/i18n";
 
 // Конструктор макета для клиента: берём готовый памятник с сайта, ставим фото и надписи, скачиваем PNG или PDF.
 // Работа сама сохраняется в черновик на сервере CRM.
@@ -112,7 +113,7 @@ async function loadMore() {
   } catch (error) {
     if (id !== request) return;
     console.error("Ошибка загрузки каталога сайта:", error);
-    toast.error("Не удалось загрузить памятники с сайта");
+    toast.error(tr("Не удалось загрузить памятники с сайта"));
     hasMore.value = false;
   } finally {
     if (id === request) siteLoading.value = false;
@@ -161,7 +162,7 @@ async function loadProduct(p: SiteProduct, fresh = false) {
     resetZoom();
   } catch (error) {
     console.error("Ошибка загрузки фото памятника:", error);
-    toast.error("Не удалось загрузить фото памятника");
+    toast.error(tr("Не удалось загрузить фото памятника"));
   } finally {
     loadingProduct.value = null;
   }
@@ -278,13 +279,13 @@ function uploadPhoto(local: string) {
 function startUpload(local: string) {
   uploadPhoto(local).catch((error) => {
     console.error("Ошибка загрузки фото:", error);
-    toast.error("Не удалось загрузить фото");
+    toast.error(tr("Не удалось загрузить фото"));
   });
 }
 
 // Удалённое фото пропадает с макета, из истории «шаг назад» и подборки; файл из хранилища — после «Сохранить».
 function deletePhoto(p: MockupPhoto) {
-  confirmDelete("Удалить фото? Вернуть его будет нельзя.", async () => {
+  confirmDelete(tr("Удалить фото? Вернуть его будет нельзя."), async () => {
     const without = (mk: Mockup | null) =>
       mk && { ...mk, photos: mk.photos.filter((x) => x.id !== p.id) };
     const strip = (state: string) => JSON.stringify(without(JSON.parse(state)));
@@ -638,11 +639,11 @@ async function exportAs(kind: "png" | "pdf") {
         : await renderMockupPdf([m.value]);
     downloadBlob(
       blob,
-      `памятник-${new Date().toISOString().slice(0, 10)}.${kind}`,
+      tr("памятник-{0}.{1}", [new Date().toISOString().slice(0, 10), kind]),
     );
   } catch (error) {
     console.error("Ошибка экспорта макета:", error);
-    toast.error("Не удалось собрать файл");
+    toast.error(tr("Не удалось собрать файл"));
   } finally {
     exporting.value = null;
   }
@@ -666,9 +667,9 @@ const markClean = () => {
   removedKeys.length = 0;
 };
 const confirmUnsaved = (run: () => void) =>
-  confirmDelete("Есть несохранённые изменения. Продолжить без сохранения?", run, {
-    title: "Изменения не сохранены",
-    okLabel: "Не сохранять",
+  confirmDelete(tr("Есть несохранённые изменения. Продолжить без сохранения?"), run, {
+    title: tr("Изменения не сохранены"),
+    okLabel: tr("Не сохранять"),
   });
 const ifClean = (run: () => void) => (dirty.value ? confirmUnsaved(run) : run());
 
@@ -685,7 +686,7 @@ async function saveDraft() {
     await deleteRemoved();
   } catch (error) {
     console.error("Ошибка удаления черновика:", error);
-    toast.error("Не удалось удалить черновик");
+    toast.error(tr("Не удалось удалить черновик"));
     saving.value = false;
     return;
   }
@@ -719,11 +720,11 @@ watch(
   { deep: true },
 );
 const savedLabel = computed(() => {
-  if (saving.value) return "Сохраняем…";
-  if (saveError.value) return "Не сохранилось";
-  if (unsaved.value) return "Не сохранено";
+  if (saving.value) return tr("Сохраняем…");
+  if (saveError.value) return tr("Не сохранилось");
+  if (unsaved.value) return tr("Не сохранено");
   return savedAt.value
-    ? `Сохранено ${savedAt.value.toLocaleTimeString("ru", { hour: "2-digit", minute: "2-digit" })}`
+    ? tr("Сохранено {0}", [savedAt.value.toLocaleTimeString(dateLocale, { hour: "2-digit", minute: "2-digit" })])
     : "";
 });
 onBeforeRouteLeave((to) => {
@@ -749,7 +750,7 @@ async function loadDrafts() {
     drafts.value = await fetchDrafts();
   } catch (error) {
     console.error("Ошибка загрузки черновиков:", error);
-    toast.error("Не удалось загрузить черновики");
+    toast.error(tr("Не удалось загрузить черновики"));
   } finally {
     draftsLoading.value = false;
   }
@@ -796,7 +797,7 @@ async function openDraft(d: { id: string }) {
     markClean();
   } catch (error) {
     console.error("Ошибка открытия черновика:", error);
-    toast.error("Не удалось открыть черновик");
+    toast.error(tr("Не удалось открыть черновик"));
   }
 }
 
@@ -834,11 +835,11 @@ async function exportCompare() {
   try {
     downloadBlob(
       await renderMockupPdf(compare.value),
-      `подборка-${new Date().toISOString().slice(0, 10)}.pdf`,
+      tr("подборка-{0}.pdf", [new Date().toISOString().slice(0, 10)]),
     );
   } catch (error) {
     console.error("Ошибка экспорта подборки:", error);
-    toast.error("Не удалось собрать файл");
+    toast.error(tr("Не удалось собрать файл"));
   } finally {
     exporting.value = null;
   }
@@ -873,7 +874,7 @@ const chip = (active: boolean, small = false) => [
       <div
         class="bg-secondary flex gap-1 rounded-xl p-1"
         role="tablist"
-        aria-label="Разделы конструктора"
+        :aria-label="$t('Разделы конструктора')"
       >
         <button
           v-for="(label, key) in {
@@ -889,7 +890,7 @@ const chip = (active: boolean, small = false) => [
           :class="[chip(section === key, true), 'flex-auto whitespace-nowrap']"
           @click="section = key"
         >
-          {{ label }}
+          {{ $td(label) }}
         </button>
       </div>
 
@@ -901,7 +902,7 @@ const chip = (active: boolean, small = false) => [
           <div
             class="flex flex-wrap gap-1"
             role="tablist"
-            aria-label="Категории памятников"
+            :aria-label="$t('Категории памятников')"
           >
             <button
               v-for="(label, key) in VARIANT_CATEGORIES"
@@ -917,14 +918,14 @@ const chip = (active: boolean, small = false) => [
               "
               @click="category = key"
             >
-              {{ label }}
+              {{ $td(label) }}
             </button>
           </div>
           <Input
             v-model="search"
             type="search"
-            placeholder="Поиск: номер или название"
-            aria-label="Поиск памятника"
+            :placeholder="$t('Поиск: номер или название')"
+            :aria-label="$t('Поиск памятника')"
           />
           <div :class="grid">
             <button
@@ -952,7 +953,7 @@ const chip = (active: boolean, small = false) => [
             v-if="siteLoading"
             class="text-muted-foreground flex items-center gap-2 text-xs"
           >
-            <Loader2 class="size-4 shrink-0" />Загружаем памятники с сайта…
+            <Loader2 class="size-4 shrink-0" />{{ $t("Загружаем памятники с сайта…") }}
           </p>
           <p
             v-else-if="!siteProducts.length"
@@ -960,8 +961,8 @@ const chip = (active: boolean, small = false) => [
           >
             {{
               search.trim()
-                ? `В «${VARIANT_CATEGORIES[category]}» ничего не нашлось по «${search.trim()}».`
-                : `В категории «${VARIANT_CATEGORIES[category]}» на сайте пока нет памятников.`
+                ? $t("В «{0}» ничего не нашлось по «{1}».", [VARIANT_CATEGORIES[category], search.trim()])
+                : $t("В категории «{0}» на сайте пока нет памятников.", [VARIANT_CATEGORIES[category]])
             }}
           </p>
         </template>
@@ -971,10 +972,10 @@ const chip = (active: boolean, small = false) => [
             v-if="draftsLoading"
             class="text-muted-foreground flex items-center gap-2 text-xs"
           >
-            <Loader2 class="size-4 shrink-0" />Загружаем черновики…
+            <Loader2 class="size-4 shrink-0" />{{ $t("Загружаем черновики…") }}
           </p>
           <p v-else-if="!drafts.length" class="text-muted-foreground text-xs">
-            Черновиков пока нет. Макет появится здесь после «Сохранить».
+            {{ $t("Черновиков пока нет. Макет появится здесь после «Сохранить».") }}
           </p>
           <div
             v-for="d in drafts"
@@ -999,11 +1000,11 @@ const chip = (active: boolean, small = false) => [
               /></span>
               <span class="min-w-0">
                 <span class="block truncate text-sm">{{ d.name }}</span>
-                <span v-if="removedDrafts.includes(d.id)" class="text-destructive block text-xs" role="status">Удалится после «Сохранить»</span>
+                <span v-if="removedDrafts.includes(d.id)" class="text-destructive block text-xs" role="status">{{ $t("Удалится после «Сохранить»") }}</span>
                 <span v-else class="text-muted-foreground block truncate text-xs"
                   >{{ d.author ? `${d.author} · ` : ""
                   }}{{
-                    new Date(d.updatedAt).toLocaleString("ru", {
+                    new Date(d.updatedAt).toLocaleString(dateLocale, {
                       day: "2-digit",
                       month: "2-digit",
                       hour: "2-digit",
@@ -1015,7 +1016,7 @@ const chip = (active: boolean, small = false) => [
             </button>
             <IconButton
               :icon="removedDrafts.includes(d.id) ? Undo : Trash2"
-              :label="removedDrafts.includes(d.id) ? 'Вернуть черновик' : 'Удалить черновик'"
+              :label="removedDrafts.includes(d.id) ? $t('Вернуть черновик') : $t('Удалить черновик')"
               @click="toggleDraft(d.id)"
             />
           </div>
@@ -1023,7 +1024,7 @@ const chip = (active: boolean, small = false) => [
 
         <template v-else-if="section === 'visual'">
           <MockupVisualize v-if="m" :mockup="m" :pre-order-id="preOrderId" :variant="variant" />
-          <p v-else class="text-muted-foreground text-xs">Сначала выберите памятник.</p>
+          <p v-else class="text-muted-foreground text-xs">{{ $t("Сначала выберите памятник.") }}</p>
         </template>
 
         <template v-else>
@@ -1040,13 +1041,13 @@ const chip = (active: boolean, small = false) => [
               @change="onPhotoInput"
             />
             <Gallery class="text-muted-foreground size-8" />
-            Добавить фото
+            {{ $t("Добавить фото") }}
           </label>
           <p class="text-muted-foreground text-xs">
             {{
               m
-                ? "Можно выбрать несколько или перетащить файлы прямо на макет. Размер — тянуть за угол фото."
-                : "Сначала выберите памятник."
+                ? $t("Можно выбрать несколько или перетащить файлы прямо на макет. Размер — тянуть за угол фото.")
+                : $t("Сначала выберите памятник.")
             }}
           </p>
           <!-- Фото макета: статус загрузки и удаление -->
@@ -1069,26 +1070,26 @@ const chip = (active: boolean, small = false) => [
               <span
                 v-if="uploadState.get(p.url)?.error"
                 class="text-destructive"
-                >Не загрузилось</span
+                >{{ $t("Не загрузилось") }}</span
               >
               <span
                 v-else-if="uploadState.get(p.url)"
                 class="text-muted-foreground flex items-center gap-1.5"
-                ><Loader2 class="size-4 shrink-0" />Загрузка
+                ><Loader2 class="size-4 shrink-0" />{{ $t("Загрузка") }}
                 {{ Math.round(uploadState.get(p.url)!.progress * 100) }}%</span
               >
-              <span v-else class="text-muted-foreground">Загружено</span>
+              <span v-else class="text-muted-foreground">{{ $t("Загружено") }}</span>
             </button>
             <Button
               v-if="uploadState.get(p.url)?.error"
               variant="outline"
               size="sm"
               @click="startUpload(p.url)"
-              >Повторить</Button
+              >{{ $t("Повторить") }}</Button
             >
             <IconButton
               :icon="Trash2"
-              label="Удалить фото"
+              :label="$t('Удалить фото')"
               danger
               @click="deletePhoto(p)"
             />
@@ -1105,7 +1106,7 @@ const chip = (active: boolean, small = false) => [
           size="sm"
           :disabled="!m"
           @click="addTextCenter"
-          ><Plus />Надпись</Button
+          ><Plus />{{ $t("Надпись") }}</Button
         >
         <Button variant="outline" size="sm" :disabled="!m" as-child>
           <label :class="m ? 'cursor-pointer' : 'pointer-events-none opacity-50'"
@@ -1116,19 +1117,19 @@ const chip = (active: boolean, small = false) => [
               class="sr-only"
               :disabled="!m"
               @change="onPhotoInput"
-            /><Gallery />Фото</label
+            /><Gallery />{{ $t("Фото") }}</label
           >
         </Button>
         <div class="flex items-center">
           <IconButton
             :icon="Undo"
-            label="Шаг назад (Ctrl+Z)"
+            :label="$t('Шаг назад (Ctrl+Z)')"
             :disabled="!canUndo"
             @click="undo"
           />
           <IconButton
             :icon="Redo"
-            label="Шаг вперёд (Ctrl+Shift+Z)"
+            :label="$t('Шаг вперёд (Ctrl+Shift+Z)')"
             :disabled="!canRedo"
             @click="redo"
           />
@@ -1136,7 +1137,7 @@ const chip = (active: boolean, small = false) => [
         <div class="flex items-center">
           <IconButton
             :icon="ZoomOut"
-            label="Отдалить"
+            :label="$t('Отдалить')"
             :disabled="!m || zoom === 1"
             @click="zoomBy(1 / 1.5)"
           />
@@ -1145,13 +1146,13 @@ const chip = (active: boolean, small = false) => [
           >
           <IconButton
             :icon="ZoomIn"
-            label="Приблизить"
+            :label="$t('Приблизить')"
             :disabled="!m || zoom === 8"
             @click="zoomBy(1.5)"
           />
           <IconButton
             :icon="ZoomReset"
-            label="Показать целиком"
+            :label="$t('Показать целиком')"
             :disabled="!m || zoom === 1"
             @click="resetZoom"
           />
@@ -1162,7 +1163,7 @@ const chip = (active: boolean, small = false) => [
             variant="ghost"
             size="sm"
             @click="router.back()"
-            >← К просчёту</Button
+            >← {{ $t("К просчёту") }}</Button
           >
           <span
             class="text-xs"
@@ -1173,17 +1174,17 @@ const chip = (active: boolean, small = false) => [
             >{{ savedLabel }}</span
           >
           <Button size="sm" :disabled="saving || !(unsaved || (m && !draftId))" @click="saveDraft">
-            <Loader2 v-if="saving" class="animate-spin" /><Save v-else />Сохранить
+            <Loader2 v-if="saving" class="animate-spin" /><Save v-else />{{ $t("Сохранить") }}
           </Button>
           <IconButton
             :icon="RefreshCw"
-            label="Новый макет (в новый черновик)"
+            :label="$t('Новый макет (в новый черновик)')"
             :disabled="!m"
             @click="newMockup"
           />
           <IconButton
             :icon="Compare"
-            label="В подборку для сравнения (до 4)"
+            :label="$t('В подборку для сравнения (до 4)')"
             :disabled="!m || compare.length >= 4"
             @click="addToCompare"
           />
@@ -1214,7 +1215,7 @@ const chip = (active: boolean, small = false) => [
         v-if="compare.length"
         class="bg-secondary flex items-center gap-2 rounded-xl px-3 py-1.5 text-sm"
       >
-        <span class="text-muted-foreground">Подборка:</span>
+        <span class="text-muted-foreground">{{ $t("Подборка:") }}</span>
         <span
           v-for="(c, i) in compare"
           :key="i"
@@ -1223,7 +1224,7 @@ const chip = (active: boolean, small = false) => [
           }}<button
             type="button"
             class="text-muted-foreground hover:text-foreground"
-            :aria-label="`Убрать из подборки: ${c.product.name}`"
+            :aria-label="$t('Убрать из подборки: {0}', [c.product.name])"
             @click="compare.splice(i, 1)"
           >
             <X class="size-4" /></button
@@ -1236,7 +1237,7 @@ const chip = (active: boolean, small = false) => [
         >
           <Loader2 v-if="exporting === 'pdf'" class="animate-spin" /><FileDown
             v-else
-          />PDF подборки
+          />{{ $t("PDF подборки") }}
         </Button>
       </div>
 
@@ -1250,7 +1251,7 @@ const chip = (active: boolean, small = false) => [
           v-if="!m"
           class="text-muted-foreground absolute inset-0 flex items-center justify-center p-6 text-center text-sm"
         >
-          Выберите памятник слева — его фото станет основой макета.
+          {{ $t("Выберите памятник слева — его фото станет основой макета.") }}
         </div>
         <svg
           v-else
@@ -1259,7 +1260,7 @@ const chip = (active: boolean, small = false) => [
           class="absolute inset-0 size-full touch-none select-none"
           :class="zoom > 1 && 'cursor-grab'"
           role="img"
-          aria-label="Макет памятника"
+          :aria-label="$t('Макет памятника')"
           @wheel.prevent="onWheel"
           @pointermove="onDrag"
           @pointerup="endDrag"
@@ -1372,7 +1373,7 @@ const chip = (active: boolean, small = false) => [
               >
                 {{
                   uploadState.get(p.url)!.error
-                    ? "Ошибка"
+                    ? $t("Ошибка")
                     : `${Math.round(uploadState.get(p.url)!.progress * 100)}%`
                 }}
               </text>
@@ -1436,7 +1437,7 @@ const chip = (active: boolean, small = false) => [
           rows="1"
           class="border-primary absolute resize-none overflow-hidden rounded border border-dashed bg-transparent px-1 whitespace-pre outline-none [field-sizing:content]"
           :style="editorStyle"
-          aria-label="Текст надписи"
+          :aria-label="$t('Текст надписи')"
           @blur="closeEditor"
           @pointerdown.stop
         />
@@ -1444,9 +1445,7 @@ const chip = (active: boolean, small = false) => [
           v-if="m"
           class="text-muted-foreground pointer-events-none absolute bottom-2 left-3 text-xs"
         >
-          Двойной клик — новая надпись, по надписи — правка. Колесо мыши —
-          приближение. Фото можно перетащить на макет. Delete — убрать
-          выбранное, Ctrl+Z — шаг назад.
+          {{ $t("Двойной клик — новая надпись, по надписи — правка. Колесо мыши — приближение. Фото можно перетащить на макет. Delete — убрать выбранное, Ctrl+Z — шаг назад.") }}
         </p>
       </div>
     </section>
@@ -1456,12 +1455,12 @@ const chip = (active: boolean, small = false) => [
       class="glass flex min-h-0 flex-col gap-3 overflow-y-auto rounded-2xl p-3 text-sm"
     >
       <template v-if="selectedText">
-        <h2 class="font-medium">Надпись</h2>
-        <Textarea v-model="selectedText.text" rows="3" aria-label="Текст" />
+        <h2 class="font-medium">{{ $t("Надпись") }}</h2>
+        <Textarea v-model="selectedText.text" rows="3" :aria-label="$t('Текст')" />
         <Select v-model="selectedText.font">
           <SelectTrigger
             class="w-full"
-            aria-label="Шрифт"
+            :aria-label="$t('Шрифт')"
             :style="{ fontFamily: FONTS[selectedText.font]?.family }"
             ><SelectValue
           /></SelectTrigger>
@@ -1476,11 +1475,11 @@ const chip = (active: boolean, small = false) => [
           </SelectContent>
         </Select>
         <div class="flex flex-col gap-1">
-          <span class="text-muted-foreground text-xs">Размер</span>
+          <span class="text-muted-foreground text-xs">{{ $t("Размер") }}</span>
           <div class="flex items-center gap-1">
             <IconButton
               :icon="Minus"
-              label="Меньше"
+              :label="$t('Меньше')"
               @click="setSize(selectedText, selectedText.size - 2)"
             />
             <input
@@ -1489,7 +1488,7 @@ const chip = (active: boolean, small = false) => [
               min="5"
               max="300"
               class="accent-primary min-w-0 flex-1"
-              aria-label="Размер текста"
+              :aria-label="$t('Размер текста')"
               @input="
                 setSize(
                   selectedText,
@@ -1499,7 +1498,7 @@ const chip = (active: boolean, small = false) => [
             />
             <IconButton
               :icon="Plus"
-              label="Больше"
+              :label="$t('Больше')"
               @click="setSize(selectedText, selectedText.size + 2)"
             />
             <Input
@@ -1508,7 +1507,7 @@ const chip = (active: boolean, small = false) => [
               min="5"
               max="300"
               class="w-16"
-              aria-label="Размер текста числом"
+              :aria-label="$t('Размер текста числом')"
               @update:model-value="setSize(selectedText, Number($event) || 5)"
             />
           </div>
@@ -1533,7 +1532,7 @@ const chip = (active: boolean, small = false) => [
         <div
           class="bg-secondary grid grid-cols-3 gap-1 rounded-xl p-1"
           role="tablist"
-          aria-label="Выравнивание"
+          :aria-label="$t('Выравнивание')"
         >
           <button
             v-for="(label, key) in {
@@ -1548,51 +1547,51 @@ const chip = (active: boolean, small = false) => [
             :class="chip(selectedText.align === key)"
             @click="selectedText.align = key"
           >
-            {{ label }}
+            {{ $td(label) }}
           </button>
         </div>
         <div class="grid grid-cols-2 gap-1">
           <Button variant="outline" size="sm" @click="centerOnPhoto(selectedText)"
-            >По центру</Button
+            >{{ $t("По центру") }}</Button
           >
           <Button variant="outline" size="sm" @click="alignAllTo(selectedText)"
-            >Все по этой оси</Button
+            >{{ $t("Все по этой оси") }}</Button
           >
         </div>
         <p class="text-muted-foreground text-xs">
-          Размер можно менять и на макете — тянуть за угол рамки.
+          {{ $t("Размер можно менять и на макете — тянуть за угол рамки.") }}
         </p>
       </template>
 
       <template v-else-if="selectedPhoto">
-        <h2 class="font-medium">Фото</h2>
+        <h2 class="font-medium">{{ $t("Фото") }}</h2>
         <div class="grid grid-cols-2 gap-2">
           <Label class="flex flex-col items-start gap-1"
-            >Ширина<Input
+            >{{ $t("Ширина") }}<Input
               v-model.number="selectedPhoto.w"
               type="number"
               min="20"
           /></Label>
           <Label class="flex flex-col items-start gap-1"
-            >Высота<Input
+            >{{ $t("Высота") }}<Input
               v-model.number="selectedPhoto.h"
               type="number"
               min="20"
           /></Label>
         </div>
         <Select v-model="selectedPhoto.shape">
-          <SelectTrigger class="w-full" aria-label="Форма фото"
+          <SelectTrigger class="w-full" :aria-label="$t('Форма фото')"
             ><SelectValue
           /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="oval">Овал</SelectItem>
-            <SelectItem value="rect">Прямоугольник</SelectItem>
+            <SelectItem value="oval">{{ $t("Овал") }}</SelectItem>
+            <SelectItem value="rect">{{ $t("Прямоугольник") }}</SelectItem>
           </SelectContent>
         </Select>
         <div
           class="bg-secondary grid grid-cols-3 gap-1 rounded-xl p-1"
           role="tablist"
-          aria-label="Вид фото"
+          :aria-label="$t('Вид фото')"
         >
           <button
             v-for="(label, key) in PHOTO_TONES"
@@ -1603,11 +1602,11 @@ const chip = (active: boolean, small = false) => [
             :class="chip(selectedPhoto.tone === key, true)"
             @click="selectedPhoto.tone = key"
           >
-            {{ label }}
+            {{ $td(label) }}
           </button>
         </div>
         <div class="flex flex-col gap-1">
-          <span class="text-muted-foreground text-xs">Кадр внутри рамки</span>
+          <span class="text-muted-foreground text-xs">{{ $t("Кадр внутри рамки") }}</span>
           <input
             v-model.number="selectedPhoto.zoom"
             type="range"
@@ -1615,7 +1614,7 @@ const chip = (active: boolean, small = false) => [
             max="4"
             step="0.05"
             class="accent-primary"
-            aria-label="Приближение фото внутри рамки"
+            :aria-label="$t('Приближение фото внутри рамки')"
           />
           <div class="grid grid-cols-2 gap-1">
             <Button
@@ -1623,18 +1622,18 @@ const chip = (active: boolean, small = false) => [
               size="sm"
               :aria-pressed="cropMode"
               @click="cropMode = !cropMode"
-              >Двигать кадр</Button
+              >{{ $t("Двигать кадр") }}</Button
             >
             <Button
               variant="outline"
               size="sm"
               @click="Object.assign(selectedPhoto, { zoom: 1, dx: 0, dy: 0 })"
-              >Сбросить кадр</Button
+              >{{ $t("Сбросить кадр") }}</Button
             >
           </div>
         </div>
         <Button variant="outline" size="sm" @click="centerOnPhoto(selectedPhoto)"
-          >По центру</Button
+          >{{ $t("По центру") }}</Button
         >
         <Button variant="outline" size="sm" as-child>
           <label class="cursor-pointer"
@@ -1643,17 +1642,16 @@ const chip = (active: boolean, small = false) => [
               accept="image/*"
               class="sr-only"
               @change="replacePhoto"
-            /><Gallery />Заменить фото</label
+            /><Gallery />{{ $t("Заменить фото") }}</label
           >
         </Button>
         <p class="text-muted-foreground text-xs">
-          Размер — тянуть за угол фото на макете. «Двигать кадр» — лицо
-          двигается внутри рамки, рамка стоит.
+          {{ $t("Размер — тянуть за угол фото на макете. «Двигать кадр» — лицо двигается внутри рамки, рамка стоит.") }}
         </p>
       </template>
 
       <template v-else-if="m">
-        <h2 class="font-medium">Надписи</h2>
+        <h2 class="font-medium">{{ $t("Надписи") }}</h2>
         <button
           v-for="t in m.texts"
           :key="t.id"
@@ -1662,12 +1660,12 @@ const chip = (active: boolean, small = false) => [
           :style="{ fontFamily: FONTS[t.font].family }"
           @click="selected = { kind: 'text', id: t.id }"
         >
-          {{ t.text || "Пустая надпись" }}
+          {{ t.text || $t("Пустая надпись") }}
         </button>
         <p v-if="!m.texts.length" class="text-muted-foreground text-xs">
-          Надписей нет. Дважды кликните по макету, чтобы добавить.
+          {{ $t("Надписей нет. Дважды кликните по макету, чтобы добавить.") }}
         </p>
-        <h2 class="mt-2 font-medium">Шаблоны надписей</h2>
+        <h2 class="mt-2 font-medium">{{ $t("Шаблоны надписей") }}</h2>
         <div class="flex flex-wrap gap-1">
           <button
             v-for="t in TEXT_TEMPLATES"
@@ -1680,7 +1678,7 @@ const chip = (active: boolean, small = false) => [
           </button>
         </div>
         <p class="text-muted-foreground mt-auto text-xs">
-          Выберите надпись или фото на макете, чтобы изменить.
+          {{ $t("Выберите надпись или фото на макете, чтобы изменить.") }}
         </p>
       </template>
 
@@ -1691,7 +1689,7 @@ const chip = (active: boolean, small = false) => [
         class="mt-auto self-start"
         @click="removeSelected"
         ><Trash2 />{{
-          selected.kind === "photo" ? "Удалить фото" : "Убрать с макета"
+          selected.kind === "photo" ? $t("Удалить фото") : $t("Убрать с макета")
         }}</Button
       >
     </aside>

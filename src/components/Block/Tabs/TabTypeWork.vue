@@ -16,6 +16,7 @@ import type { TabRow } from "./composables/useTableState";
 import type { OrderFormWork } from "@/stores/Orders";
 import type { PreOrderFormItem } from "@/stores/PreOrders";
 import type { PreOrderWork } from "@/types/api";
+import { dateLocale, tr } from "@/i18n";
 
 // selectValue объявлен, но здесь не эмитится
 const emit = defineEmits<{
@@ -77,19 +78,19 @@ const columns = ref<TableColumn[]>([
   {
     name: "name",
     align: "left",
-    label: "Название",
+    label: tr("Название"),
     field: "name",
   },
   {
     name: "price",
     align: "left",
-    label: "Цена",
+    label: tr("Цена"),
     field: "price",
   },
 
   {
     name: "delete",
-    label: "Удалить",
+    label: tr("Удалить"),
     align: "left",
     field: "delete",
   },
@@ -122,7 +123,7 @@ const history = ref<string[]>([]);
 
 const totalPrice = ref(0);
 const formatTotalPrice = computed(() => {
-  return totalPrice.value.toLocaleString("ru-RU");
+  return totalPrice.value.toLocaleString(dateLocale);
 });
 
 function addItem() {
@@ -269,8 +270,8 @@ onMounted(() => {
           v-model:pagination="pagination"
         >
           <template #no-data>
-            Работ пока нет
-            <Button variant="outline" @click.stop="addItem"><Plus />Добавить строку</Button>
+            {{ $t("Работ пока нет") }}
+            <Button variant="outline" @click.stop="addItem"><Plus />{{ $t("Добавить строку") }}</Button>
           </template>
 
           <template #body="{ row }">
@@ -292,13 +293,13 @@ onMounted(() => {
                   v-model.number="row.price"
                   v-numeric
                   class="cell-input min-w-24"
-                  aria-label="Цена"
+                  :aria-label="$t('Цена')"
                   @keypress="allowOnlyNumbers"
                   @update:model-value="emitValue(row, 'price', row.id)"
                 />
               </TableCell>
               <TableCell>
-                <IconButton :icon="Trash2" label="Удалить" danger @click="confirmDelete('Удалить строку?', () => removeItem(row.id))" />
+                <IconButton :icon="Trash2" :label="$t('Удалить')" danger @click="confirmDelete($t('Удалить строку?'), () => removeItem(row.id))" />
               </TableCell>
             </TableRow>
           </template>
@@ -307,10 +308,10 @@ onMounted(() => {
     </transition>
 
     <!-- У пустой таблицы кнопка в заглушке -->
-    <Button v-if="visibleRows.length" variant="outline" class="self-center" @click="addItem"><Plus />Добавить строку</Button>
+    <Button v-if="visibleRows.length" variant="outline" class="self-center" @click="addItem"><Plus />{{ $t("Добавить строку") }}</Button>
 
     <div class="flex items-baseline justify-end gap-3 border-t pt-4">
-      <span class="text-muted-foreground">Общая сумма</span>
+      <span class="text-muted-foreground">{{ $t("Общая сумма") }}</span>
       <strong class="text-success text-xl font-semibold tabular-nums">{{ formatTotalPrice }} ₴</strong>
     </div>
   </div>

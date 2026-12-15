@@ -133,7 +133,7 @@ onBeforeUnmount(() => {
     class="hover:bg-secondary flex min-w-40 cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1.5 font-medium transition-colors"
     @click.stop="toggleOptions"
   >
-    <span class="truncate">{{ selected || "Выберите элемент" }}</span>
+    <span class="truncate">{{ $td(selected) || $t("Выберите элемент") }}</span>
     <ChevronDown class="text-muted-foreground size-4 shrink-0" />
 
     <teleport to="body">
@@ -146,10 +146,10 @@ onBeforeUnmount(() => {
       >
         <div v-if="props.tab == 'rowsMaterials'" class="relative">
           <Search class="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
-          <Input v-model="search" type="search" class="h-9 pl-8" placeholder="Найти или выбрать" aria-label="Найти материал" />
+          <Input v-model="search" type="search" class="h-9 pl-8" :placeholder="$t('Найти или выбрать')" :aria-label="$t('Найти материал')" />
         </div>
 
-        <Button size="sm" :class="{ 'mt-1': props.tab !== 'rowsMaterials' }" @click="openDialog"><Plus />Добавить</Button>
+        <Button size="sm" :class="{ 'mt-1': props.tab !== 'rowsMaterials' }" @click="openDialog"><Plus />{{ $t("Добавить") }}</Button>
 
         <div v-if="props.tab == 'rowsMaterials'">
           <div

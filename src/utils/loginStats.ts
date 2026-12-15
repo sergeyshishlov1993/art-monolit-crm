@@ -1,3 +1,5 @@
+import { dateLocale } from "@/i18n";
+
 // Попытки входа по часам (GET /owner/login-stats) → столбцы графика в часовом поясе браузера.
 export interface LoginStat {
   hour: string;
@@ -24,7 +26,7 @@ export function loginBuckets(stats: LoginStat[], days: number, now = new Date())
   }
   const label = (at: number) =>
     hourly
-      ? new Date(at).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })
-      : new Date(at).toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit" });
+      ? new Date(at).toLocaleTimeString(dateLocale, { hour: "2-digit", minute: "2-digit" })
+      : new Date(at).toLocaleDateString(dateLocale, { day: "2-digit", month: "2-digit" });
   return { labels: buckets.map((b) => label(b.at)), ok: buckets.map((b) => b.ok), failed: buckets.map((b) => b.failed) };
 }

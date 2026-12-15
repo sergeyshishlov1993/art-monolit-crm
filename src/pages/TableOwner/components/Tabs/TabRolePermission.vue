@@ -20,7 +20,7 @@
           :changed="row.isChanged"
           @click="storeOwner.handleCheckboxChange(getPermissionIds(row), row)"
         />
-        <IconButton :icon="Trash2" label="Удалить" danger @click="confirmDelete(`Удалить роль «${row.name}»?`, () => storeOwner.handleDeleteRole(row))" />
+        <IconButton :icon="Trash2" :label="$t('Удалить')" danger @click="confirmDelete($t('Удалить роль «{0}»?', [row.name]), () => storeOwner.handleDeleteRole(row))" />
       </div>
     </template>
   </app-table>

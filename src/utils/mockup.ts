@@ -1,6 +1,7 @@
 // Конструктор макета (презентация для клиента): фото готового памятника с сайта, сверху фото и надписи.
 // Координаты — в единицах фото памятника (ширина 1000), начало — левый верхний угол фото.
 import { jsPDF } from "jspdf";
+import { tr } from "@/i18n";
 
 export interface MockupText {
   id: string;
@@ -33,9 +34,9 @@ export interface MockupPhoto {
 
 // Гравировка — как выбито на граните: ч/б, контрастнее, тёмное уходит в камень, края мягкие.
 export const PHOTO_TONES = {
-  color: "Цветное",
-  gray: "Ч/б",
-  engrave: "Гравировка",
+  color: tr("Цветное"),
+  gray: tr("Ч/б"),
+  engrave: tr("Гравировка"),
 } as const;
 export type PhotoTone = keyof typeof PHOTO_TONES;
 export const toneFilter = (tone: PhotoTone) =>
@@ -69,11 +70,11 @@ export const TEXT_TEMPLATES = [
 
 // Категории готовых памятников — как на сайте (аксессуары на сайте — это части, а не памятник).
 export const VARIANT_CATEGORIES = {
-  single: "Одинарные",
-  double: "Двойные",
-  complex: "Комплексы",
-  military: "Военные",
-  cross: "Кресты",
+  single: tr("Одинарные"),
+  double: tr("Двойные"),
+  complex: tr("Комплексы"),
+  military: tr("Военные"),
+  cross: tr("Кресты"),
 } as const;
 export type VariantCategory = keyof typeof VARIANT_CATEGORIES;
 
@@ -93,9 +94,9 @@ export interface Mockup {
 }
 
 export const INKS = {
-  white: { label: "Белая", color: "#ece9e2" },
-  gold: { label: "Золото", color: "#c9a24a" },
-  dark: { label: "Тёмная", color: "#1d1e21" },
+  white: { label: tr("Белая"), color: "#ece9e2" },
+  gold: { label: tr("Золото"), color: "#c9a24a" },
+  dark: { label: tr("Тёмная"), color: "#1d1e21" },
 } as const;
 export type InkKey = keyof typeof INKS;
 
@@ -192,7 +193,7 @@ export const loadImage = (url: string) =>
     const img = new Image();
     img.crossOrigin = "anonymous"; // без CORS у хранилища холст «испачкается» и toBlob упадёт
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error("Не удалось загрузить картинку"));
+    img.onerror = () => reject(new Error(tr("Не удалось загрузить картинку")));
     img.src = url;
   });
 
@@ -283,7 +284,7 @@ export async function renderMockupImage(
   return new Promise((resolve, reject) =>
     canvas.toBlob(
       (blob) =>
-        blob ? resolve(blob) : reject(new Error("Не удалось собрать картинку")),
+        blob ? resolve(blob) : reject(new Error(tr("Не удалось собрать картинку"))),
       type,
       0.9,
     ),

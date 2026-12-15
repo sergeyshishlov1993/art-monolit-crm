@@ -1,5 +1,6 @@
 import type { PreOrder, PreOrderWithRelations } from "@/types/api";
 import { quantity, round2, toMoney } from "./money";
+import { tr } from "@/i18n";
 
 // Варианты просчёта: номер хранится у строк, макетов и ИИ-фото; у просчёта — список номеров по порядку (null — один вариант).
 // Менеджер и клиент видят порядковый номер: после удаления «Варианта 2» третий становится вторым.
@@ -16,6 +17,6 @@ export const rowsTotal = (rows: PricedRow[]) =>
 export const variantSums = (p: PreOrderWithRelations) =>
   variantsOf(p).map((variant, i) => ({
     variant,
-    label: `Вариант ${i + 1}`,
+    label: tr("Вариант {0}", [i + 1]),
     total: rowsTotal([...p.PreOrderMaterials, ...p.PreOrderServices, ...p.PreOrderWorks].filter((row) => variantOf(row) === variant)),
   }));

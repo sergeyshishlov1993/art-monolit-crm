@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { ChevronDown, ChevronRight, LogOut, Menu, Moon, Sun } from "@/lib/icons";
+import { Check, ChevronDown, ChevronRight, LogOut, Menu, Moon, Sun } from "@/lib/icons";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import {
@@ -21,6 +21,7 @@ import AppSidebar from "./AppSidebar.vue";
 import UserAvatar from "./UserAvatar.vue";
 import NotificationBell from "./NotificationBell.vue";
 import ConfirmDialog from "@/components/ConfirmDialog.vue";
+import { LOCALES, locale, setLocale, tr } from "@/i18n";
 
 const route = useRoute();
 const router = useRouter();
@@ -37,7 +38,7 @@ const expanded = computed(() => !mini.value || hovered.value);
 const crumbs = computed(() => {
   const parent = route.meta.parent ? router.resolve({ name: route.meta.parent }) : null;
   return [
-    { title: "Главная", to: "/" },
+    { title: tr("Главная"), to: "/" },
     ...(parent ? [{ title: parent.meta.title, to: parent.path }] : []),
     ...(route.name !== "Hello" ? [{ title: route.meta.title, to: "" }] : []),
   ];
@@ -64,7 +65,7 @@ onUnmounted(() => stopHooks.forEach((stop) => stop()));
 <template>
   <TooltipProvider :delay-duration="200">
     <!-- Полоса загрузки сверху, пока идут запросы к API -->
-    <div v-if="pending || navigating" class="app-progress" role="progressbar" aria-label="Загрузка" />
+    <div v-if="pending || navigating" class="app-progress" role="progressbar" :aria-label="$t('Загрузка')" />
 
     <div class="flex min-h-screen gap-4 p-3 lg:p-4">
       <div
@@ -87,13 +88,13 @@ onUnmounted(() => stopHooks.forEach((stop) => stop()));
           <button
             type="button"
             class="hover:bg-secondary grid size-10 place-items-center rounded-xl lg:hidden"
-            aria-label="Открыть меню"
+            :aria-label="$t('Открыть меню')"
             @click="mobileMenu = true"
           >
             <Menu class="size-5" />
           </button>
           <h1 class="truncate text-xl font-semibold tracking-tight">{{ route.meta.title }}</h1>
-          <nav class="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs max-md:hidden" aria-label="Хлебные крошки">
+          <nav class="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs max-md:hidden" :aria-label="$t('Хлебные крошки')">
             <template v-for="(crumb, i) in crumbs" :key="i">
               <ChevronRight v-if="i" class="size-3.5 shrink-0" />
               <RouterLink v-if="crumb.to && i < crumbs.length - 1" :to="crumb.to" class="hover:text-foreground truncate">
@@ -105,7 +106,7 @@ onUnmounted(() => stopHooks.forEach((stop) => stop()));
 
           <div class="ml-auto flex items-center gap-2">
             <NotificationBell />
-            <IconButton :icon="isDark ? Sun : Moon" :label="isDark ? 'Светлая тема' : 'Тёмная тема'" @click="toggleTheme" />
+            <IconButton :icon="isDark ? Sun : Moon" :label="isDark ? $t('Светлая тема') : $t('Тёмная тема')" @click="toggleTheme" />
             <span class="bg-border mx-1 h-6 w-px max-sm:hidden" aria-hidden="true" />
             <DropdownMenu>
               <DropdownMenuTrigger
@@ -118,10 +119,14 @@ onUnmounted(() => stopHooks.forEach((stop) => stop()));
               <DropdownMenuContent align="end" class="w-56">
                 <DropdownMenuLabel>
                   <div class="truncate">{{ userStore.user?.name }}</div>
-                  <div class="text-muted-foreground truncate text-xs font-normal">{{ userStore.user?.address }}</div>
+                  <div class="text-muted-foreground truncate text-xs font-normal">{{ $td(userStore.user?.address) }}</div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem variant="destructive" @select="logoutUser"><LogOut />Выйти</DropdownMenuItem>
+                <DropdownMenuItem v-for="l in LOCALES" :key="l.value" :lang="l.value" @select="setLocale(l.value)">
+                  <Check :class="l.value !== locale && 'invisible'" />{{ l.label }}
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem variant="destructive" @select="logoutUser"><LogOut />{{ $t("Выйти") }}</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
@@ -140,7 +145,7 @@ onUnmounted(() => stopHooks.forEach((stop) => stop()));
 
     <Sheet v-model:open="mobileMenu">
       <SheetContent side="left" class="w-[288px] p-0">
-        <SheetTitle class="sr-only">Меню</SheetTitle>
+        <SheetTitle class="sr-only">{{ $t("Меню") }}</SheetTitle>
         <AppSidebar />
       </SheetContent>
     </Sheet>

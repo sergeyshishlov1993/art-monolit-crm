@@ -14,6 +14,7 @@ import { useMaterialsPDF } from "./composables/useMaterialsPDF";
 import { useMaterialsTable } from "./composables/useMaterialsTable";
 import { useMaterialsStoreInit } from "./composables/useMaterialsStoreInit";
 import type { MaterialTableRow } from "@/stores/Materials";
+import { dateLocale } from "@/i18n";
 
 const { searchQuery } = useMaterialsFilters();
 const { allowOnlyNumbers, handlerFocusInput, handleUpdate, clearTableMaterials } = useMaterialsActions();
@@ -36,10 +37,10 @@ const transfer = async () => {
 <template>
   <div class="page">
     <div class="page-header">
-      <SearchInput v-model="searchQuery" placeholder="Поиск по материалам" />
+      <SearchInput v-model="searchQuery" :placeholder="$t('Поиск по материалам')" />
       <div class="flex flex-wrap gap-2">
-        <Button variant="outline" @click="generatePDF"><FileDown />Сгенерировать PDF</Button>
-        <Button @click="showAdd = true"><Plus />Добавить</Button>
+        <Button variant="outline" @click="generatePDF"><FileDown />{{ $t("Сгенерировать PDF") }}</Button>
+        <Button @click="showAdd = true"><Plus />{{ $t("Добавить") }}</Button>
       </div>
     </div>
 
@@ -49,13 +50,13 @@ const transfer = async () => {
       :columns="storeMaterials.columns"
       row-key="id"
       :row-class="(row: MaterialTableRow) => row.isCreateMenedger && 'highlight-row'"
-      no-data-label="Материалов пока нет"
+      :no-data-label="$t('Материалов пока нет')"
     >
       <template #body-cell-accountNumber="{ row, pageIndex }">
         <span class="flex items-center gap-2 whitespace-nowrap">
           {{ pageIndex + 1 }}
           <span v-if="row.isCreateMenedger" class="bg-secondary text-muted-foreground rounded-full border px-2 py-0.5 text-[11px] font-medium">
-            Менеджер
+            {{ $t("Менеджер") }}
           </span>
         </span>
       </template>
@@ -76,31 +77,31 @@ const transfer = async () => {
       <template #body-cell-delete="{ row }">
         <div class="flex items-center gap-1">
           <SaveButton :changed="row.isChanged" @click="handleUpdate(row)" />
-          <IconButton :icon="Trash2" label="Удалить" danger @click="confirmDelete(`Удалить материал «${row.name || 'без названия'}»?`, () => storeMaterials.handleDelete(row))" />
+          <IconButton :icon="Trash2" :label="$t('Удалить')" danger @click="confirmDelete($t('Удалить материал «{0}»?', [row.name || $t('без названия')]), () => storeMaterials.handleDelete(row))" />
         </div>
       </template>
     </app-table>
 
     <div class="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
       <div class="flex items-baseline gap-2">
-        <span class="text-muted-foreground">Общий вес</span>
+        <span class="text-muted-foreground">{{ $t("Общий вес") }}</span>
         <span class="text-success text-xl font-semibold tabular-nums">
-          {{ storeMaterials.calculateTotalWeight().toLocaleString("ru-RU") }} кг
+          {{ storeMaterials.calculateTotalWeight().toLocaleString(dateLocale) }} {{ $t("кг") }}
         </span>
       </div>
       <div class="flex flex-wrap gap-2">
         <Button variant="ghost" class="text-destructive hover:text-destructive" @click="clearTableMaterials()">
-          <Eraser />Очистить
+          <Eraser />{{ $t("Очистить") }}
         </Button>
         <Button :disabled="!storeMaterials.rows.length || transferring" @click="transfer">
-          <Loader2 v-if="transferring" class="animate-spin" /><Truck v-else />Внести в приход
+          <Loader2 v-if="transferring" class="animate-spin" /><Truck v-else />{{ $t("Внести в приход") }}
         </Button>
       </div>
     </div>
 
     <AddItemDialog
       v-model="showAdd"
-      title="Новый материал"
+      :title="$t('Новый материал')"
       :fields="addFields"
       :required="['name', 'length', 'width', 'thickness', 'quantity']"
       :save="storeMaterials.createItem"

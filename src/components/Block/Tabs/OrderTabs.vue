@@ -29,7 +29,7 @@ const icons: Record<string, Component> = {
   <Tabs :model-value="modelValue" @update:model-value="(v) => emit('update:modelValue', String(v))">
     <TabsList class="max-w-full justify-start overflow-x-auto">
       <TabsTrigger v-for="tab in tabs" :key="tab.name" :value="tab.name" class="flex-none px-2.5">
-        <component :is="icons[tab.name]" v-if="icons[tab.name]" />{{ tab.name }}
+        <component :is="icons[tab.name]" v-if="icons[tab.name]" />{{ $td(tab.name) }}
       </TabsTrigger>
     </TabsList>
   </Tabs>

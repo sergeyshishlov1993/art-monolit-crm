@@ -4,18 +4,18 @@
       <img
         v-if="props.url && !isPsd"
         :src="props.url"
-        alt="Фото"
+        :alt="$t('Фото')"
         class="max-w-[200px] rounded-lg object-cover transition-[transform,opacity]"
         :class="props.isLoading || props.error ? 'opacity-50' : 'cursor-zoom-in hover:scale-105'"
         @click="!props.isLoading && !props.error && (showImage = true)"
       />
-      <Loader2 v-else-if="props.isLoading" class="text-muted-foreground size-10 animate-spin" aria-label="Загрузка" />
+      <Loader2 v-else-if="props.isLoading" class="text-muted-foreground size-10 animate-spin" :aria-label="$t('Загрузка')" />
       <!-- PSD браузер не показывает — только скачать -->
       <div v-else-if="isPsd" class="flex flex-col items-center gap-2 py-4">
         <Document class="text-muted-foreground size-12" />
-        <span class="text-sm font-medium">Файл PSD</span>
+        <span class="text-sm font-medium">{{ $t("Файл PSD") }}</span>
         <Button variant="outline" size="sm" as-child>
-          <a :href="props.url" download><FileDown />Скачать</a>
+          <a :href="props.url" download><FileDown />{{ $t("Скачать") }}</a>
         </Button>
       </div>
 
@@ -27,23 +27,23 @@
         <div
           class="h-2 overflow-hidden rounded-full bg-black/40"
           role="progressbar"
-          aria-label="Загрузка фото"
+          :aria-label="$t('Загрузка фото')"
           :aria-valuenow="Math.round(props.progress * 100)"
         >
           <div class="bg-success h-full rounded-full transition-[width] duration-200" :style="{ width: `${Math.max(props.progress, 0.04) * 100}%` }" />
         </div>
       </div>
       <span v-if="props.error" class="bg-destructive absolute inset-x-3 bottom-3 rounded-md px-2 py-1 text-center text-xs font-medium text-white">
-        Не загрузилось
+        {{ $t("Не загрузилось") }}
       </span>
     </div>
 
     <div class="flex flex-1 flex-col gap-1.5">
-      <Label :for="`photo-${props.id}`">Описание</Label>
+      <Label :for="`photo-${props.id}`">{{ $t("Описание") }}</Label>
       <Textarea
         :id="`photo-${props.id}`"
         v-model="description"
-        placeholder="Введите текст для описание тут..."
+        :placeholder="$t('Введите текст для описание тут...')"
         maxlength="500"
         :readonly="!props.canWrite"
         :disabled="props.isLoading || props.error"
@@ -52,13 +52,13 @@
     </div>
 
     <div v-if="props.canWrite">
-      <IconButton :icon="Trash2" label="Удалить" danger @click="confirmDelete('Удалить фото?', () => removeItem(props.url, props.fileKey))" />
+      <IconButton :icon="Trash2" :label="$t('Удалить')" danger @click="confirmDelete($t('Удалить фото?'), () => removeItem(props.url, props.fileKey))" />
     </div>
 
     <Dialog v-model:open="showImage">
       <DialogContent class="w-auto max-w-[95vw] sm:max-w-[95vw]">
-        <DialogHead :icon="Gallery" title="Фото" :description="description || undefined" />
-        <img :src="props.url" alt="Фото" class="max-h-[78vh] max-w-full rounded-xl" />
+        <DialogHead :icon="Gallery" :title="$t('Фото')" :description="description || undefined" />
+        <img :src="props.url" :alt="$t('Фото')" class="max-h-[78vh] max-w-full rounded-xl" />
       </DialogContent>
     </Dialog>
   </div>

@@ -16,7 +16,7 @@ const { searchQuery } = useDefectiveFilters();
 <template>
   <div class="page">
     <div class="page-header">
-      <SearchInput v-model="searchQuery" placeholder="Поиск по браку" />
+      <SearchInput v-model="searchQuery" :placeholder="$t('Поиск по браку')" />
     </div>
 
     <app-table
@@ -24,7 +24,7 @@ const { searchQuery } = useDefectiveFilters();
       :rows="storeDefective.rows"
       :columns="storeDefective.columns"
       row-key="id"
-      no-data-label="Брака нет"
+      :no-data-label="$t('Брака нет')"
     >
       <template #body-cell-accountNumber="{ pageIndex }">{{ pageIndex + 1 }}</template>
 
@@ -50,7 +50,7 @@ const { searchQuery } = useDefectiveFilters();
             :changed="row.isChanged"
             @click="handleUpdate(row)"
           />
-          <IconButton :icon="Trash2" label="Удалить" danger @click="handleDelete(row)" />
+          <IconButton :icon="Trash2" :label="$t('Удалить')" danger @click="handleDelete(row)" />
         </div>
       </template>
     </app-table>

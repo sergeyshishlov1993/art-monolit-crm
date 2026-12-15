@@ -10,6 +10,7 @@ import DialogHead from "@/components/base/DialogHead.vue";
 import { CloseCircle, Loader2 } from "@/lib/icons";
 import { ApiUrl } from "@/services/api";
 import type { PreOrder } from "@/types/api";
+import { tr } from "@/i18n";
 
 // «Отказ» по просчёту: причина из списка (правится в «Настройках») + комментарий. Можно снять.
 type RejectFields = Pick<PreOrder, "rejectedAt" | "rejectReason" | "rejectComment">;
@@ -42,13 +43,13 @@ watch(
 );
 
 async function save(clear = false) {
-  if (!clear && !reason.value) return toast.error("Выберите причину");
+  if (!clear && !reason.value) return toast.error(tr("Выберите причину"));
   busy.value = true;
   try {
     const body = clear ? { reason: "" } : { reason: reason.value, comment: comment.value };
     const { data } = await axios.put<RejectFields>(`${ApiUrl}/pre-orders/reject/${props.row!.id}`, body);
     emit("saved", data);
-    toast.success(clear ? "Отказ снят" : "Отказ записан");
+    toast.success(clear ? tr("Отказ снят") : tr("Отказ записан"));
     emit("close");
   } catch {
     // текст ошибки показывает общий перехватчик axios
@@ -61,9 +62,9 @@ async function save(clear = false) {
 <template>
   <Dialog :open="!!row" @update:open="(open) => !open && emit('close')">
     <DialogContent class="top-[10vh] translate-y-0 sm:max-w-md">
-      <DialogHead :icon="CloseCircle" title="Отказ по просчёту" :description="row?.name || 'Просчёт'" danger />
+      <DialogHead :icon="CloseCircle" :title="$t('Отказ по просчёту')" :description="row?.name || $t('Просчёт')" danger />
       <fieldset class="flex flex-wrap gap-2">
-        <legend class="text-muted-foreground mb-2 text-sm">Почему не купил</legend>
+        <legend class="text-muted-foreground mb-2 text-sm">{{ $t("Почему не купил") }}</legend>
         <template v-if="loading"><Skeleton v-for="i in 6" :key="i" class="h-8 w-28 rounded-lg" /></template>
         <Button
           v-for="r in reasons"
@@ -74,13 +75,13 @@ async function save(clear = false) {
           :aria-pressed="reason === r"
           @click="reason = r"
         >
-          {{ r }}
+          {{ $td(r) }}
         </Button>
       </fieldset>
-      <Textarea v-model="comment" maxlength="500" placeholder="Комментарий (необязательно)" aria-label="Комментарий к отказу" />
+      <Textarea v-model="comment" maxlength="500" :placeholder="$t('Комментарий (необязательно)')" :aria-label="$t('Комментарий к отказу')" />
       <DialogFooter class="gap-2">
-        <Button v-if="row?.rejectedAt" variant="ghost" :disabled="busy" @click="save(true)">Снять отказ</Button>
-        <Button variant="destructive" :disabled="busy" @click="save()"><Loader2 v-if="busy" class="animate-spin" />Записать отказ</Button>
+        <Button v-if="row?.rejectedAt" variant="ghost" :disabled="busy" @click="save(true)">{{ $t("Снять отказ") }}</Button>
+        <Button variant="destructive" :disabled="busy" @click="save()"><Loader2 v-if="busy" class="animate-spin" />{{ $t("Записать отказ") }}</Button>
       </DialogFooter>
     </DialogContent>
   </Dialog>

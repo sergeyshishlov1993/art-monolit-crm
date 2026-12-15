@@ -10,13 +10,14 @@ import { usePermissionStore } from "@/stores/PermissionStore";
 import { fetchApiDocs } from "@/services/docs";
 import type { ApiAccess, ApiDocs } from "@/services/docs";
 import { MATRIX_COLUMNS, MATRIX_ROWS, USER_DOCS, visibleDocs } from "./userDocs";
+import { tr } from "@/i18n";
 
 // Документация: оглавление слева, текст статьёй справа. Сотрудник видит разделы по своим правам, владелец — всё.
 // Вкладка API — право docs_dev или владелец.
 const permissionStore = usePermissionStore();
 const tabs = computed(() => [
-  { name: "users", label: "Сотрудникам", icon: Book },
-  ...(permissionStore.hasPermission("docs_dev") ? [{ name: "dev", label: "Разработчику", icon: Code }] : []),
+  { name: "users", label: tr("Сотрудникам"), icon: Book },
+  ...(permissionStore.hasPermission("docs_dev") ? [{ name: "dev", label: tr("Разработчику"), icon: Code }] : []),
 ]);
 const tab = ref("users");
 const search = ref("");
@@ -24,7 +25,7 @@ const q = computed(() => (search.value ?? "").trim().toLowerCase());
 const hit = (...parts: (string | undefined)[]) => !q.value || parts.some((p) => p?.toLowerCase().includes(q.value));
 
 // Сотрудникам
-const MATRIX_TITLE = "Кто что может";
+const MATRIX_TITLE = tr("Кто что может");
 const matrixRows = computed(() => (hit(MATRIX_TITLE) ? MATRIX_ROWS : MATRIX_ROWS.filter((r) => hit(r.action, r.note))));
 // Свои столбцы подсвечиваем сотруднику; у владельца — только «Владелец».
 const mine = (key: string) => !permissionStore.isOwner && permissionStore.permissions.includes(key);
@@ -37,7 +38,7 @@ watch(tab, async (name) => {
 });
 const label = (key: string) => api.value?.permissions.find((p) => p.key === key)?.label ?? key;
 const accessText = (access: ApiAccess) =>
-  access === "public" ? "Без входа" : access === "auth" ? "Любой вошедший" : access === "owner" ? "Только владелец" : access.map(label).join(" или ");
+  access === "public" ? tr("Без входа") : access === "auth" ? tr("Любой вошедший") : access === "owner" ? tr("Только владелец") : access.map(label).join(tr(" или "));
 const METHOD_VARIANT = { GET: "secondary", POST: "default", PUT: "default", DELETE: "destructive" } as const;
 const schema = computed(() => (api.value?.schema ?? []).filter((s) => hit(s.title, ...s.text)));
 const permissions = computed(() => (api.value?.permissions ?? []).filter((p) => hit(p.key, p.label, p.gives)));
@@ -56,7 +57,7 @@ const toc = computed(() =>
     ? [...(matrixRows.value.length ? [{ id: "matrix", title: MATRIX_TITLE }] : []), ...userSections.value.map((s, i) => ({ id: `u${i}`, title: s.title }))]
     : [
         ...schema.value.map((s, i) => ({ id: `s${i}`, title: s.title })),
-        ...(permissions.value.length ? [{ id: "perm", title: "Ключи прав" }] : []),
+        ...(permissions.value.length ? [{ id: "perm", title: tr("Ключи прав") }] : []),
         ...groups.value.map(([g], i) => ({ id: `g${i}`, title: g })),
       ],
 );
@@ -97,11 +98,11 @@ const textClass = "text-foreground/90 max-w-3xl text-[15px] leading-7 sm:text-ba
           <TabsTrigger v-for="t in tabs" :key="t.name" :value="t.name" class="px-3"><component :is="t.icon" />{{ t.label }}</TabsTrigger>
         </TabsList>
       </Tabs>
-      <SearchInput v-model="search" placeholder="Поиск по документации" />
+      <SearchInput v-model="search" :placeholder="$t('Поиск по документации')" />
     </div>
 
     <div class="grid gap-5 lg:grid-cols-[230px_minmax(0,1fr)]">
-      <nav aria-label="Оглавление" class="flex gap-1 overflow-x-auto lg:sticky lg:top-6 lg:flex-col lg:self-start">
+      <nav :aria-label="$t('Оглавление')" class="flex gap-1 overflow-x-auto lg:sticky lg:top-6 lg:flex-col lg:self-start">
         <button
           v-for="(item, i) in toc"
           :key="item.id"
@@ -120,14 +121,14 @@ const textClass = "text-foreground/90 max-w-3xl text-[15px] leading-7 sm:text-ba
           <section v-if="matrixRows.length" id="matrix" :class="sectionClass">
             <h2 :class="[headingClass, 'mb-3']">{{ MATRIX_TITLE }}</h2>
             <p :class="[textClass, 'mb-4']">
-              Роль — набор прав, её собирает владелец. Столбцы — права, строки — что они открывают.
-              {{ permissionStore.isOwner ? "Владелец может всё." : "Ваши права подсвечены." }}
+              {{ $t("Роль — набор прав, её собирает владелец. Столбцы — права, строки — что они открывают.") }}
+              {{ permissionStore.isOwner ? $t("Владелец может всё.") : $t("Ваши права подсвечены.") }}
             </p>
             <div class="overflow-x-auto rounded-xl border">
               <table class="w-full min-w-[990px] text-[15px] sm:min-w-[1100px]">
                 <thead>
                   <tr class="bg-secondary/60">
-                    <th class="bg-card sticky left-0 z-10 w-[150px] px-3 py-3 text-left font-medium sm:w-[280px]">Что можно</th>
+                    <th class="bg-card sticky left-0 z-10 w-[150px] px-3 py-3 text-left font-medium sm:w-[280px]">{{ $t("Что можно") }}</th>
                     <th
                       v-for="c in MATRIX_COLUMNS"
                       :key="c.key"
@@ -136,7 +137,7 @@ const textClass = "text-foreground/90 max-w-3xl text-[15px] leading-7 sm:text-ba
                     >
                       {{ c.label }}
                     </th>
-                    <th class="w-[84px] px-2 py-3 text-center text-[13px] font-medium" :class="permissionStore.isOwner && 'bg-primary/15'">Владелец</th>
+                    <th class="w-[84px] px-2 py-3 text-center text-[13px] font-medium" :class="permissionStore.isOwner && 'bg-primary/15'">{{ $t("Владелец") }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -146,11 +147,11 @@ const textClass = "text-foreground/90 max-w-3xl text-[15px] leading-7 sm:text-ba
                       <span v-if="r.note" class="text-muted-foreground block text-sm">{{ r.note }}</span>
                     </td>
                     <td v-for="c in MATRIX_COLUMNS" :key="c.key" class="px-2 py-3 text-center" :class="mine(c.key) && 'bg-primary/10'">
-                      <Check v-if="r.keys.includes(c.key)" class="text-primary inline size-5" aria-label="да" />
+                      <Check v-if="r.keys.includes(c.key)" class="text-primary inline size-5" :aria-label="$t('да')" />
                       <span v-else class="text-muted-foreground/50">—</span>
                     </td>
                     <td class="px-2 py-3 text-center" :class="permissionStore.isOwner && 'bg-primary/10'">
-                      <Check class="text-primary inline size-5" aria-label="да" />
+                      <Check class="text-primary inline size-5" :aria-label="$t('да')" />
                     </td>
                   </tr>
                 </tbody>
@@ -167,7 +168,7 @@ const textClass = "text-foreground/90 max-w-3xl text-[15px] leading-7 sm:text-ba
         </template>
 
         <template v-else>
-          <p v-if="!api" class="text-muted-foreground">Загружаем…</p>
+          <p v-if="!api" class="text-muted-foreground">{{ $t("Загружаем…") }}</p>
           <template v-else>
             <section v-for="(s, i) in schema" :id="`s${i}`" :key="s.title" :class="sectionClass">
               <h2 :class="[headingClass, 'mb-5']">{{ s.title }}</h2>
@@ -175,14 +176,14 @@ const textClass = "text-foreground/90 max-w-3xl text-[15px] leading-7 sm:text-ba
             </section>
 
             <section v-if="permissions.length" id="perm" :class="sectionClass">
-              <h2 :class="[headingClass, 'mb-5']">Ключи прав</h2>
+              <h2 :class="[headingClass, 'mb-5']">{{ $t("Ключи прав") }}</h2>
               <div class="overflow-x-auto rounded-xl border">
                 <table class="w-full min-w-[640px] text-[15px]">
                   <thead>
                     <tr class="bg-secondary/60 text-left">
-                      <th class="px-3 py-3 font-medium">Ключ</th>
-                      <th class="px-3 py-3 font-medium">В CRM</th>
-                      <th class="px-3 py-3 font-medium">Что даёт</th>
+                      <th class="px-3 py-3 font-medium">{{ $t("Ключ") }}</th>
+                      <th class="px-3 py-3 font-medium">{{ $t("В CRM") }}</th>
+                      <th class="px-3 py-3 font-medium">{{ $t("Что даёт") }}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -208,7 +209,7 @@ const textClass = "text-foreground/90 max-w-3xl text-[15px] leading-7 sm:text-ba
                 <dl class="grid gap-x-4 gap-y-1.5 text-sm sm:grid-cols-[100px_1fr]">
                   <template v-for="[name, value] in [['Параметры', e.params], ['Query', e.query], ['Тело', e.body], ['Ответ', e.returns]]" :key="name">
                     <template v-if="value">
-                      <dt class="text-muted-foreground">{{ name }}</dt>
+                      <dt class="text-muted-foreground">{{ $td(name) }}</dt>
                       <dd class="font-mono text-[13px] leading-6 break-words">{{ value }}</dd>
                     </template>
                   </template>
@@ -218,7 +219,7 @@ const textClass = "text-foreground/90 max-w-3xl text-[15px] leading-7 sm:text-ba
           </template>
         </template>
 
-        <p v-if="!toc.length && (tab === 'users' || api)" class="text-muted-foreground">Ничего не найдено</p>
+        <p v-if="!toc.length && (tab === 'users' || api)" class="text-muted-foreground">{{ $t("Ничего не найдено") }}</p>
       </article>
     </div>
 
@@ -228,7 +229,7 @@ const textClass = "text-foreground/90 max-w-3xl text-[15px] leading-7 sm:text-ba
         v-if="y > 400"
         size="icon-lg"
         class="fixed right-6 bottom-6 z-40 rounded-full shadow-lg"
-        aria-label="Наверх"
+        :aria-label="$t('Наверх')"
         @click="toTop"
       >
         <ArrowUp />

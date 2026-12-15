@@ -23,7 +23,7 @@ const total = computed(() => rowsTotal(items.value.filter((v) => chosen.value.in
 <template>
   <Dialog :open="!!row" @update:open="(open) => !open && emit('close')">
     <DialogContent class="sm:max-w-md">
-      <DialogHead :icon="ArrowLeftRight" title="Внести в заказы" description="Отметьте, что выбрал клиент. Отмеченные варианты попадут в один заказ." />
+      <DialogHead :icon="ArrowLeftRight" :title="$t('Внести в заказы')" :description="$t('Отметьте, что выбрал клиент. Отмеченные варианты попадут в один заказ.')" />
       <div class="flex flex-col gap-2">
         <label v-for="v in items" :key="v.variant" class="flex cursor-pointer items-center gap-3 rounded-xl border p-3 text-sm">
           <Checkbox :model-value="chosen.includes(v.variant)" @update:model-value="(on) => toggle(v.variant, on === true)" />
@@ -31,9 +31,9 @@ const total = computed(() => rowsTotal(items.value.filter((v) => chosen.value.in
           <span class="font-medium tabular-nums">{{ formatUAH(v.total) }}</span>
         </label>
       </div>
-      <p class="text-muted-foreground text-xs">Просчёт переносится один раз: остальные варианты в заказ уже не внести.</p>
+      <p class="text-muted-foreground text-xs">{{ $t("Просчёт переносится один раз: остальные варианты в заказ уже не внести.") }}</p>
       <DialogFooter>
-        <Button :disabled="!chosen.length" @click="emit('move', row!, chosen)">Создать заказ<template v-if="chosen.length"> · {{ formatUAH(total) }}</template></Button>
+        <Button :disabled="!chosen.length" @click="emit('move', row!, chosen)">{{ $t("Создать заказ") }}<template v-if="chosen.length"> · {{ formatUAH(total) }}</template></Button>
       </DialogFooter>
     </DialogContent>
   </Dialog>

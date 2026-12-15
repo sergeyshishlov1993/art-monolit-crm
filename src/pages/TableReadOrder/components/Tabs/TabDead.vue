@@ -9,6 +9,7 @@
 import { ref, computed } from "vue";
 import type { TableColumn } from "@/types/table";
 import type { OrderFormDead } from "@/stores/Orders";
+import { tr } from "@/i18n";
 
 const props = defineProps<{
   rows?: OrderFormDead[];
@@ -18,41 +19,41 @@ const columns = ref<TableColumn[]>([
   {
     name: "accountNumber",
     required: true,
-    label: "Номер",
+    label: tr("Номер"),
     align: "left",
     field: "accountNumber",
   },
   {
     name: "deadName",
     align: "left",
-    label: "Имя",
+    label: tr("Имя"),
     field: "deadName",
   },
 
   {
     name: "deadSecondName",
     align: "left",
-    label: "Фамилия",
+    label: tr("Фамилия"),
     field: "deadSecondName",
   },
   {
     name: "deadSurName",
     align: "left",
-    label: "Отчество",
+    label: tr("Отчество"),
     field: "deadSurName",
   },
 
   {
     name: "deadDateBirth",
     align: "left",
-    label: "Дата рождения",
+    label: tr("Дата рождения"),
     field: "deadDateBirth",
   },
 
   {
     name: "deadDateDeath",
     align: "left",
-    label: "Дата смерти",
+    label: tr("Дата смерти"),
     field: "deadDateDeath",
   },
 ]);

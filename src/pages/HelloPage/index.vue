@@ -3,8 +3,8 @@
     <span class="grid size-24 place-items-center rounded-3xl bg-black ring-1 ring-white/10">
       <IconLogo class="size-16" />
     </span>
-    <h2 class="text-3xl font-bold tracking-tight">Добро пожаловать</h2>
-    <p class="text-muted-foreground max-w-md">Добро пожаловать в нашу систему! Начните работу, используя меню слева.</p>
+    <h2 class="text-3xl font-bold tracking-tight">{{ $t("Добро пожаловать") }}</h2>
+    <p class="text-muted-foreground max-w-md">{{ $t("Добро пожаловать в нашу систему! Начните работу, используя меню слева.") }}</p>
   </div>
 </template>
 

@@ -12,6 +12,7 @@ import { CalendarDays } from "@/lib/icons";
 import { ApiUrl } from "@/services/api";
 import { formatDay } from "@/utils/orderDates";
 import type { Order } from "@/types/api";
+import { tr } from "@/i18n";
 
 // Выбор заказа на день календаря. day — null окно закрыто. У заказа с датой выбор переносит установку.
 export type Installation = Pick<Order, "id" | "order_number" | "name" | "first_name" | "second_name" | "phone" | "address" | "storeAddress" | "status" | "installDate" | "installTime">;
@@ -57,7 +58,7 @@ async function pick(o: Installation) {
   saving.value = true;
   try {
     await axios.put(`${ApiUrl}/orders/${o.id}/install-date`, { installDate: date.value, installTime: time.value });
-    toast.success(`Заказ №${o.order_number.toUpperCase()}: установка ${formatDay(date.value)} в ${time.value}`);
+    toast.success(tr("Заказ №{0}: установка {1} в {2}", [o.order_number.toUpperCase(), formatDay(date.value), time.value]));
     emit("saved");
     emit("close");
   } catch {
@@ -71,14 +72,14 @@ async function pick(o: Installation) {
 <template>
   <Dialog :open="day !== null" @update:open="(open) => !open && emit('close')">
     <DialogContent class="top-[10vh] translate-y-0 sm:max-w-lg">
-      <DialogHead :icon="CalendarDays" title="Добавить установку" description="Укажите время и выберите заказ" />
+      <DialogHead :icon="CalendarDays" :title="$t('Добавить установку')" :description="$t('Укажите время и выберите заказ')" />
       <div class="flex min-w-0 flex-col gap-3">
         <div class="flex gap-2">
-          <Input v-model="date" type="date" aria-label="День установки" class="dark:[color-scheme:dark]" />
-          <Input v-model="time" type="time" aria-label="Время установки" class="w-32 shrink-0 dark:[color-scheme:dark]" />
+          <Input v-model="date" type="date" :aria-label="$t('День установки')" class="dark:[color-scheme:dark]" />
+          <Input v-model="time" type="time" :aria-label="$t('Время установки')" class="w-32 shrink-0 dark:[color-scheme:dark]" />
         </div>
-        <p v-if="!time" class="text-muted-foreground text-sm">Сначала укажите время установки.</p>
-        <SearchInput v-model="search" placeholder="Номер, имя или телефон" class="sm:w-full" />
+        <p v-if="!time" class="text-muted-foreground text-sm">{{ $t("Сначала укажите время установки.") }}</p>
+        <SearchInput v-model="search" :placeholder="$t('Номер, имя или телефон')" class="sm:w-full" />
         <div class="flex max-h-[45vh] flex-col gap-1.5 overflow-y-auto" :class="loading && 'opacity-60'">
           <template v-if="loading && !orders.length"><Skeleton v-for="i in 4" :key="i" class="h-14 shrink-0 rounded-xl" /></template>
           <button
@@ -93,10 +94,10 @@ async function pick(o: Installation) {
               <span class="block truncate font-medium">№{{ o.order_number.toUpperCase() }} {{ o.first_name }} {{ o.second_name }}</span>
               <span class="text-muted-foreground block truncate">{{ o.address || o.name }}</span>
             </span>
-            <span v-if="o.installDate" class="text-muted-foreground shrink-0 text-xs">сейчас {{ formatDay(o.installDate) }} {{ o.installTime }}</span>
+            <span v-if="o.installDate" class="text-muted-foreground shrink-0 text-xs">{{ $t("сейчас") }} {{ formatDay(o.installDate) }} {{ o.installTime }}</span>
           </button>
-          <p v-if="!orders.length && !loading" class="text-muted-foreground py-4 text-center text-sm">{{ search ? "Ничего не найдено" : "Активных заказов нет" }}</p>
-          <p v-if="orders.length === LIMIT" class="text-muted-foreground py-2 text-center text-xs">Показаны первые {{ LIMIT }}: уточните поиск</p>
+          <p v-if="!orders.length && !loading" class="text-muted-foreground py-4 text-center text-sm">{{ search ? $t("Ничего не найдено") : $t("Активных заказов нет") }}</p>
+          <p v-if="orders.length === LIMIT" class="text-muted-foreground py-2 text-center text-xs">{{ $t("Показаны первые") }} {{ LIMIT }}: {{ $t("уточните поиск") }}</p>
         </div>
       </div>
     </DialogContent>

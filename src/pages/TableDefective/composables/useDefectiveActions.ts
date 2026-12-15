@@ -1,6 +1,7 @@
 import { useDefective } from "@/stores/Defective";
 import type { DefectiveRow } from "@/stores/Defective";
 import { confirmDelete } from "@/services/confirm";
+import { tr } from "@/i18n";
 
 export function useDefectiveActions() {
   const storeDefective = useDefective();
@@ -16,7 +17,7 @@ export function useDefectiveActions() {
 
   const handleDelete = (row: DefectiveRow) =>
     confirmDelete(
-      `Удалить брак «${row.name} ${row.length}X${row.width}X${row.thickness}»?`,
+      tr("Удалить брак «{0} {1}X{2}X{3}»?", [row.name, row.length, row.width, row.thickness]),
       () => storeDefective.handleDelete(row)
     );
 

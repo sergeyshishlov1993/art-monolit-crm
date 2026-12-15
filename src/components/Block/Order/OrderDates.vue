@@ -10,7 +10,7 @@ const dates = computed(() => orderDates(props.order));
 <template>
   <div v-if="dates.length || empty">
     <div v-for="d in dates" :key="d.label" :class="d.overdue && 'text-destructive font-medium'">
-      {{ d.label }} {{ d.day }}<template v-if="d.overdue"> · просрочено</template>
+      {{ d.label }} {{ d.day }}<template v-if="d.overdue"> · {{ $t("просрочено") }}</template>
     </div>
     <template v-if="!dates.length">{{ empty }}</template>
   </div>

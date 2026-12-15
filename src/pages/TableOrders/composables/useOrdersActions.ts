@@ -2,6 +2,7 @@ import { useRouter } from "vue-router";
 import { useOrders } from "@/stores/Orders";
 import type { OrderListRow } from "@/stores/Orders";
 import { confirmDelete } from "@/services/confirm";
+import { tr } from "@/i18n";
 
 export function useOrdersActions(canWrite: boolean) {
   const router = useRouter();
@@ -23,14 +24,14 @@ export function useOrdersActions(canWrite: boolean) {
   };
 
   const manageOrder = (row: OrderListRow) => {
-    if (row.isDraft) return confirmDelete("Удалить черновик заказа?", store.deleteDraft);
+    if (row.isDraft) return confirmDelete(tr("Удалить черновик заказа?"), store.deleteDraft);
     if (row.archivedAt) return store.setOrderArchived(row.id, false);
 
-    const stockMessage = row.status === "completed" || row.status === "cancelled" ? "" : " Резерв материалов вернётся на склад.";
+    const stockMessage = row.status === "completed" || row.status === "cancelled" ? "" : tr(" Резерв материалов вернётся на склад.");
     return confirmDelete(
-      `Перенести заказ «${row.name || row.order_number}» в архив?${stockMessage}`,
+      tr("Перенести заказ «{0}» в архив?{1}", [row.name || row.order_number, stockMessage]),
       () => store.setOrderArchived(row.id, true),
-      { title: "Архивация заказа", okLabel: "В архив" }
+      { title: tr("Архивация заказа"), okLabel: tr("В архив") }
     );
   };
 

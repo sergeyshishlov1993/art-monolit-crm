@@ -14,6 +14,7 @@ import type { TabRow } from "./composables/useTableState";
 import type { OrderFormService } from "@/stores/Orders";
 import type { PreOrderFormItem } from "@/stores/PreOrders";
 import type { PreOrderService } from "@/types/api";
+import { dateLocale, tr } from "@/i18n";
 
 const emit = defineEmits<{
   addItem: [tableName: "rowsServices"];
@@ -32,26 +33,26 @@ const columns = ref<TableColumn[]>([
   {
     name: "accountNumber",
     required: true,
-    label: "Номер",
+    label: tr("Номер"),
     align: "left",
     field: "accountNumber",
   },
   {
     name: "name",
     align: "left",
-    label: "Название",
+    label: tr("Название"),
     field: "name",
   },
   {
     name: "price",
     align: "left",
-    label: "Цена",
+    label: tr("Цена"),
     field: "price",
   },
 
   {
     name: "delete",
-    label: "Удалить",
+    label: tr("Удалить"),
     align: "left",
     field: "delete",
   },
@@ -79,7 +80,7 @@ const showModal = ref(false);
 const totalPrice = ref(0);
 
 const formatTotalPrice = computed(() => {
-  return totalPrice.value.toLocaleString("ru-RU");
+  return totalPrice.value.toLocaleString(dateLocale);
 });
 
 const calcTotalPrice = () => {
@@ -191,8 +192,8 @@ onMounted(() => {
       v-model:pagination="pagination"
     >
       <template #no-data>
-        Услуг пока нет
-        <Button variant="outline" @click.stop="addItem"><Plus />Добавить строку</Button>
+        {{ $t("Услуг пока нет") }}
+        <Button variant="outline" @click.stop="addItem"><Plus />{{ $t("Добавить строку") }}</Button>
       </template>
 
       <template #body-cell-accountNumber="{ pageIndex }">{{ pageIndex + 1 }}</template>
@@ -222,15 +223,15 @@ onMounted(() => {
       </template>
 
       <template #body-cell-delete="{ row }">
-        <IconButton :icon="Trash2" label="Удалить" danger @click="confirmDelete('Удалить строку?', () => removeItem(row.id))" />
+        <IconButton :icon="Trash2" :label="$t('Удалить')" danger @click="confirmDelete($t('Удалить строку?'), () => removeItem(row.id))" />
       </template>
     </app-table>
 
     <!-- У пустой таблицы кнопка в заглушке -->
-    <Button v-if="data.length" variant="outline" class="self-center" @click="addItem"><Plus />Добавить строку</Button>
+    <Button v-if="data.length" variant="outline" class="self-center" @click="addItem"><Plus />{{ $t("Добавить строку") }}</Button>
 
     <div class="flex items-baseline justify-end gap-3 border-t pt-4">
-      <span class="text-muted-foreground">Общая сумма</span>
+      <span class="text-muted-foreground">{{ $t("Общая сумма") }}</span>
       <strong class="text-success text-xl font-semibold tabular-nums">{{ formatTotalPrice }} ₴</strong>
     </div>
   </div>

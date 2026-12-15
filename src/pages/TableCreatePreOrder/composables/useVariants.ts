@@ -1,6 +1,7 @@
 import { computed, ref } from "vue";
 import { rowsTotal, variantOf } from "@/utils/variants";
 import type { CreatePreOrderDataTable } from "./useOrderData";
+import { tr } from "@/i18n";
 
 // Варианты просчёта. В dataTable лежат строки открытого варианта (с ними работают вкладки), строки остальных — в stash.
 type Rows = Omit<CreatePreOrderDataTable, "customer">;
@@ -27,7 +28,7 @@ export function useVariants(dataTable: CreatePreOrderDataTable, calcTotalPrice: 
     const { rowsMaterials, rowsServices, rowsWorks } = rowsOf(n);
     return rowsTotal([...rowsMaterials, ...rowsServices, ...rowsWorks]);
   };
-  const items = computed(() => variants.value.map((n, i) => ({ n, label: `Вариант ${i + 1}`, total: totalOf(n) })));
+  const items = computed(() => variants.value.map((n, i) => ({ n, label: tr("Вариант {0}", [i + 1]), total: totalOf(n) })));
 
   function open(n: number) {
     if (n === active.value || !variants.value.includes(n)) return;

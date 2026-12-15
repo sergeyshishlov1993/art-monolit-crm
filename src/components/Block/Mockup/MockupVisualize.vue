@@ -22,6 +22,7 @@ import type { OfferState } from "@/services/offers";
 import { confirmDelete } from "@/services/confirm";
 import { downloadBlob, renderMockupImage } from "@/utils/mockup";
 import type { Mockup } from "@/utils/mockup";
+import { tr, trData } from "@/i18n";
 
 // Визуализация памятника на кладбище через GPT — картинка для показа клиенту, не макет.
 // Уходят: картинка макета, фото участка (если есть), выбранные аксессуары с сайта и пожелания.
@@ -74,7 +75,7 @@ async function save(body: { text: string; title?: string }) {
     return true;
   } catch (error) {
     console.error("Ошибка сохранения фразы:", error);
-    toast.error("Не удалось сохранить");
+    toast.error(tr("Не удалось сохранить"));
     return false;
   }
 }
@@ -88,13 +89,13 @@ async function addTemplate() {
   if (title && text && (await save({ title, text }))) newTemplate.value = null;
 }
 function forget(p: QuickPrompt) {
-  confirmDelete(`Удалить ${p.title ? `шаблон «${p.title}»` : `фразу «${p.text}»`} для всех?`, async () => {
+  confirmDelete(tr("Удалить {0} для всех?", [p.title ? tr("шаблон «{0}»", [p.title]) : tr("фразу «{0}»", [p.text])]), async () => {
     try {
       await deletePrompt(p.id);
       prompts.value = prompts.value.filter((x) => x.id !== p.id);
     } catch (error) {
       console.error("Ошибка удаления фразы:", error);
-      toast.error("Не удалось удалить фразу");
+      toast.error(tr("Не удалось удалить фразу"));
     }
   });
 }
@@ -142,11 +143,11 @@ async function generate() {
       if (job.status === "done") return (result.value = job.image!);
       if (job.status === "error") throw new Error(job.message);
     }
-    if (alive) throw new Error("Генерация не уложилась в 5 минут");
+    if (alive) throw new Error(tr("Генерация не уложилась в 5 минут"));
   } catch (error) {
     console.error("Ошибка визуализации:", error);
     const message = (error as { response?: { data?: { message?: string } } }).response?.data?.message;
-    toast.error(message ?? (error as Error).message ?? "Не удалось сгенерировать");
+    toast.error(trData(message) ?? (error as Error).message ?? tr("Не удалось сгенерировать"));
   } finally {
     running.value = false;
     clearInterval(timer);
@@ -161,7 +162,7 @@ async function addToOffer() {
     const { key } = await uploadDraftPhoto(await (await fetch(result.value!)).blob());
     emit("offered", (await addOfferPhoto(props.preOrderId!, key, used, props.variant)).photos);
     offered.value = "yes";
-    toast.success("Фото добавлено в предложение клиенту");
+    toast.success(tr("Фото добавлено в предложение клиенту"));
   } catch (error) {
     console.error("Ошибка добавления фото в предложение:", error);
     offered.value = "no"; // текст ошибки API показывает общий перехватчик axios
@@ -172,24 +173,24 @@ async function addToOffer() {
 const fullscreen = ref(false);
 
 const download = async () =>
-  downloadBlob(await (await fetch(result.value!)).blob(), `визуализация-${props.mockup.product.name}.png`);
+  downloadBlob(await (await fetch(result.value!)).blob(), tr("визуализация-{0}.png", [props.mockup.product.name]));
 </script>
 
 <template>
   <div class="flex flex-col gap-5">
     <label class="flex flex-col gap-2 text-sm">
-      Что сделать
+      {{ $t("Что сделать") }}
       <Textarea
         v-model="prompt"
         maxlength="1000"
         rows="3"
-        placeholder="Например: плитка вокруг, цветник с белыми цветами, лавка справа"
+        :placeholder="$t('Например: плитка вокруг, цветник с белыми цветами, лавка справа')"
       />
     </label>
 
     <section class="flex flex-col gap-2 text-sm">
       <div class="flex items-center justify-between gap-2">
-        Шаблоны
+        {{ $t("Шаблоны") }}
         <Button
           v-if="!newTemplate"
           variant="ghost"
@@ -197,12 +198,12 @@ const download = async () =>
           class="h-7 px-2 text-xs"
           @click="newTemplate = { title: '', text: prompt }"
         >
-          <Plus />Новый шаблон
+          <Plus />{{ $t("Новый шаблон") }}
         </Button>
       </div>
       <Skeleton v-if="promptsLoading" class="h-7 w-2/3" />
       <p v-else-if="!templates.length && !newTemplate" class="text-muted-foreground text-xs">
-        Готовое описание целиком: клик заменяет текст в поле «Что сделать».
+        {{ $t("Готовое описание целиком: клик заменяет текст в поле «Что сделать».") }}
       </p>
       <div v-if="templates.length" class="flex flex-wrap gap-1.5">
         <span
@@ -217,7 +218,7 @@ const download = async () =>
             v-if="p.mine"
             type="button"
             class="text-muted-foreground hover:text-foreground py-1 pr-1.5"
-            :aria-label="`Удалить ${p.title ? 'шаблон' : 'фразу'} ${p.title ?? p.text}`"
+            :aria-label="$t('Удалить {0} {1}', [p.title ? $t('шаблон') : $t('фразу'), p.title ?? p.text])"
             @click="forget(p)"
           >
             <X class="size-3.5" />
@@ -225,17 +226,17 @@ const download = async () =>
         </span>
       </div>
       <form v-if="newTemplate" class="bg-muted/30 flex flex-col gap-2 rounded-xl p-2.5" @submit.prevent="addTemplate">
-        <Input v-model="newTemplate.title" maxlength="60" placeholder="Название, например «Стандарт»" autofocus />
-        <Textarea v-model="newTemplate.text" maxlength="1000" rows="3" placeholder="Что сделать: плитка, цветник, лавка…" />
+        <Input v-model="newTemplate.title" maxlength="60" :placeholder="$t('Название, например «Стандарт»')" autofocus />
+        <Textarea v-model="newTemplate.text" maxlength="1000" rows="3" :placeholder="$t('Что сделать: плитка, цветник, лавка…')" />
         <div class="flex justify-end gap-1.5">
-          <Button type="button" variant="ghost" size="sm" @click="newTemplate = null">Отмена</Button>
-          <Button type="submit" size="sm" :disabled="!newTemplate.title.trim() || !newTemplate.text.trim()">Сохранить шаблон</Button>
+          <Button type="button" variant="ghost" size="sm" @click="newTemplate = null">{{ $t("Отмена") }}</Button>
+          <Button type="submit" size="sm" :disabled="!newTemplate.title.trim() || !newTemplate.text.trim()">{{ $t("Сохранить шаблон") }}</Button>
         </div>
       </form>
     </section>
 
     <section class="flex flex-col gap-2 text-sm">
-      Быстрые фразы
+      {{ $t("Быстрые фразы") }}
       <Skeleton v-if="promptsLoading" class="h-7 w-full" />
       <div v-else-if="phrases.length" class="flex flex-wrap gap-1.5">
         <span
@@ -250,7 +251,7 @@ const download = async () =>
             v-if="p.mine"
             type="button"
             class="text-muted-foreground hover:text-foreground py-1 pr-1.5"
-            :aria-label="`Удалить ${p.title ? 'шаблон' : 'фразу'} ${p.title ?? p.text}`"
+            :aria-label="$t('Удалить {0} {1}', [p.title ? $t('шаблон') : $t('фразу'), p.title ?? p.text])"
             @click="forget(p)"
           >
             <X class="size-3.5" />
@@ -258,49 +259,49 @@ const download = async () =>
         </span>
       </div>
       <form class="flex gap-1.5" @submit.prevent="addPhrase">
-        <Input v-model="newPhrase" maxlength="200" placeholder="Новая фраза, например «без оградки»" />
-        <Button type="submit" variant="outline" :disabled="!newPhrase.trim()">Добавить</Button>
+        <Input v-model="newPhrase" maxlength="200" :placeholder="$t('Новая фраза, например «без оградки»')" />
+        <Button type="submit" variant="outline" :disabled="!newPhrase.trim()">{{ $t("Добавить") }}</Button>
       </form>
-      <p class="text-muted-foreground text-xs">Клик по фразе дописывает её в «Что сделать». Видят все менеджеры.</p>
+      <p class="text-muted-foreground text-xs">{{ $t("Клик по фразе дописывает её в «Что сделать». Видят все менеджеры.") }}</p>
     </section>
 
     <div class="flex flex-col gap-2 text-sm">
-      Фото участка (необязательно)
+      {{ $t("Фото участка (необязательно)") }}
       <div v-if="plot" class="bg-muted/40 flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs">
         <Gallery class="text-muted-foreground size-4 shrink-0" />
         <span class="min-w-0 flex-1 truncate">{{ plot.name }}</span>
-        <button type="button" aria-label="Убрать фото участка" @click="plot = null"><X class="size-4" /></button>
+        <button type="button" :aria-label="$t('Убрать фото участка')" @click="plot = null"><X class="size-4" /></button>
       </div>
       <label v-else class="bg-muted/40 hover:bg-muted cursor-pointer rounded-lg px-2 py-2 text-center text-xs">
         <input type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" @change="onPlotInput" />
-        Выбрать фото — без него GPT нарисует аккуратное кладбище
+        {{ $t("Выбрать фото — без него GPT нарисует аккуратное кладбище") }}
       </label>
     </div>
 
     <AccessoryPicker v-model="accessories" :max="8" />
 
-    <p class="text-muted-foreground text-xs">Всегда: кладбище, ясная погода, чистое голубое небо.</p>
+    <p class="text-muted-foreground text-xs">{{ $t("Всегда: кладбище, ясная погода, чистое голубое небо.") }}</p>
 
     <div ref="pair" class="grid scroll-mb-20 grid-cols-2 gap-3 text-sm">
       <figure class="flex flex-col gap-2">
-        <figcaption>Пример</figcaption>
+        <figcaption>{{ $t("Пример") }}</figcaption>
         <div class="bg-muted/40 grid h-[45vh] place-items-center overflow-hidden rounded-xl">
-          <img v-if="example" :src="example" alt="Макет памятника" class="size-full min-h-0 object-contain" />
+          <img v-if="example" :src="example" :alt="$t('Макет памятника')" class="size-full min-h-0 object-contain" />
         </div>
       </figure>
       <figure class="flex flex-col gap-2">
-        <figcaption>ИИ-фото</figcaption>
+        <figcaption>{{ $t("ИИ-фото") }}</figcaption>
         <div class="bg-muted/40 grid h-[45vh] place-items-center overflow-hidden rounded-xl">
           <img
             v-if="result"
             :src="result"
-            alt="Визуализация памятника на кладбище"
+            :alt="$t('Визуализация памятника на кладбище')"
             class="size-full min-h-0 cursor-zoom-in object-contain"
             @click="fullscreen = true"
           />
           <p v-else class="text-muted-foreground flex flex-col items-center gap-2 p-3 text-center text-xs">
             <Loader2 v-if="running" class="size-6 animate-spin" />
-            {{ running ? "Обычно до минуты" : "Здесь появится фото" }}
+            {{ running ? $t("Обычно до минуты") : $t("Здесь появится фото") }}
           </p>
         </div>
       </figure>
@@ -310,15 +311,15 @@ const download = async () =>
     <div class="bg-popover sticky bottom-0 z-10 flex flex-wrap gap-2 border-t py-3">
       <Button class="flex-auto" :variant="result ? 'outline' : 'default'" :disabled="running" @click="generate">
         <Loader2 v-if="running" class="animate-spin" /><MagicStick v-else />
-        {{ running ? `Генерируем… ${seconds} с` : result ? "Сгенерировать ещё раз" : "Сгенерировать" }}
+        {{ running ? $t("Генерируем… {0} с", [seconds]) : result ? $t("Сгенерировать ещё раз") : $t("Сгенерировать") }}
       </Button>
       <template v-if="result">
-        <Button variant="outline" size="icon" aria-label="На весь экран" title="На весь экран" @click="fullscreen = true"><FullScreen /></Button>
-        <Button variant="outline" size="icon" aria-label="Скачать PNG" title="Скачать PNG" @click="download"><FileDown /></Button>
-        <Button v-if="offered === 'yes'" class="flex-auto" @click="emit('close')"><ChevronLeft />Вернуться к просчёту</Button>
+        <Button variant="outline" size="icon" :aria-label="$t('На весь экран')" :title="$t('На весь экран')" @click="fullscreen = true"><FullScreen /></Button>
+        <Button variant="outline" size="icon" :aria-label="$t('Скачать PNG')" :title="$t('Скачать PNG')" @click="download"><FileDown /></Button>
+        <Button v-if="offered === 'yes'" class="flex-auto" @click="emit('close')"><ChevronLeft />{{ $t("Вернуться к просчёту") }}</Button>
         <Button v-else-if="props.preOrderId" class="flex-auto" :disabled="offered === 'saving'" @click="addToOffer">
           <Loader2 v-if="offered === 'saving'" class="animate-spin" /><LinkIcon v-else />
-          Добавить в предложение
+          {{ $t("Добавить в предложение") }}
         </Button>
       </template>
     </div>
@@ -327,11 +328,11 @@ const download = async () =>
       <DialogContent
         class="grid h-[100dvh] max-h-none w-screen max-w-none place-items-center rounded-none border-0 bg-black p-3 text-white sm:max-w-none"
       >
-        <DialogTitle class="sr-only">Визуализация на весь экран</DialogTitle>
+        <DialogTitle class="sr-only">{{ $t("Визуализация на весь экран") }}</DialogTitle>
         <img
           v-if="result"
           :src="result"
-          alt="Визуализация памятника на кладбище"
+          :alt="$t('Визуализация памятника на кладбище')"
           class="max-h-[calc(100dvh-1.5rem)] max-w-full cursor-zoom-out object-contain"
           @click="fullscreen = false"
         />

@@ -12,6 +12,8 @@ describe("validateCustomerData", () => {
 
   it("сроки необязательны", () => {
     expect(validateCustomerData({ ...filled, readyDate: null, installDate: "" })).toBe(true);
+    expect(validateCustomerData({ ...filled, installDate: "2026-12-16", installTime: "" })).toBe(false); // день без времени
+    expect(validateCustomerData({ ...filled, installDate: "2026-12-16", installTime: "10:00" })).toBe(true);
   });
 
   it("пустое обязательное поле — нельзя", () => {

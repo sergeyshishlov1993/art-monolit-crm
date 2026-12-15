@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { toast } from "vue-sonner";
-import { FileDown, FullScreen, Gallery, Loader2, MagicStick, Plus, X } from "@/lib/icons";
+import { FileDown, FullScreen, Gallery, LinkIcon, Loader2, MagicStick, Plus, X } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
@@ -16,13 +16,15 @@ import {
   uploadDraftPhoto,
 } from "@/services/mockupDrafts";
 import type { QuickPrompt } from "@/services/mockupDrafts";
+import { addOfferPhoto } from "@/services/offers";
 import { confirmDelete } from "@/services/confirm";
 import { downloadBlob, renderMockupImage } from "@/utils/mockup";
 import type { Mockup, SiteProduct } from "@/utils/mockup";
 
 // Визуализация памятника на кладбище через GPT — картинка для показа клиенту, не макет.
 // Уходят: картинка макета, фото участка (если есть), выбранные аксессуары с сайта и пожелания.
-const props = defineProps<{ mockup: Mockup }>();
+// preOrderId: макет просчёта — фото можно добавить в предложение клиенту.
+const props = defineProps<{ mockup: Mockup; preOrderId?: string | null }>();
 
 const prompt = ref("");
 const plot = ref<File | null>(null);
@@ -109,6 +111,7 @@ onUnmounted(() => {
 async function generate() {
   running.value = true;
   result.value = null;
+  offered.value = "no";
   seconds.value = 0;
   timer = setInterval(() => seconds.value++, 1000);
   try {
@@ -137,6 +140,21 @@ async function generate() {
   } finally {
     running.value = false;
     clearInterval(timer);
+  }
+}
+
+// Само ИИ-фото на сервере не хранится — сохраняем только то, что менеджер добавил в предложение.
+const offered = ref<"no" | "saving" | "yes">("no");
+async function addToOffer() {
+  offered.value = "saving";
+  try {
+    const { key } = await uploadDraftPhoto(await (await fetch(result.value!)).blob());
+    await addOfferPhoto(props.preOrderId!, key);
+    offered.value = "yes";
+    toast.success("Фото добавлено в предложение клиенту");
+  } catch (error) {
+    console.error("Ошибка добавления фото в предложение:", error);
+    offered.value = "no"; // текст ошибки API показывает общий перехватчик axios
   }
 }
 
@@ -285,6 +303,10 @@ const download = async () =>
       <div class="grid grid-cols-2 gap-2">
         <Button variant="outline" @click="fullscreen = true"><FullScreen />На весь экран</Button>
         <Button variant="outline" @click="download"><FileDown />Скачать PNG</Button>
+        <Button v-if="props.preOrderId" class="col-span-2" :disabled="offered !== 'no'" @click="addToOffer">
+          <Loader2 v-if="offered === 'saving'" class="animate-spin" /><LinkIcon v-else />
+          {{ offered === "yes" ? "Добавлено в предложение" : "Добавить в предложение" }}
+        </Button>
       </div>
     </template>
 

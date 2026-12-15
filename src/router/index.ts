@@ -162,6 +162,12 @@ const router = createRouter({
 
     // Страница клиента по ссылке из заказа — без входа и без меню CRM
     {
+      path: "/offer/:token",
+      name: "publicOffer",
+      component: () => import("../pages/PublicOffer/index.vue"),
+      meta: { title: "Пропозиція", public: true },
+    },
+    {
       path: "/status/:token",
       name: "publicOrder",
       component: () => import("../pages/PublicOrder/index.vue"),

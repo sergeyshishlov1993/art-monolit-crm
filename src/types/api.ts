@@ -114,6 +114,7 @@ export interface Order {
   clientOpenedAt?: string | null; // клиент впервые открыл ссылку
   readyDate?: string | null; // обещанная готовность, ГГГГ-ММ-ДД
   installDate?: string | null; // день установки, ГГГГ-ММ-ДД
+  installTime?: string | null; // время установки, ЧЧ:ММ — обязательно вместе с днём
   order_number: string;
   createdAt: string;
   updatedAt: string;

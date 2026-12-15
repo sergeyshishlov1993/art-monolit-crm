@@ -1,5 +1,5 @@
 // Сроки заказа: даты без времени (ГГГГ-ММ-ДД), «сегодня» — по Киеву.
-type Dates = { status?: string | null; archivedAt?: string | null; readyDate?: string | null; installDate?: string | null };
+type Dates = { status?: string | null; archivedAt?: string | null; readyDate?: string | null; installDate?: string | null; installTime?: string | null };
 
 export const kyivToday = (now = new Date()) => now.toLocaleDateString("sv-SE", { timeZone: "Europe/Kyiv" });
 export const formatDay = (day: string) => day.split("-").reverse().join(".");
@@ -7,11 +7,11 @@ export const formatDay = (day: string) => day.split("-").reverse().join(".");
 // Готовность просрочена, пока заказ не дошёл до «Установки»; установка — пока не «Завершен».
 export function orderDates(order: Dates, today = kyivToday()) {
   const closed = !!order.archivedAt || order.status === "completed" || order.status === "cancelled";
-  const item = (label: string, day: string | null | undefined, done: boolean) =>
-    day ? [{ label, day: formatDay(day), overdue: !done && day < today }] : [];
+  const item = (label: string, day: string | null | undefined, done: boolean, time?: string | null) =>
+    day ? [{ label, day: [formatDay(day), time].filter(Boolean).join(" "), overdue: !done && day < today }] : [];
   return [
     ...item("Готовность", order.readyDate, closed || order.status === "installation"),
-    ...item("Установка", order.installDate, closed),
+    ...item("Установка", order.installDate, closed, order.installTime),
   ];
 }
 

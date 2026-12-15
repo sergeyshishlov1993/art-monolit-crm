@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import FormSection from "@/components/Block/Form/FormSection.vue";
 import FormField from "@/components/Block/Form/FormField.vue";
 import SummaryCard from "@/components/Block/Form/SummaryCard.vue";
+import OfferButton from "@/components/Block/Offer/OfferButton.vue";
 import OrderFormSkeleton from "@/components/Block/Form/OrderFormSkeleton.vue";
 import OrderTabs from "@/components/Block/Tabs/OrderTabs.vue";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -340,6 +341,7 @@ onMounted(loadCurrentRoute);
           <Button class="w-full" :disabled="isProcessing || !!siteLeadId && (!dataTable.customer.name?.trim() || !!leadError)" @click="onSave">
             <Loader2 v-if="isProcessing" class="animate-spin" /><Save v-else />Сохранить
           </Button>
+          <OfferButton v-if="isOrderCreated && order.id" :pre-order-id="order.id" class="w-full" />
           <Button variant="ghost" class="w-full" as-child>
             <RouterLink to="/calculate"><X class="size-5" />Отменить</RouterLink>
           </Button>

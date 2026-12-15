@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ArrowLeftRight, CloseCircle, ExternalLink, PhoneCalling, Trash2, X } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
+import OfferButton from "@/components/Block/Offer/OfferButton.vue";
 import type { PreOrderWithRelations } from "@/types/api";
 import { formatUAH } from "@/utils/money";
 import { avatarStyle, initial } from "@/pages/TableOrders/avatar";
@@ -70,6 +71,7 @@ const fullName = (row: PreOrderWithRelations) => [row.first_name, row.second_nam
     <section class="grid grid-cols-2 gap-3 border-t p-5">
       <Button variant="outline" class="h-11" @click="emit('open')"><ExternalLink />Открыть</Button>
       <Button variant="outline" class="text-destructive hover:text-destructive h-11" @click="emit('remove')"><Trash2 />Удалить</Button>
+      <OfferButton :pre-order-id="row.id" class="col-span-2 h-11" />
       <Button v-if="row.isDraft" variant="outline" class="col-span-2 h-11" @click="emit('callback')">
         <PhoneCalling />{{ row.callbackAt ? callbackText(row.callbackAt) : "Перезвонить" }}
       </Button>

@@ -16,6 +16,8 @@ describe("orderDates", () => {
       expect(overdue({ ...order, ...dates })).toEqual([false, false]);
     }
   });
+  it("установка показывается со временем", () =>
+    expect(orderDates({ status: "new", installDate: "2026-12-16", installTime: "10:00" }, today)[0].day).toBe("16.12.2026 10:00"));
   it("«сегодня» — по Киеву", () => expect(kyivToday(new Date("2026-12-14T22:30:00Z"))).toBe("2026-12-15"));
 });
 

@@ -170,7 +170,7 @@ const dateOf = (d: DraftListItem) =>
     <Dialog :open="!!visualizing" @update:open="(v) => !v && (visualizing = null)">
       <DialogContent class="max-h-[92vh] overflow-y-auto sm:max-w-lg">
         <DialogHead :icon="MagicStick" :title="`ИИ-фото · ${visualizing?.name ?? ''}`" />
-        <MockupVisualize v-if="visualizing?.data" :mockup="visualizing.data" />
+        <MockupVisualize v-if="visualizing?.data" :mockup="visualizing.data" :pre-order-id="props.preOrderId" />
       </DialogContent>
     </Dialog>
   </div>

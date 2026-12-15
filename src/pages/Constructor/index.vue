@@ -986,7 +986,7 @@ const chip = (active: boolean, small = false) => [
         </template>
 
         <template v-else-if="section === 'visual'">
-          <MockupVisualize v-if="m" :mockup="m" />
+          <MockupVisualize v-if="m" :mockup="m" :pre-order-id="preOrderId" />
           <p v-else class="text-muted-foreground text-xs">Сначала выберите памятник.</p>
         </template>
 

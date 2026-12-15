@@ -222,7 +222,11 @@ const activeTabProps = computed(() => {
 
 // Правила полей (как были у q-input)
 const filled = (val?: string | null) => !!val && val.length > 0;
+// Убрали день установки — время без него не нужно
+watch(() => dataTable.customer.installDate, (day) => { if (!day) dataTable.customer.installTime = null; });
+
 const { error, touch, validate } = useFormRules({
+  installTime: () => !dataTable.customer.installDate || !!dataTable.customer.installTime || "Укажите время установки",
   name: () => filled(dataTable.customer.name) || "Введите название",
   first_name: () => filled(dataTable.customer.first_name) || "Введите имя",
   second_name: () => filled(dataTable.customer.second_name) || "Введите фамилию",
@@ -336,7 +340,7 @@ async function distributeData() {
   orderNumber.value = order.value.order_number;
   selectedSource.value = order.value.source ?? null;
 
-  const { address, comment, first_name, second_name, name, phone, isPublic, siteUrl, readyDate, installDate } = order.value;
+  const { address, comment, first_name, second_name, name, phone, isPublic, siteUrl, readyDate, installDate, installTime } = order.value;
   dataTable.customer = {
     address,
     comment,
@@ -348,6 +352,7 @@ async function distributeData() {
     siteUrl,
     readyDate,
     installDate,
+    installTime,
   };
   // order после getOrdersById — загруженный заказ; если загрузка упала, sortPhotos падает, как и раньше
   dataTable.rowsDead = order.value.OrderDeads!;
@@ -495,11 +500,22 @@ onUnmounted(() => {
 
         <FormSection :icon="CalendarDays" title="Сроки">
           <div class="grid gap-x-4 gap-y-[18px] sm:grid-cols-2">
-            <FormField id="order-ready-date" label="Готовность" :icon="CalendarDays">
+            <FormField id="order-ready-date" label="Готовность" :icon="CalendarDays" class="sm:col-span-2">
               <Input id="order-ready-date" v-model="dataTable.customer.readyDate as string" type="date" class="dark:[color-scheme:dark]" />
             </FormField>
             <FormField id="order-install-date" label="Установка" :icon="CalendarDays">
               <Input id="order-install-date" v-model="dataTable.customer.installDate as string" type="date" class="dark:[color-scheme:dark]" />
+            </FormField>
+            <FormField id="order-install-time" label="Время установки" :icon="CalendarDays" :error="error('installTime')">
+              <Input
+                id="order-install-time"
+                v-model="dataTable.customer.installTime as string"
+                type="time"
+                class="dark:[color-scheme:dark]"
+                :disabled="!dataTable.customer.installDate"
+                :aria-invalid="!!error('installTime') || undefined"
+                @blur="touch('installTime')"
+              />
             </FormField>
           </div>
         </FormSection>

@@ -188,8 +188,6 @@ onMounted(() => {
   />
 
   <div class="flex flex-col gap-3" @click.stop="showModal = false">
-    <Button variant="ghost" class="self-end" @click="addItem"><Plus />Добавить строку</Button>
-
     <app-table
       :key="tableKey"
       :rows="data"
@@ -244,6 +242,9 @@ onMounted(() => {
         <IconButton :icon="Trash2" label="Удалить" danger @click="confirmDelete('Удалить строку?', () => removeItem(row.id))" />
       </template>
     </app-table>
+
+    <!-- У пустой таблицы кнопка в заглушке -->
+    <Button v-if="data.length" variant="outline" class="self-center" @click="addItem"><Plus />Добавить строку</Button>
 
     <div class="flex items-baseline justify-end gap-3 border-t pt-4">
       <span class="text-muted-foreground">Общая сумма</span>

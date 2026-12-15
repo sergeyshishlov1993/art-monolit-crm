@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from "vue";
 import { useRoute } from "vue-router";
 import { ApiUrl } from "@/services/api";
 import { Globe, Loader2, MapPoint, Phone } from "@/lib/icons";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import IconLogo from "@/assets/icons/IconLogo.vue";
 import type { PublicOffer } from "@/services/offers";
 import { formatMoney, formatUAH } from "@/utils/money";
@@ -13,12 +14,15 @@ const route = useRoute();
 const offer = ref<PublicOffer | null>(null);
 const state = ref<"loading" | "ok" | "missing">("loading");
 
-// Картинки рядом, а не друг под другом; клик открывает в полный размер.
+// Клик по картинке открывает её на весь экран здесь же.
+const opened = ref<{ title: string; url: string } | null>(null);
+
+// Картинки рядом и одного размера (пропорции макета), лишнее обрезается; целиком — на весь экран.
 const pictures = computed(() =>
   offer.value
     ? [
         ...(offer.value.product ? [{ title: "Пам'ятник", note: offer.value.product.name, url: offer.value.product.imageUrl }] : []),
-        ...offer.value.mockups.map((url) => ({ title: "Макет", note: "", url })),
+        ...offer.value.mockups.map((url) => ({ title: "Попередній макет", note: "", url })),
         ...offer.value.photos.map((url) => ({ title: "Як це виглядатиме", note: "Візуалізація: на місці вигляд може трохи відрізнятися.", url })),
       ]
     : [],
@@ -66,9 +70,9 @@ onMounted(async () => {
             <section v-if="pictures.length" class="bg-muted grid gap-3 rounded-[18px] border p-3 sm:gap-5 sm:p-6" :class="pictures.length > 1 && 'grid-cols-2'">
               <figure v-for="p in pictures" :key="p.url" class="flex min-w-0 flex-col gap-2">
                 <figcaption class="text-sm font-medium">{{ p.title }}</figcaption>
-                <a :href="p.url" target="_blank" rel="noopener">
-                  <img :src="p.url" :alt="p.title" class="bg-background aspect-[2/3] max-h-[75vh] w-full rounded-xl border object-contain" loading="lazy" />
-                </a>
+                <button type="button" class="cursor-zoom-in" :aria-label="`${p.title}: на весь екран`" @click="opened = p">
+                  <img :src="p.url" alt="" class="aspect-[5/7] w-full rounded-xl border object-cover" loading="lazy" />
+                </button>
                 <p v-if="p.note" class="text-muted-foreground text-xs">{{ p.note }}</p>
               </figure>
             </section>
@@ -77,9 +81,9 @@ onMounted(async () => {
               <h2 class="mb-3 text-sm font-medium">Аксесуари</h2>
               <ul class="grid grid-cols-3 gap-3 sm:grid-cols-4">
                 <li v-for="a in offer.accessories" :key="a.url" class="flex flex-col gap-1.5 text-xs">
-                  <a :href="a.url" target="_blank" rel="noopener">
+                  <button type="button" class="cursor-zoom-in" :aria-label="`${a.name}: на весь екран`" @click="opened = { title: a.name, url: a.url }">
                     <img :src="a.url" alt="" class="aspect-square w-full rounded-xl border object-cover" loading="lazy" />
-                  </a>
+                  </button>
                   {{ a.name }}
                 </li>
               </ul>
@@ -127,5 +131,18 @@ onMounted(async () => {
         <p class="text-muted-foreground text-xs">Пропозиція від {{ new Date(offer.publishedAt).toLocaleDateString("uk") }}.</p>
       </template>
     </div>
+
+    <Dialog :open="!!opened" @update:open="(open) => !open && (opened = null)">
+      <DialogContent class="grid h-[100dvh] max-h-none w-screen max-w-none place-items-center rounded-none border-0 bg-black p-3 text-white sm:max-w-none">
+        <DialogTitle class="sr-only">{{ opened?.title }}</DialogTitle>
+        <img
+          v-if="opened"
+          :src="opened.url"
+          :alt="opened.title"
+          class="h-[calc(100dvh-1.5rem)] w-full cursor-zoom-out object-contain"
+          @click="opened = null"
+        />
+      </DialogContent>
+    </Dialog>
   </main>
 </template>

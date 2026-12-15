@@ -10,6 +10,8 @@ import DialogHead from "@/components/base/DialogHead.vue";
 import MockupVisualize from "@/components/Block/Mockup/MockupVisualize.vue";
 import SiteThumb from "@/components/base/SiteThumb.vue";
 import { deleteDraft, fetchDrafts } from "@/services/mockupDrafts";
+import { fetchOffer } from "@/services/offers";
+import type { OfferState } from "@/services/offers";
 import { confirmDelete } from "@/services/confirm";
 import type { DraftListItem } from "@/services/mockupDrafts";
 import { downloadBlob, renderMockupImage } from "@/utils/mockup";
@@ -25,7 +27,8 @@ const router = useRouter();
 const drafts = ref<DraftListItem[]>([]);
 const previews = ref<Record<string, string>>({});
 const loading = ref(false);
-const opened = ref<DraftListItem | null>(null);
+const opened = ref<{ title: string; src: string } | null>(null); // картинка крупно
+const aiPhotos = ref<OfferState["photos"]>([]); // ИИ-фото, добавленные в предложение
 const visualizing = ref<DraftListItem | null>(null); // ИИ-фото на кладбище — только в просчёте
 
 const freePreviews = () => Object.values(previews.value).forEach(URL.revokeObjectURL);
@@ -36,6 +39,11 @@ watch(
   async (preOrderId) => {
     if (!preOrderId) return;
     loading.value = true;
+    if (props.editable) {
+      fetchOffer(preOrderId)
+        .then((offer) => (aiPhotos.value = offer.photos))
+        .catch((error) => console.error("Ошибка загрузки ИИ-фото:", error));
+    }
     try {
       drafts.value = await fetchDrafts({ preOrderId });
       freePreviews();
@@ -98,7 +106,7 @@ const dateOf = (d: DraftListItem) =>
         <p class="font-medium">{{ props.product.name }}</p>
       </div>
     </div>
-    <div v-if="!props.preOrderId && props.editable && props.canBuild" class="flex flex-wrap items-center justify-between gap-3">
+    <div v-if="!props.preOrderId && props.editable && props.canBuild" class="flex flex-col items-center gap-3 py-6 text-center">
       <p class="text-muted-foreground text-sm">Просчёт сохранится, и откроется конструктор.</p>
       <Button variant="outline" @click="emit('build')"><Plus />Собрать макет</Button>
     </div>
@@ -107,12 +115,8 @@ const dateOf = (d: DraftListItem) =>
     </p>
 
     <template v-else>
-      <div v-if="props.editable" class="flex justify-end">
-        <Button variant="outline" @click="openConstructor()"><Plus />Собрать макет</Button>
-      </div>
-
       <Skeleton v-if="loading" class="h-64 rounded-xl" aria-label="Загружаем макет" />
-      <p v-else-if="!drafts.length" class="text-muted-foreground text-sm">
+      <p v-else-if="!drafts.length" class="text-muted-foreground pt-6 text-center text-sm">
         Предварительного макета пока нет.
       </p>
 
@@ -126,7 +130,7 @@ const dateOf = (d: DraftListItem) =>
           class="grid w-full shrink-0 place-items-center sm:w-[200px]"
           :disabled="!previews[d.id]"
           :aria-label="`Открыть макет ${d.name}`"
-          @click="opened = d"
+          @click="opened = { title: d.name, src: previews[d.id] }"
         >
           <img
             v-if="previews[d.id]"
@@ -159,18 +163,42 @@ const dateOf = (d: DraftListItem) =>
           </div>
         </div>
       </div>
+
+      <Button v-if="props.editable && !loading" variant="outline" class="self-center" @click="openConstructor()"><Plus />Собрать макет</Button>
+
+      <div v-if="aiPhotos.length" class="flex flex-col gap-2">
+        <p class="text-sm font-medium">ИИ-фото в предложении</p>
+        <div class="flex flex-wrap gap-3">
+          <button
+            v-for="(p, i) in aiPhotos"
+            :key="p.key"
+            type="button"
+            class="cursor-zoom-in"
+            :aria-label="`Открыть ИИ-фото ${i + 1}`"
+            @click="opened = { title: `ИИ-фото ${i + 1}`, src: p.url }"
+          >
+            <img :src="p.url" alt="" class="h-[200px] w-[140px] rounded-lg border object-cover" loading="lazy" />
+          </button>
+        </div>
+      </div>
     </template>
 
     <Dialog :open="!!opened" @update:open="(v) => !v && (opened = null)">
       <DialogContent class="w-auto max-w-[95vw] sm:max-w-[95vw]">
-        <DialogHead :icon="Gallery" :title="opened?.name ?? 'Макет'" />
-        <img v-if="opened" :src="previews[opened.id]" alt="Предварительный макет" class="max-h-[78vh] max-w-full rounded-xl" />
+        <DialogHead :icon="Gallery" :title="opened?.title ?? 'Макет'" />
+        <img v-if="opened" :src="opened.src" :alt="opened.title" class="max-h-[78vh] max-w-full rounded-xl" />
       </DialogContent>
     </Dialog>
     <Dialog :open="!!visualizing" @update:open="(v) => !v && (visualizing = null)">
       <DialogContent class="top-[4vh] max-h-[92vh] translate-y-0 overflow-y-auto pb-0 sm:max-w-3xl">
         <DialogHead :icon="MagicStick" :title="`ИИ-фото · ${visualizing?.name ?? ''}`" />
-        <MockupVisualize v-if="visualizing?.data" :mockup="visualizing.data" :pre-order-id="props.preOrderId" />
+        <MockupVisualize
+          v-if="visualizing?.data"
+          :mockup="visualizing.data"
+          :pre-order-id="props.preOrderId"
+          @offered="aiPhotos = $event"
+          @close="visualizing = null"
+        />
       </DialogContent>
     </Dialog>
   </div>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, useTemplateRef } from "vue";
 import { toast } from "vue-sonner";
-import { FileDown, FullScreen, Gallery, LinkIcon, Loader2, MagicStick, Plus, X } from "@/lib/icons";
+import { ChevronLeft, FileDown, FullScreen, Gallery, LinkIcon, Loader2, MagicStick, Plus, X } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
@@ -18,6 +18,7 @@ import {
 } from "@/services/mockupDrafts";
 import type { QuickPrompt, SiteAccessory } from "@/services/mockupDrafts";
 import { addOfferPhoto } from "@/services/offers";
+import type { OfferState } from "@/services/offers";
 import { confirmDelete } from "@/services/confirm";
 import { downloadBlob, renderMockupImage } from "@/utils/mockup";
 import type { Mockup } from "@/utils/mockup";
@@ -26,6 +27,7 @@ import type { Mockup } from "@/utils/mockup";
 // Уходят: картинка макета, фото участка (если есть), выбранные аксессуары с сайта и пожелания.
 // preOrderId: макет просчёта — фото можно добавить в предложение клиенту.
 const props = defineProps<{ mockup: Mockup; preOrderId?: string | null }>();
+const emit = defineEmits<{ offered: [photos: OfferState["photos"]]; close: [] }>();
 
 const prompt = ref("");
 const plot = ref<File | null>(null);
@@ -157,7 +159,7 @@ async function addToOffer() {
   offered.value = "saving";
   try {
     const { key } = await uploadDraftPhoto(await (await fetch(result.value!)).blob());
-    await addOfferPhoto(props.preOrderId!, key, used);
+    emit("offered", (await addOfferPhoto(props.preOrderId!, key, used)).photos);
     offered.value = "yes";
     toast.success("Фото добавлено в предложение клиенту");
   } catch (error) {
@@ -313,9 +315,10 @@ const download = async () =>
       <template v-if="result">
         <Button variant="outline" size="icon" aria-label="На весь экран" title="На весь экран" @click="fullscreen = true"><FullScreen /></Button>
         <Button variant="outline" size="icon" aria-label="Скачать PNG" title="Скачать PNG" @click="download"><FileDown /></Button>
-        <Button v-if="props.preOrderId" class="flex-auto" :disabled="offered !== 'no'" @click="addToOffer">
+        <Button v-if="offered === 'yes'" class="flex-auto" @click="emit('close')"><ChevronLeft />Вернуться к просчёту</Button>
+        <Button v-else-if="props.preOrderId" class="flex-auto" :disabled="offered === 'saving'" @click="addToOffer">
           <Loader2 v-if="offered === 'saving'" class="animate-spin" /><LinkIcon v-else />
-          {{ offered === "yes" ? "Добавлено в предложение" : "Добавить в предложение" }}
+          Добавить в предложение
         </Button>
       </template>
     </div>

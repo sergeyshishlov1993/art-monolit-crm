@@ -109,8 +109,6 @@ function onDateInput(row: OrderFormDead, fieldName: "deadDateBirth" | "deadDateD
 
 <template>
   <div class="flex flex-col gap-3">
-    <Button variant="ghost" class="self-end" @click="addItem"><Plus />Добавить строку</Button>
-
     <app-table
       :rows="data"
       :columns="columns"
@@ -150,5 +148,8 @@ function onDateInput(row: OrderFormDead, fieldName: "deadDateBirth" | "deadDateD
         <IconButton :icon="Trash2" label="Удалить" danger @click="confirmDelete('Удалить строку?', () => removeItem(row.id))" />
       </template>
     </app-table>
+
+    <!-- У пустой таблицы кнопка в заглушке -->
+    <Button v-if="data?.length" variant="outline" class="self-center" @click="addItem"><Plus />Добавить строку</Button>
   </div>
 </template>

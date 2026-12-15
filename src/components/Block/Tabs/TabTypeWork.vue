@@ -246,7 +246,7 @@ onMounted(() => {
   />
 
   <div class="flex flex-col gap-3">
-    <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="flex">
       <Tabs v-model="activeGroup">
         <TabsList>
           <TabsTrigger v-for="group in groups" :key="group" :value="group" class="px-3.5">
@@ -255,7 +255,6 @@ onMounted(() => {
           </TabsTrigger>
         </TabsList>
       </Tabs>
-      <Button variant="ghost" @click="addItem"><Plus />Добавить строку</Button>
     </div>
 
     <!-- смена таба: таблица группы плавно проявляется -->
@@ -306,6 +305,9 @@ onMounted(() => {
         </app-table>
       </div>
     </transition>
+
+    <!-- У пустой таблицы кнопка в заглушке -->
+    <Button v-if="visibleRows.length" variant="outline" class="self-center" @click="addItem"><Plus />Добавить строку</Button>
 
     <div class="flex items-baseline justify-end gap-3 border-t pt-4">
       <span class="text-muted-foreground">Общая сумма</span>

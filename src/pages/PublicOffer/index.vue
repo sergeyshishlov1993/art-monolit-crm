@@ -61,9 +61,9 @@ onMounted(async () => {
       <div class="wrap flex h-16 items-center justify-between gap-4">
         <div class="flex items-center gap-2.5">
           <IconLogo class="h-11 w-auto" aria-hidden="true" />
-          <span class="gold text-sm font-semibold tracking-[0.12em] whitespace-nowrap">ART MONOLIT</span>
+          <span class="gold text-xs font-semibold tracking-[0.12em] whitespace-nowrap max-[359px]:hidden sm:text-sm">ART MONOLIT</span>
         </div>
-        <a v-if="offer?.phone" :href="tel!" class="flex items-center gap-2 font-semibold whitespace-nowrap tabular-nums"><Phone class="gold size-5 shrink-0" />{{ offer.phone }}</a>
+        <a v-if="offer?.phone" :href="tel!" class="flex items-center gap-2 text-sm font-semibold whitespace-nowrap tabular-nums sm:text-base"><Phone class="gold size-5 shrink-0" />{{ offer.phone }}</a>
       </div>
     </header>
 
@@ -71,7 +71,9 @@ onMounted(async () => {
     <p v-else-if="state === 'missing'" class="wrap soft py-12">Пропозицію не знайдено. Перевірте посилання або зв'яжіться з менеджером.</p>
 
     <template v-else-if="offer">
-      <img :src="banner.src" :alt="banner.alt" width="2000" height="667" class="h-auto w-full" />
+      <img :src="banner.src" :alt="banner.alt" width="2000" height="667" class="hidden h-auto w-full sm:block" />
+      <!-- На телефоне целиком баннер нечитаем: правая половина (фото) сверху, левая (надписи) под ней -->
+      <div class="banner-phone sm:hidden" role="img" :aria-label="banner.alt" :style="{ '--banner': `url(${banner.src})` }"></div>
 
       <div class="wrap flex flex-col gap-6 py-6 sm:gap-8 sm:py-10">
         <div class="flex flex-col gap-1">
@@ -146,9 +148,13 @@ onMounted(async () => {
             <p v-if="offer.storeAddress" class="flex items-center gap-2"><MapPoint class="size-5 shrink-0" />{{ offer.storeAddress }}</p>
             <a :href="offer.site" target="_blank" rel="noopener" class="flex items-center gap-2 hover:underline"><Globe class="size-5 shrink-0" />{{ offer.site.replace(/^https?:\/\//, "") }}</a>
           </div>
-          <a v-if="offer.phone" :href="tel!" class="call flex items-center justify-center gap-2 rounded-lg px-6 py-3.5 font-semibold whitespace-nowrap"><Phone class="size-5" />Зателефонувати</a>
+          <a v-if="offer.phone" :href="tel!" class="call hidden sm:flex items-center justify-center gap-2 rounded-lg px-6 py-3.5 font-semibold whitespace-nowrap"><Phone class="size-5" />Зателефонувати</a>
         </div>
       </footer>
+      <!-- Телефон: звонок всегда под рукой, полоса прилипает к низу экрана -->
+      <div v-if="offer.phone" class="call-bar sticky bottom-0 sm:hidden">
+        <a :href="tel!" class="call flex items-center justify-center gap-2 rounded-lg px-6 py-3.5 font-semibold"><Phone class="size-5" />Зателефонувати</a>
+      </div>
     </template>
 
     <Dialog :open="!!opened" @update:open="(open) => !open && (opened = null)">
@@ -202,6 +208,30 @@ onMounted(async () => {
 .foot {
   background: #1d1c19;
   color: #fff;
+}
+/* Баннер 2000×667, по ширине телефона помещается 920 его точек: отсюда размер 217.4% и сдвиги. */
+.banner-phone {
+  background: #0b0b0b;
+}
+.banner-phone::before,
+.banner-phone::after {
+  content: "";
+  display: block;
+  background-image: var(--banner);
+  background-size: 217.4% auto;
+}
+.banner-phone::before {
+  aspect-ratio: 920 / 600;
+  background-position: 100% 0;
+  mask-image: linear-gradient(#000 80%, transparent);
+}
+.banner-phone::after {
+  aspect-ratio: 920 / 590;
+  background-position: 3.7% 65%;
+}
+.call-bar {
+  background: #1d1c19;
+  padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
 }
 .call {
   background: #e2b94b;

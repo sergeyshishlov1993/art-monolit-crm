@@ -153,12 +153,12 @@ onMounted(async () => {
       </footer>
       <!-- Итог и звонок всегда под рукой: полоса прилипает к низу экрана -->
       <div class="call-bar sticky bottom-0">
-        <div class="wrap flex items-center justify-between gap-4 sm:justify-end sm:gap-8">
-          <p v-if="variants[current]" class="leading-tight whitespace-nowrap">
-            <span class="block text-sm">{{ variants[current].title || "Разом" }}</span>
+        <div class="wrap flex flex-col gap-2 sm:items-end">
+          <p v-if="variants[current]" class="flex items-baseline justify-between gap-4 leading-tight whitespace-nowrap sm:min-w-52">
+            <span class="text-sm">{{ variants[current].title || "Разом" }}</span>
             <span class="text-xl font-semibold tabular-nums sm:text-2xl">{{ formatUAH(variants[current].total) }}</span>
           </p>
-          <a v-if="offer.phone" :href="tel!" class="call flex items-center justify-center gap-2 rounded-lg px-4 py-3.5 font-semibold sm:px-6"><Phone class="size-5" />Зателефонувати</a>
+          <a v-if="offer.phone" :href="tel!" class="call flex items-center justify-center gap-2 rounded-lg px-6 py-3 font-semibold sm:min-w-52"><Phone class="size-5" />Зателефонувати</a>
         </div>
       </div>
     </template>

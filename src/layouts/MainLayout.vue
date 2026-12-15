@@ -84,7 +84,7 @@ onUnmounted(() => stopHooks.forEach((stop) => stop()));
 
       <div class="flex min-w-0 flex-1 flex-col gap-4">
         <!-- Шапка как в референсе: заголовок с крошками слева, тема и аккаунт справа -->
-        <header class="glass relative flex h-[68px] shrink-0 items-center gap-3 rounded-[22px] px-4 lg:px-6">
+        <header class="glass relative flex h-[68px] shrink-0 items-center gap-3 rounded-[22px] px-4 max-sm:gap-2 lg:px-6">
           <button
             type="button"
             class="hover:bg-secondary grid size-10 place-items-center rounded-xl lg:hidden"
@@ -104,9 +104,22 @@ onUnmounted(() => stopHooks.forEach((stop) => stop()));
             </template>
           </nav>
 
-          <div class="ml-auto flex items-center gap-2">
+          <div class="ml-auto flex items-center gap-2 max-sm:gap-0">
             <NotificationBell />
             <IconButton :icon="isDark ? Sun : Moon" :label="isDark ? $t('Светлая тема') : $t('Тёмная тема')" @click="toggleTheme" />
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                class="text-muted-foreground hover:text-foreground hover:bg-secondary inline-flex size-8 items-center justify-center rounded-full text-xs font-semibold transition-colors"
+                :aria-label="$t('Язык: {0}', [LOCALES.find((l) => l.value === locale)?.label])"
+              >
+                {{ locale === "uk" ? "UA" : "RU" }}
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem v-for="l in LOCALES" :key="l.value" :lang="l.value" @select="setLocale(l.value)">
+                  <Check :class="l.value !== locale && 'invisible'" />{{ l.label }}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <span class="bg-border mx-1 h-6 w-px max-sm:hidden" aria-hidden="true" />
             <DropdownMenu>
               <DropdownMenuTrigger
@@ -114,17 +127,13 @@ onUnmounted(() => stopHooks.forEach((stop) => stop()));
               >
                 <UserAvatar :name="userStore.user?.name" class="size-8 text-sm" online />
                 <span class="max-w-40 truncate max-sm:hidden">{{ userStore.user?.name }}</span>
-                <ChevronDown class="text-muted-foreground size-4" />
+                <ChevronDown class="text-muted-foreground size-4 max-sm:hidden" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" class="w-56">
                 <DropdownMenuLabel>
                   <div class="truncate">{{ userStore.user?.name }}</div>
                   <div class="text-muted-foreground truncate text-xs font-normal">{{ $td(userStore.user?.address) }}</div>
                 </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem v-for="l in LOCALES" :key="l.value" :lang="l.value" @select="setLocale(l.value)">
-                  <Check :class="l.value !== locale && 'invisible'" />{{ l.label }}
-                </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem variant="destructive" @select="logoutUser"><LogOut />{{ $t("Выйти") }}</DropdownMenuItem>
               </DropdownMenuContent>

@@ -60,7 +60,7 @@ async function save(kind: "manager" | "store", row: PlanRow, value: string) {
             <div class="h-full rounded-full" :class="pct(r) >= 100 ? 'bg-success' : 'bg-primary'" :style="{ width: `${Math.min(100, pct(r))}%` }" />
           </div>
           <span class="text-muted-foreground text-xs tabular-nums">
-            {{ uah(r.fact) }}<template v-if="r.plan"> {{ $t("из") }} {{ uah(r.plan) }} · {{ pct(r) }}%</template>
+            {{ uah(r.fact) }}<template v-if="r.plan">{{ ` ${$t("из")} ${uah(r.plan)}` }} · {{ pct(r) }}%</template>
           </span>
         </div>
       </div>

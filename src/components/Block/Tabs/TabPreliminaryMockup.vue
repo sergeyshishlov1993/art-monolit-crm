@@ -3,6 +3,7 @@ import { onUnmounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { toast } from "vue-sonner";
 import { FileDown, Gallery, Loader2, MagicStick, Plus, Trash2 } from "@/lib/icons";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import DialogHead from "@/components/base/DialogHead.vue";
@@ -110,9 +111,7 @@ const dateOf = (d: DraftListItem) =>
         <Button variant="outline" @click="openConstructor()"><Plus />Собрать макет</Button>
       </div>
 
-      <p v-if="loading" class="text-muted-foreground flex items-center gap-2 text-sm">
-        <Loader2 class="size-4 shrink-0" />Загружаем макет…
-      </p>
+      <Skeleton v-if="loading" class="h-64 rounded-xl" aria-label="Загружаем макет" />
       <p v-else-if="!drafts.length" class="text-muted-foreground text-sm">
         Предварительного макета пока нет.
       </p>
@@ -169,7 +168,7 @@ const dateOf = (d: DraftListItem) =>
       </DialogContent>
     </Dialog>
     <Dialog :open="!!visualizing" @update:open="(v) => !v && (visualizing = null)">
-      <DialogContent class="max-h-[92vh] overflow-y-auto pb-0 sm:max-w-3xl">
+      <DialogContent class="top-[4vh] max-h-[92vh] translate-y-0 overflow-y-auto pb-0 sm:max-w-3xl">
         <DialogHead :icon="MagicStick" :title="`ИИ-фото · ${visualizing?.name ?? ''}`" />
         <MockupVisualize v-if="visualizing?.data" :mockup="visualizing.data" :pre-order-id="props.preOrderId" />
       </DialogContent>

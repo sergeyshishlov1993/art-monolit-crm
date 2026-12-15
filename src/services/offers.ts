@@ -10,6 +10,7 @@ export interface OfferState {
   product: { name: string; imageUrl: string } | null; // памятник из заявки с сайта
   total: number; // сумма сохранённого просчёта
   publishedTotal: number | null; // сумма, которую видит клиент
+  published: { product: boolean; mockups: number; photos: string[]; accessories: SiteAccessory[] } | null; // что сейчас видит клиент
   publishedAt: string | null;
   openedAt: string | null;
 }

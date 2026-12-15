@@ -4,6 +4,7 @@ import axios from "axios";
 import { toast } from "vue-sonner";
 import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import DialogHead from "@/components/base/DialogHead.vue";
 import { CloseCircle, Loader2 } from "@/lib/icons";
@@ -19,6 +20,7 @@ const reasons = ref<string[]>([]);
 const reason = ref("");
 const comment = ref("");
 const busy = ref(false);
+const loading = ref(false);
 
 watch(
   () => props.row,
@@ -26,7 +28,15 @@ watch(
     if (!row) return;
     reason.value = row.rejectReason ?? "";
     comment.value = row.rejectComment ?? "";
-    if (!reasons.value.length) reasons.value = (await axios.get<{ reasons: string[] }>(`${ApiUrl}/pre-orders/reject-reasons`)).data.reasons;
+    if (reasons.value.length) return;
+    loading.value = true;
+    try {
+      reasons.value = (await axios.get<{ reasons: string[] }>(`${ApiUrl}/pre-orders/reject-reasons`)).data.reasons;
+    } catch {
+      // текст ошибки показывает общий перехватчик axios
+    } finally {
+      loading.value = false;
+    }
   },
   { immediate: true },
 );
@@ -50,10 +60,11 @@ async function save(clear = false) {
 
 <template>
   <Dialog :open="!!row" @update:open="(open) => !open && emit('close')">
-    <DialogContent class="sm:max-w-md">
+    <DialogContent class="top-[10vh] translate-y-0 sm:max-w-md">
       <DialogHead :icon="CloseCircle" title="Отказ по просчёту" :description="row?.name || 'Просчёт'" danger />
       <fieldset class="flex flex-wrap gap-2">
         <legend class="text-muted-foreground mb-2 text-sm">Почему не купил</legend>
+        <template v-if="loading"><Skeleton v-for="i in 6" :key="i" class="h-8 w-28 rounded-lg" /></template>
         <Button
           v-for="r in reasons"
           :key="r"

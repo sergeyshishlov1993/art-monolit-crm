@@ -4,6 +4,7 @@ import axios from "axios";
 import { toast } from "vue-sonner";
 import { useDebounceFn } from "@vueuse/core";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import DialogHead from "@/components/base/DialogHead.vue";
 import SearchInput from "@/components/base/SearchInput.vue";
@@ -69,7 +70,7 @@ async function pick(o: Installation) {
 
 <template>
   <Dialog :open="day !== null" @update:open="(open) => !open && emit('close')">
-    <DialogContent class="sm:max-w-lg">
+    <DialogContent class="top-[10vh] translate-y-0 sm:max-w-lg">
       <DialogHead :icon="CalendarDays" title="Добавить установку" description="Укажите время и выберите заказ" />
       <div class="flex min-w-0 flex-col gap-3">
         <div class="flex gap-2">
@@ -79,6 +80,7 @@ async function pick(o: Installation) {
         <p v-if="!time" class="text-muted-foreground text-sm">Сначала укажите время установки.</p>
         <SearchInput v-model="search" placeholder="Номер, имя или телефон" class="sm:w-full" />
         <div class="flex max-h-[45vh] flex-col gap-1.5 overflow-y-auto" :class="loading && 'opacity-60'">
+          <template v-if="loading && !orders.length"><Skeleton v-for="i in 4" :key="i" class="h-14 shrink-0 rounded-xl" /></template>
           <button
             v-for="o in orders"
             :key="o.id"

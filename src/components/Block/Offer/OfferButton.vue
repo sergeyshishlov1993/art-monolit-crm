@@ -2,6 +2,7 @@
 import { computed, onUnmounted, ref } from "vue";
 import { toast } from "vue-sonner";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import DialogHead from "@/components/base/DialogHead.vue";
@@ -37,6 +38,19 @@ onUnmounted(freePreviews);
 
 const link = computed(() => (offer.value?.token ? offerLink(offer.value.token) : ""));
 const changed = computed(() => offer.value?.publishedTotal != null && offer.value.publishedTotal !== offer.value.total);
+// Отмеченное отличается от того, что видит клиент: пока не нажали «Обновить», ссылка покажет старое.
+const unsent = computed(() => {
+  const sent = offer.value?.published;
+  if (!sent) return false;
+  const photos = offer.value!.photos.map((p) => p.key).filter(shown);
+  const urls = (list: SiteAccessory[]) => list.map((a) => a.url).sort().join();
+  return (
+    photos.join() !== sent.photos.join() ||
+    urls(accessories.value) !== urls(sent.accessories) ||
+    drafts.value.filter((d) => shown(d.id)).length !== sent.mockups ||
+    (!!offer.value!.product && shown("product")) !== sent.product
+  );
+});
 const formatDate = (value: string) =>
   new Date(value).toLocaleString("ru", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
@@ -54,6 +68,7 @@ async function show() {
   loading.value = true;
   offer.value = null;
   drafts.value = [];
+  accessories.value = [];
   hidden.value = new Set();
   freePreviews();
   try {
@@ -117,11 +132,13 @@ const removePhoto = (key: string) =>
   <Button v-bind="$attrs" variant="outline" @click="show"><LinkIcon />Предложение клиенту</Button>
 
   <Dialog v-model:open="open">
-    <DialogContent class="max-h-[92vh] overflow-y-auto sm:max-w-lg">
+    <!-- Верх окна закреплён: догрузка не сдвигает содержимое -->
+    <DialogContent class="top-[4vh] max-h-[92vh] translate-y-0 overflow-y-auto sm:max-w-lg">
       <DialogHead :icon="LinkIcon" title="Предложение клиенту" description="Страница по ссылке: картинки, таблица цен и итог." />
 
-      <p v-if="loading" class="text-muted-foreground flex items-center gap-2 text-sm"><Loader2 class="size-5 animate-spin" />Загрузка…</p>
-
+      <div v-if="loading" class="flex flex-col gap-2" aria-label="Загрузка">
+        <Skeleton v-for="i in 2" :key="i" class="h-[74px] rounded-xl" />
+      </div>
       <template v-else-if="offer">
         <ul v-if="pictures.length" class="flex flex-col gap-2">
           <li v-for="p in pictures" :key="p.id" class="flex items-center gap-3 rounded-xl border p-2">
@@ -142,8 +159,16 @@ const removePhoto = (key: string) =>
           ИИ-фото добавляется в просчёте: вкладка с макетом → «ИИ-фото на месте» → «Добавить в предложение».
         </p>
 
-        <AccessoryPicker v-model="accessories" :max="20" :disabled="sending" />
+      </template>
 
+      <AccessoryPicker v-model="accessories" :max="20" :disabled="loading || sending" />
+
+      <template v-if="loading">
+        <Skeleton class="h-10 rounded-lg" />
+        <Skeleton class="h-20 rounded-xl" />
+        <Skeleton class="h-9 rounded-lg" />
+      </template>
+      <template v-else-if="offer">
         <div class="flex items-baseline justify-between border-t pt-3">
           <span class="text-muted-foreground text-sm">Сумма сохранённого просчёта</span>
           <span class="text-success text-lg font-semibold tabular-nums">{{ formatUAH(offer.total) }}</span>
@@ -155,7 +180,8 @@ const removePhoto = (key: string) =>
             {{ offer.openedAt ? `клиент открыл ${formatDate(offer.openedAt)}` : "клиент ещё не открывал" }}
           </p>
           <p v-if="changed" class="text-warning">Просчёт изменился: клиент видит {{ formatUAH(offer.publishedTotal) }}. Обновите предложение.</p>
-          <div class="grid grid-cols-2 gap-2">
+          <p v-if="unsent" class="text-warning">Изменения ещё не у клиента. Нажмите «Обновить предложение».</p>
+          <div v-else class="grid grid-cols-2 gap-2">
             <Button variant="outline" size="sm" @click="copy"><LinkIcon />Скопировать</Button>
             <Button variant="outline" size="sm" as="a" :href="link" target="_blank" rel="noopener"><ExternalLink />Открыть</Button>
           </div>

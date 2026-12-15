@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Skeleton } from "@/components/ui/skeleton";
 import AccessoryPicker from "./AccessoryPicker.vue";
 import {
   deletePrompt,
@@ -47,6 +48,7 @@ onUnmounted(() => URL.revokeObjectURL(example.value));
 
 // Шаблоны (с названием) заменяют описание целиком, быстрые фразы дописываются в него. Общие для всех.
 const prompts = ref<QuickPrompt[]>([]);
+const promptsLoading = ref(true);
 const templates = computed(() => prompts.value.filter((p) => p.title));
 const phrases = computed(() => prompts.value.filter((p) => !p.title));
 onMounted(async () => {
@@ -54,6 +56,8 @@ onMounted(async () => {
     prompts.value = await fetchPrompts();
   } catch (error) {
     console.error("Ошибка загрузки быстрых фраз:", error);
+  } finally {
+    promptsLoading.value = false;
   }
 });
 const usePrompt = (text: string) =>
@@ -194,7 +198,8 @@ const download = async () =>
           <Plus />Новый шаблон
         </Button>
       </div>
-      <p v-if="!templates.length && !newTemplate" class="text-muted-foreground text-xs">
+      <Skeleton v-if="promptsLoading" class="h-7 w-2/3" />
+      <p v-else-if="!templates.length && !newTemplate" class="text-muted-foreground text-xs">
         Готовое описание целиком: клик заменяет текст в поле «Что сделать».
       </p>
       <div v-if="templates.length" class="flex flex-wrap gap-1.5">
@@ -229,7 +234,8 @@ const download = async () =>
 
     <section class="flex flex-col gap-2 text-sm">
       Быстрые фразы
-      <div v-if="phrases.length" class="flex flex-wrap gap-1.5">
+      <Skeleton v-if="promptsLoading" class="h-7 w-full" />
+      <div v-else-if="phrases.length" class="flex flex-wrap gap-1.5">
         <span
           v-for="p in phrases"
           :key="p.id"

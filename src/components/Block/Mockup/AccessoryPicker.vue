@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
-import { fetchSiteProducts } from "@/services/mockupVariants";
+import { Check } from "@/lib/icons";
+import { Skeleton } from "@/components/ui/skeleton";
+import { fetchAccessories } from "@/services/mockupVariants";
 import type { SiteAccessory } from "@/services/mockupDrafts";
 
 // Аксессуары с сайта миниатюрами: для ИИ-фото и предложения клиенту.
@@ -8,12 +10,14 @@ const props = defineProps<{ max: number; disabled?: boolean }>();
 const picked = defineModel<SiteAccessory[]>({ required: true });
 
 const catalog = ref<SiteAccessory[]>([]);
+const loading = ref(true);
 onMounted(async () => {
   try {
-    const { products } = await fetchSiteProducts({ category: "accessories", search: "", page: 1 });
-    catalog.value = products.map((p) => ({ name: p.name, url: p.imageUrl }));
+    catalog.value = await fetchAccessories();
   } catch (error) {
     console.error("Ошибка загрузки аксессуаров:", error);
+  } finally {
+    loading.value = false;
   }
 });
 
@@ -27,22 +31,24 @@ function toggle(a: SiteAccessory) {
 </script>
 
 <template>
-  <div v-if="items.length" class="@container flex flex-col gap-2 text-sm">
+  <div v-if="loading || items.length" class="@container flex flex-col gap-2 text-sm">
     Аксессуары {{ picked.length ? `· ${picked.length}` : "" }}
     <div class="grid grid-cols-4 gap-1.5 @md:grid-cols-6 @xl:grid-cols-8">
+      <template v-if="loading"><Skeleton v-for="i in 14" :key="i" class="aspect-square rounded-lg" /></template>
       <button
-        v-for="a in items"
+        v-for="a in loading ? [] : items"
         :key="a.url"
         type="button"
         :title="a.name"
         :aria-label="a.name"
         :aria-pressed="has(a)"
         :disabled="disabled"
-        class="bg-muted/40 aspect-square overflow-hidden rounded-lg border-2 transition-colors"
+        class="bg-muted/40 relative aspect-square overflow-hidden rounded-lg border-2 transition-colors"
         :class="has(a) ? 'border-primary' : 'border-transparent'"
         @click="toggle(a)"
       >
         <img :src="a.url" alt="" class="size-full object-cover" loading="lazy" />
+        <span v-if="has(a)" class="bg-primary text-primary-foreground absolute top-1 right-1 grid size-5 place-items-center rounded-full"><Check class="size-3.5" /></span>
       </button>
     </div>
   </div>

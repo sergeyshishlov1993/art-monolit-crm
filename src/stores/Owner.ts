@@ -452,6 +452,15 @@ export const useOwner = defineStore("owner", () => {
       rowsRole.value = rowsRole.value.filter((r) => r !== row);
     }
   }
+  // Разлогинить на всех устройствах; свой текущий сеанс бэк оставляет
+  async function endSessions(row: UserTableRow) {
+    try {
+      await axios.delete(`${ApiUrl}/owner/user-sessions/${row.id}`);
+      toast.success("Сеансы завершены");
+    } catch (error) {
+      console.error("Error ending sessions:", error);
+    }
+  }
   async function handleDeleteUser(row: UserTableRow) {
     if (row.id && !row.isCreated) {
       try {
@@ -525,6 +534,7 @@ export const useOwner = defineStore("owner", () => {
     createRole,
     createUser,
     createStore,
+    endSessions,
     formatDate,
     formattedRoles,
     getAllUsers,

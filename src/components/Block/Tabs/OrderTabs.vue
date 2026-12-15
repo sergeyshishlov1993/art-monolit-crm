@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Component } from "vue";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Candle, Gallery, Hammer, Layers, Palette, Settings, User } from "@/lib/icons";
+import { Candle, Gallery, Hammer, Layers, MapPoint, Palette, Settings, User } from "@/lib/icons";
 import Carving from "~icons/solar/pen-2-bold-duotone";
 import Mockup from "~icons/solar/ruler-cross-pen-bold-duotone";
 import Preliminary from "~icons/solar/gallery-edit-bold-duotone";
@@ -19,6 +19,7 @@ const icons: Record<string, Component> = {
   Фото: Gallery,
   "Резные работы": Carving,
   "Художественые работы": Palette,
+  "С установки": MapPoint,
   Макет: Mockup,
   "Предварительный макет": Preliminary,
 };

@@ -46,6 +46,13 @@ const router = createRouter({
         },
 
         {
+          path: "/installations",
+          name: "installations",
+          component: () => import("../pages/Installations/index.vue"),
+          meta: { title: "Календарь установок", requiresPermission: "orders" },
+        },
+
+        {
           path: "/create",
           name: "orders-create",
           component: () => import("../pages/TableCreateOrder/index.vue"),

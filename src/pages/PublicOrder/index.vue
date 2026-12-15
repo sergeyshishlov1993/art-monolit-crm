@@ -15,6 +15,7 @@ interface PublicOrder {
   statusLabel: string;
   stages: { key: string; label: string; done: boolean }[];
   mockups: string[];
+  installed: string[]; // фото с установки
   storeAddress: string | null;
   productUrl: string | null; // памятник на сайте, который выбрал менеджер
   phone: string | null;
@@ -61,6 +62,15 @@ onMounted(async () => {
               <span :class="s.key === order.status && 'font-medium'">{{ s.label }}</span>
             </li>
           </ol>
+        </section>
+
+        <section v-if="order.installed?.length" class="bg-muted rounded-[18px] border p-5 sm:p-6">
+          <h2 class="mb-3 text-sm font-medium">Фото с установки</h2>
+          <div class="flex flex-col gap-3">
+            <a v-for="url in order.installed" :key="url" :href="url" target="_blank" rel="noopener">
+              <img :src="url" alt="Установленный памятник" class="w-full rounded-xl border" loading="lazy" />
+            </a>
+          </div>
         </section>
 
         <section class="bg-muted rounded-[18px] border p-5 sm:p-6">

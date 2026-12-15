@@ -6,7 +6,7 @@ import TabPhoto from "./components/TabPhoto.vue";
 import type { OrderFormPhoto, OrderFormPhotos } from "@/stores/Orders";
 import type { PhotoType } from "@/pages/TableCreateOrder/composables/useOrderManagement";
 
-// rows — dataTable.rowsPhotos: { carvings, artistic }
+// rows — dataTable.rowsPhotos: { carvings, artistic, installed }
 const props = defineProps<{ rows?: OrderFormPhotos }>();
 const emit = defineEmits<{
   updateParents: [item: OrderFormPhoto[], type: PhotoType | undefined];
@@ -19,6 +19,7 @@ const canWrite = permissionStore.hasPermission("can_write_orders");
 const tabTypes: Record<string, PhotoType> = {
   "Резные работы": "carvings",
   "Художественые работы": "artistic",
+  "С установки": "installed",
 };
 const activeTabProps = computed(() => {
   const type = tabTypes[currentTab.value];
@@ -26,7 +27,7 @@ const activeTabProps = computed(() => {
 });
 
 const currentTab = ref("Резные работы");
-const tabs = [{ name: "Резные работы" }, { name: "Художественые работы" }];
+const tabs = [{ name: "Резные работы" }, { name: "Художественые работы" }, { name: "С установки" }];
 
 function changeTab(name: string | number) {
   currentTab.value = String(name);

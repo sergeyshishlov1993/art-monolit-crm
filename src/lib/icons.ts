@@ -31,6 +31,7 @@ export { default as Archive } from "~icons/solar/archive-bold-duotone";
 export { default as InfoIcon } from "~icons/solar/info-circle-bold-duotone";
 export { default as LayoutGrid } from "~icons/solar/widget-bold-duotone";
 export { default as Lock } from "~icons/solar/lock-keyhole-bold-duotone";
+export { default as Unlock } from "~icons/solar/lock-keyhole-unlocked-bold-duotone";
 export { default as LogOut } from "~icons/solar/logout-2-bold-duotone";
 export { default as Menu } from "~icons/solar/hamburger-menu-linear";
 export { default as Moon } from "~icons/solar/moon-bold-duotone";

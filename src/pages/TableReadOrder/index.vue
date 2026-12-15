@@ -12,6 +12,7 @@ import ClientLinkButton from "@/components/Block/Order/ClientLinkButton.vue";
 import SiteThumb from "@/components/base/SiteThumb.vue";
 import OrderLog from "@/components/Block/Order/OrderLog.vue";
 import { Wallet } from "@/lib/icons";
+import OrderDates from "@/components/Block/Order/OrderDates.vue";
 import { usePermissionStore } from "@/stores/PermissionStore";
 
 const dataTable = reactive<ReadOrderDataTable>({
@@ -54,7 +55,7 @@ const dataTable = reactive<ReadOrderDataTable>({
     },
   ],
 
-  rowsPhotos: { carvings: [], artistic: [], mockups: [] },
+  rowsPhotos: { carvings: [], artistic: [], mockups: [], installed: [] },
 });
 
 const { store, loading } = useOrderData(dataTable);
@@ -102,6 +103,7 @@ const tabs = computed(() => [
         <p class="text-muted-foreground truncate text-sm">
           {{ store.oneOrder.name }}
         </p>
+        <OrderDates :order="store.oneOrder" class="text-sm" />
         <p v-if="store.oneOrder.archivedAt" class="text-muted-foreground text-sm">В архиве</p>
         </div>
       </div>

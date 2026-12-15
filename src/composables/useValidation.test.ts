@@ -10,6 +10,10 @@ describe("validateCustomerData", () => {
     expect(validateCustomerData({ ...filled, siteUrl: "" })).toBe(true);
   });
 
+  it("сроки необязательны", () => {
+    expect(validateCustomerData({ ...filled, readyDate: null, installDate: "" })).toBe(true);
+  });
+
   it("пустое обязательное поле — нельзя", () => {
     expect(validateCustomerData({ ...filled, phone: " " })).toBe(false);
   });

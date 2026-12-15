@@ -54,6 +54,12 @@
           :changed="row.isChanged"
           @click="storeOwner.updateUser({ ...row, selectedRoleId: selectedRoles[row.id] })"
         />
+        <IconButton
+          v-if="!row.isCreated"
+          :icon="LogOut"
+          label="Завершить сеансы"
+          @click="confirmDelete(`Разлогинить «${row.name}» на всех устройствах? Ваш текущий вход останется.`, () => storeOwner.endSessions(row), { title: 'Завершить сеансы', okLabel: 'Завершить' })"
+        />
         <IconButton v-if="row.name !== 'Владелец'" :icon="Trash2" label="Удалить" danger @click="confirmDelete(`Удалить пользователя «${row.name}»?`, () => storeOwner.handleDeleteUser(row))" />
       </div>
     </template>
@@ -61,7 +67,7 @@
 </template>
 
 <script setup lang="ts">
-import { Trash2 } from "@/lib/icons";
+import { LogOut, Trash2 } from "@/lib/icons";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import IconButton from "@/components/base/IconButton.vue";

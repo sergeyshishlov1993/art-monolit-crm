@@ -58,7 +58,7 @@ import type { PhotoType } from "@/pages/TableCreateOrder/composables/useOrderMan
 const props = defineProps({
   rows: Array as PropType<OrderFormPhoto[]>,
   canWrite: Boolean,
-  type: String as PropType<PhotoType>, // "carvings" | "artistic" | "mockups"
+  type: String as PropType<PhotoType>, // "carvings" | "artistic" | "mockups" | "installed"
 });
 
 // Макет дизайнера — картинка или PSD; остальные вкладки — только картинки.

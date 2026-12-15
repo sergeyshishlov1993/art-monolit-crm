@@ -4,7 +4,7 @@ const isEmpty = (value: unknown) =>
   value === null || value === undefined || (typeof value === "string" && value.trim().length === 0);
 
 // Необязательные поля заказчика: пустыми можно сохранять.
-const OPTIONAL = new Set(["siteUrl"]);
+const OPTIONAL = new Set(["siteUrl", "readyDate", "installDate"]);
 
 export function useValidation() {
   function validateCustomerData(customer: Record<string, unknown>) {

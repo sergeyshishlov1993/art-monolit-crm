@@ -14,7 +14,7 @@ import type {
 import type { useUserStore } from "@/stores/User";
 import type { Order, OrderPhotoLink, PreOrderWithRelations } from "@/types/api";
 
-// Вкладка фото: ключ в rowsPhotos (TabPhoto шлёт "carvings" | "artistic" | "mockups")
+// Вкладка фото: ключ в rowsPhotos (TabPhoto шлёт "carvings" | "artistic" | "mockups" | "installed")
 export type PhotoType = keyof OrderFormPhotos;
 // dataTable формы заказа (reactive из index.vue); его же пишут в черновик orderDraft
 export interface CreateOrderDataTable {

@@ -174,6 +174,7 @@
               <SiteThumb :url="row.siteUrl" />
               {{ row.name || "—" }}
             </div>
+            <OrderDates v-else-if="col.name === 'dates'" :order="row" empty="—" class="text-[13px] whitespace-nowrap" />
             <template v-else-if="col.name === 'source'">{{ row.source || "—" }}</template>
             <template v-else-if="col.name === 'storeAddress'">{{ row.storeAddress || "—" }}</template>
           </template>
@@ -234,6 +235,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import OrderDates from "@/components/Block/Order/OrderDates.vue";
 import SearchInput from "@/components/base/SearchInput.vue";
 import { useUserStore } from "@/stores/User";
 import { usePermissionStore } from "@/stores/PermissionStore";
@@ -388,6 +390,7 @@ const columns = computed<ListColumn[]>(() => {
     { name: "prepayment", label: "Предоплата", class: "text-right tabular-nums", skeleton: "amount" },
     { name: "totalPrice", label: "Сумма", class: "text-right tabular-nums font-semibold", skeleton: "amount" },
     { name: "status", label: "Статус", skeleton: "badge" },
+    { name: "dates", label: "Сроки" },
     { name: "source", label: "Источник" },
     { name: "storeAddress", label: "Магазин" },
     ...(canWrite ? [{ name: "action", label: "", class: "w-12 text-right", skeleton: "action" as const }] : []),

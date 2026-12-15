@@ -4,6 +4,7 @@ import type { Component } from "vue";
 import { useRoute } from "vue-router";
 import type { RouteRecordNameGeneric } from "vue-router";
 import {
+  CalendarDays,
   Archive,
   Book,
   Calculator,
@@ -39,6 +40,7 @@ type NavItem = { to: string; label: string; icon: Component; can?: string; match
 const nav: NavItem[][] = [
   [
     { to: "/orders", label: "Заказы", icon: ReceiptText, can: "orders", match: ["orders", "orders-create", "readOrder"] },
+    { to: "/installations", label: "Установки", icon: CalendarDays, can: "orders" },
     { to: "/orders/archive", label: "Архив заказов", icon: Archive, can: "orders" },
     { to: "/calculate", label: "Просчёты", icon: Calculator, can: "calculation", match: ["calculate", "calculate-create"] },
     { to: "/site-leads", label: "Заявки с сайта", icon: Inbox, can: "calculation" },

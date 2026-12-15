@@ -3,6 +3,7 @@ import { ExternalLink, Package, RefreshCw, Trash2, X } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import type { OrderListRow } from "@/stores/Orders";
 import { formatUAH } from "@/utils/money";
+import OrderDates from "@/components/Block/Order/OrderDates.vue";
 import { avatarStyle, initial } from "../avatar";
 
 // Панель заказа по структуре референса: шапка, клиент, детали, итог, кнопки.
@@ -47,6 +48,7 @@ const formatDate = (value: string) =>
           <dt class="text-muted-foreground">Название</dt><dd>{{ row.name || "—" }}</dd>
           <dt class="text-muted-foreground">Источник</dt><dd>{{ row.source || "—" }}</dd>
           <dt class="text-muted-foreground">Магазин</dt><dd>{{ row.storeAddress || "—" }}</dd>
+          <dt class="text-muted-foreground">Сроки</dt><dd><OrderDates :order="row" empty="—" /></dd>
           <dt class="text-muted-foreground">Комментарий</dt><!-- длинный комментарий обрезается до 3 строк; полностью — на странице заказа -->
           <dd class="line-clamp-3 break-words whitespace-pre-line">{{ row.comment || "—" }}</dd>
         </dl>

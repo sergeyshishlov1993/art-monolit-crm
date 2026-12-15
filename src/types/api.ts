@@ -112,6 +112,8 @@ export interface Order {
   publicToken?: string | null; // ссылка клиенту /status/<token>
   siteUrl?: string | null; // памятник на сайте art-monolit.com.ua — кнопка на странице клиента
   clientOpenedAt?: string | null; // клиент впервые открыл ссылку
+  readyDate?: string | null; // обещанная готовность, ГГГГ-ММ-ДД
+  installDate?: string | null; // день установки, ГГГГ-ММ-ДД
   order_number: string;
   createdAt: string;
   updatedAt: string;
@@ -603,11 +605,12 @@ export interface OrderPhotoInput {
   type?: string | null;
 }
 
-// rowsPhotos: бэк склеивает carvings, artistic и mockups (макеты дизайнера: картинки и PSD)
+// rowsPhotos: бэк склеивает carvings, artistic, mockups (макеты дизайнера: картинки и PSD) и installed (фото с установки)
 export interface OrderRowsPhotos {
   carvings?: OrderPhotoInput[];
   artistic?: OrderPhotoInput[];
   mockups?: OrderPhotoInput[];
+  installed?: OrderPhotoInput[];
 }
 
 // POST /orders/create (id, createdAt, updatedAt из orderData отбрасываются; order_number, status и суммы ставит бэк)

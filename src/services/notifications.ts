@@ -4,7 +4,7 @@ import { ApiUrl } from "@/services/api";
 // Колокольчик: уведомления текущего пользователя.
 export interface AppNotification {
   id: string;
-  type: "callback" | "stuck" | "opened" | "newOrder";
+  type: "callback" | "stuck" | "opened" | "newOrder" | "overdue" | "install";
   title: string;
   link: string | null;
   readAt: string | null;

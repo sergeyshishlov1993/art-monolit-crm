@@ -4,6 +4,7 @@ import { ref, reactive, computed, onMounted, onUnmounted, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { toast } from "vue-sonner";
 import {
+  CalendarDays,
   Discount,
   FileDown,
   Globe,
@@ -107,7 +108,7 @@ const dataTable = reactive<CreateOrderDataTable>({
       price: 0,
     },
   ],
-  rowsPhotos: { carvings: [], artistic: [], mockups: [] },
+  rowsPhotos: { carvings: [], artistic: [], mockups: [], installed: [] },
 });
 
 const order = ref<Partial<OrderWithRelations>>({});
@@ -286,6 +287,7 @@ onMounted(async () => {
           carvings: savedData.rowsPhotos.carvings,
           artistic: savedData.rowsPhotos.artistic,
           mockups: savedData.rowsPhotos.mockups ?? [],
+          installed: savedData.rowsPhotos.installed ?? [],
         };
       }
       if (savedData.source !== undefined) selectedSource.value = savedData.source;
@@ -334,7 +336,7 @@ async function distributeData() {
   orderNumber.value = order.value.order_number;
   selectedSource.value = order.value.source ?? null;
 
-  const { address, comment, first_name, second_name, name, phone, isPublic, siteUrl } = order.value;
+  const { address, comment, first_name, second_name, name, phone, isPublic, siteUrl, readyDate, installDate } = order.value;
   dataTable.customer = {
     address,
     comment,
@@ -344,6 +346,8 @@ async function distributeData() {
     phone,
     isPublic,
     siteUrl,
+    readyDate,
+    installDate,
   };
   // order после getOrdersById — загруженный заказ; если загрузка упала, sortPhotos падает, как и раньше
   dataTable.rowsDead = order.value.OrderDeads!;
@@ -485,6 +489,17 @@ onUnmounted(() => {
                 :aria-invalid="!!error('comment') || undefined"
                 @blur="touch('comment')"
               />
+            </FormField>
+          </div>
+        </FormSection>
+
+        <FormSection :icon="CalendarDays" title="Сроки">
+          <div class="grid gap-x-4 gap-y-[18px] sm:grid-cols-2">
+            <FormField id="order-ready-date" label="Готовность" :icon="CalendarDays">
+              <Input id="order-ready-date" v-model="dataTable.customer.readyDate as string" type="date" class="dark:[color-scheme:dark]" />
+            </FormField>
+            <FormField id="order-install-date" label="Установка" :icon="CalendarDays">
+              <Input id="order-install-date" v-model="dataTable.customer.installDate as string" type="date" class="dark:[color-scheme:dark]" />
             </FormField>
           </div>
         </FormSection>

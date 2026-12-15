@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import { useRoute } from "vue-router";
+import { useEventListener } from "@vueuse/core";
 import { ApiUrl } from "@/services/api";
 import { Globe, Loader2, MapPoint, Phone } from "@/lib/icons";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -33,6 +34,17 @@ const variants = computed(() =>
       { title: "Послуги", rows: v.services.map((s) => ({ ...s, note: "" })) },
     ].filter((g) => g.rows.length),
   })),
+);
+// В нижней полосе — цена варианта, до которого долистали: последняя карточка, чей верх выше середины экрана.
+const cards = ref<HTMLElement[]>([]);
+const current = ref(0);
+useEventListener(
+  window,
+  "scroll",
+  () => {
+    current.value = Math.max(0, cards.value.filter((c) => c.getBoundingClientRect().top < innerHeight / 2).length - 1);
+  },
+  { passive: true },
 );
 const countText = (n: number) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? "варіант" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "варіанти" : "варіантів"} на вибір`;
 const tel = computed(() => offer.value?.phone && `tel:${offer.value.phone.replace(/[^\d+]/g, "")}`);
@@ -71,7 +83,7 @@ onMounted(async () => {
           <p v-if="variants.length > 1" class="text-lg">{{ countText(variants.length) }}</p>
         </div>
 
-        <article v-for="(v, i) in variants" :key="i" class="card grid gap-5 p-4 sm:p-7" :class="v.pictures.length > 0 && 'lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-9'">
+        <article v-for="(v, i) in variants" :key="i" ref="cards" class="card grid gap-5 p-4 sm:p-7" :class="v.pictures.length > 0 && 'lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-9'">
           <h2 v-if="v.title" class="gold col-span-full text-2xl font-semibold">{{ v.title }}</h2>
           <div v-if="v.pictures.length" class="flex flex-col gap-3">
             <div class="grid gap-3 sm:gap-4" :class="v.pictures.length > 1 ? 'grid-cols-2' : 'max-w-md'">
@@ -139,10 +151,14 @@ onMounted(async () => {
           </div>
         </div>
       </footer>
-      <!-- Звонок всегда под рукой: полоса прилипает к низу экрана -->
-      <div v-if="offer.phone" class="call-bar sticky bottom-0">
-        <div class="wrap flex justify-end">
-          <a :href="tel!" class="call flex w-full items-center justify-center gap-2 rounded-lg px-6 py-3.5 font-semibold sm:w-auto"><Phone class="size-5" />Зателефонувати</a>
+      <!-- Итог и звонок всегда под рукой: полоса прилипает к низу экрана -->
+      <div class="call-bar sticky bottom-0">
+        <div class="wrap flex items-center justify-between gap-4 sm:justify-end sm:gap-8">
+          <p v-if="variants[current]" class="leading-tight whitespace-nowrap">
+            <span class="block text-sm">{{ variants[current].title || "Разом" }}</span>
+            <span class="text-xl font-semibold tabular-nums sm:text-2xl">{{ formatUAH(variants[current].total) }}</span>
+          </p>
+          <a v-if="offer.phone" :href="tel!" class="call flex items-center justify-center gap-2 rounded-lg px-4 py-3.5 font-semibold sm:px-6"><Phone class="size-5" />Зателефонувати</a>
         </div>
       </div>
     </template>
@@ -218,6 +234,7 @@ onMounted(async () => {
 }
 .call-bar {
   background: #1d1c19;
+  color: #fff;
   padding-block: 0.75rem calc(0.75rem + env(safe-area-inset-bottom));
 }
 .call {

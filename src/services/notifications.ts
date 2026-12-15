@@ -24,6 +24,7 @@ export const pollNotifications = async (): Promise<NotificationList | null> => {
 };
 
 export const markRead = (ids?: string[]) => axios.put(`${ApiUrl}/notifications/read`, { ids });
+export const deleteNotifications = (ids?: string[]) => axios.delete(`${ApiUrl}/notifications`, { data: { ids } });
 
 // Короткий сигнал «пилик» без файла: два тона через Web Audio.
 export function beep() {

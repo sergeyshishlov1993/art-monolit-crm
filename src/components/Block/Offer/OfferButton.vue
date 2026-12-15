@@ -74,6 +74,7 @@ async function show() {
   try {
     [offer.value, drafts.value] = await Promise.all([fetchOffer(props.preOrderId), fetchDrafts({ preOrderId: props.preOrderId })]);
     accessories.value = offer.value.accessories;
+    hidden.value = new Set(offer.value.published?.hidden); // снятые при прошлой отправке
   } catch (error) {
     console.error("Ошибка загрузки предложения:", error);
     open.value = false; // текст ошибки API показывает общий перехватчик axios
@@ -108,6 +109,7 @@ async function send() {
       mockups,
       photos: offer.value!.photos.map((p) => p.key).filter(shown),
       accessories: accessories.value,
+      hidden: pictures.value.map((p) => p.id).filter((id) => !shown(id)),
     });
     await copy();
   } catch (error) {

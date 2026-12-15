@@ -10,7 +10,7 @@ export interface OfferState {
   product: { name: string; imageUrl: string } | null; // памятник из заявки с сайта
   total: number; // сумма сохранённого просчёта
   publishedTotal: number | null; // сумма, которую видит клиент
-  published: { product: boolean; mockups: number; photos: string[]; accessories: SiteAccessory[] } | null; // что сейчас видит клиент
+  published: { product: boolean; mockups: number; photos: string[]; accessories: SiteAccessory[]; hidden: string[] } | null; // что сейчас видит клиент
   publishedAt: string | null;
   openedAt: string | null;
 }
@@ -38,7 +38,7 @@ const url = (preOrderId: string) => `${ApiUrl}/pre-orders/${preOrderId}/offer`;
 export const offerLink = (token: string) => `${location.origin}/offer/${token}`;
 export const fetchOffer = async (preOrderId: string) => (await axios.get<OfferState>(url(preOrderId))).data;
 // mockups, photos — ключи картинок в хранилище. Ссылка при повторной отправке прежняя.
-export const publishOffer = async (preOrderId: string, body: { product: boolean; mockups: string[]; photos: string[]; accessories: SiteAccessory[] }) =>
+export const publishOffer = async (preOrderId: string, body: { product: boolean; mockups: string[]; photos: string[]; accessories: SiteAccessory[]; hidden: string[] }) =>
   (await axios.put<OfferState>(url(preOrderId), body)).data;
 export const addOfferPhoto = async (preOrderId: string, key: string, accessories: SiteAccessory[]) =>
   (await axios.post<OfferState>(`${url(preOrderId)}/photos`, { key, accessories })).data;

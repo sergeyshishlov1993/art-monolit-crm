@@ -11,7 +11,7 @@ import AccessoryPicker from "@/components/Block/Mockup/AccessoryPicker.vue";
 import { fetchDrafts, uploadDraftPhoto } from "@/services/mockupDrafts";
 import type { DraftListItem, SiteAccessory } from "@/services/mockupDrafts";
 import { fetchOffer, offerLink, publishOffer, removeOfferPhoto } from "@/services/offers";
-import type { OfferCity, OfferState } from "@/services/offers";
+import type { OfferState } from "@/services/offers";
 import { confirmDelete } from "@/services/confirm";
 import { renderMockupImage } from "@/utils/mockup";
 import { formatUAH } from "@/utils/money";
@@ -28,8 +28,6 @@ const offer = ref<OfferState | null>(null);
 const drafts = ref<DraftListItem[]>([]);
 const previews = ref<Record<string, string>>({});
 const accessories = ref<SiteAccessory[]>([]);
-const city = ref<OfferCity | null>(null); // баннер вверху страницы
-const CITIES: { value: OfferCity; label: string }[] = [{ value: "cherkasy", label: "Черкассы" }, { value: "zaporizhzhia", label: "Запорожье" }];
 const hidden = ref(new Set<string>()); // снятые галочки: "product", id макета, ключ фото
 
 const freePreviews = () => {
@@ -55,7 +53,6 @@ const unsent = computed(() => {
   const photos = offer.value!.photos.map((p) => p.key).filter(shown);
   const urls = (list: SiteAccessory[]) => list.map((a) => a.url).sort().join();
   return (
-    city.value !== sent.city ||
     photos.join() !== sent.photos.join() ||
     urls(accessories.value) !== urls(sent.accessories) ||
     drafts.value.filter((d) => shown(d.id)).length !== sent.mockups ||
@@ -91,7 +88,6 @@ async function show() {
   try {
     [offer.value, drafts.value] = await Promise.all([fetchOffer(props.preOrderId), fetchDrafts({ preOrderId: props.preOrderId })]);
     accessories.value = offer.value.accessories;
-    city.value = offer.value.city;
     hidden.value = new Set(offer.value.published?.hidden); // снятые при прошлой отправке
   } catch (error) {
     console.error("Ошибка загрузки предложения:", error);
@@ -116,7 +112,6 @@ const copy = () =>
   );
 
 async function send() {
-  if (!city.value) return;
   sending.value = true;
   try {
     const mockups: string[] = [];
@@ -133,7 +128,6 @@ async function send() {
       photos: offer.value!.photos.map((p) => p.key).filter(shown),
       accessories: accessories.value,
       hidden: pictures.value.map((p) => p.id).filter((id) => !shown(id)),
-      city: city.value,
     });
     await copy();
   } catch (error) {
@@ -166,14 +160,6 @@ const removePhoto = (key: string) =>
         <Skeleton v-for="i in 2" :key="i" class="h-[74px] rounded-xl" />
       </div>
       <template v-else-if="offer">
-        <fieldset class="flex flex-col gap-2" :disabled="sending">
-          <legend class="mb-2 text-sm font-medium">Баннер вверху страницы</legend>
-          <div class="grid grid-cols-2 gap-2">
-            <Button v-for="c in CITIES" :key="c.value" :variant="city === c.value ? 'default' : 'outline'" size="sm" :aria-pressed="city === c.value" @click="city = c.value">{{ c.label }}</Button>
-          </div>
-          <p v-if="!city" class="text-warning text-xs">Выберите город, чтобы отправить предложение.</p>
-        </fieldset>
-
         <ul v-if="pictures.length" class="flex flex-col gap-2">
           <li v-for="p in pictures" :key="p.id" class="flex items-center gap-3 rounded-xl border p-2">
             <label class="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-sm">
@@ -226,7 +212,7 @@ const removePhoto = (key: string) =>
           </div>
         </div>
 
-        <Button :disabled="sending || !city" @click="send">
+        <Button :disabled="sending" @click="send">
           <Loader2 v-if="sending" class="animate-spin" /><LinkIcon v-else />
           {{ sending ? "Готовим…" : offer.token ? "Обновить предложение" : "Создать и скопировать ссылку" }}
         </Button>

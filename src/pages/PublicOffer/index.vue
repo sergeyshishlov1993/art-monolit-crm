@@ -4,8 +4,6 @@ import { useRoute } from "vue-router";
 import { ApiUrl } from "@/services/api";
 import { Globe, Loader2, MapPoint, Phone } from "@/lib/icons";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import bannerCherkasy from "@/assets/img/offer-cherkasy.webp";
-import bannerZaporizhzhia from "@/assets/img/offer-zaporizhzhia.webp";
 import IconLogo from "@/assets/icons/IconLogo.vue";
 import type { PublicOffer } from "@/services/offers";
 import { formatMoney, formatUAH } from "@/utils/money";
@@ -35,11 +33,6 @@ const variants = computed(() =>
       { title: "Послуги", rows: v.services.map((s) => ({ ...s, note: "" })) },
     ].filter((g) => g.rows.length),
   })),
-);
-const banner = computed(() =>
-  offer.value?.city === "zaporizhzhia"
-    ? { src: bannerZaporizhzhia, alt: "Арт Моноліт: пам'ятники від виробника. Запоріжжя" }
-    : { src: bannerCherkasy, alt: "Арт Моноліт: пам'ятники від виробника. Черкаси" },
 );
 const countText = (n: number) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? "варіант" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "варіанти" : "варіантів"} на вибір`;
 const tel = computed(() => offer.value?.phone && `tel:${offer.value.phone.replace(/[^\d+]/g, "")}`);
@@ -71,9 +64,8 @@ onMounted(async () => {
     <p v-else-if="state === 'missing'" class="wrap soft py-12">Пропозицію не знайдено. Перевірте посилання або зв'яжіться з менеджером.</p>
 
     <template v-else-if="offer">
-      <img :src="banner.src" :alt="banner.alt" width="2000" height="667" class="hidden h-auto w-full sm:block" />
-      <!-- На телефоне целиком баннер нечитаем: правая половина (фото) сверху, левая (надписи) под ней -->
-      <div class="banner-phone sm:hidden" role="img" :aria-label="banner.alt" :style="{ '--banner': `url(${banner.src})` }"></div>
+      <!-- Картинка без текста, только фон: на узком экране кадр сдвинут к памятнику -->
+      <img src="/img/offer-banner.webp" alt="" width="2000" height="667" class="aspect-[16/9] max-h-[30rem] w-full object-cover object-[90%_5%] sm:aspect-[5/2] lg:aspect-[17/5]" />
 
       <div class="wrap flex flex-col gap-6 py-6 sm:gap-8 sm:py-10">
         <div class="flex flex-col gap-1">
@@ -148,12 +140,13 @@ onMounted(async () => {
             <p v-if="offer.storeAddress" class="flex items-center gap-2"><MapPoint class="size-5 shrink-0" />{{ offer.storeAddress }}</p>
             <a :href="offer.site" target="_blank" rel="noopener" class="flex items-center gap-2 hover:underline"><Globe class="size-5 shrink-0" />{{ offer.site.replace(/^https?:\/\//, "") }}</a>
           </div>
-          <a v-if="offer.phone" :href="tel!" class="call hidden sm:flex items-center justify-center gap-2 rounded-lg px-6 py-3.5 font-semibold whitespace-nowrap"><Phone class="size-5" />Зателефонувати</a>
         </div>
       </footer>
-      <!-- Телефон: звонок всегда под рукой, полоса прилипает к низу экрана -->
-      <div v-if="offer.phone" class="call-bar sticky bottom-0 sm:hidden">
-        <a :href="tel!" class="call flex items-center justify-center gap-2 rounded-lg px-6 py-3.5 font-semibold"><Phone class="size-5" />Зателефонувати</a>
+      <!-- Звонок всегда под рукой: полоса прилипает к низу экрана -->
+      <div v-if="offer.phone" class="call-bar sticky bottom-0">
+        <div class="wrap flex justify-end">
+          <a :href="tel!" class="call flex w-full items-center justify-center gap-2 rounded-lg px-6 py-3.5 font-semibold sm:w-auto"><Phone class="size-5" />Зателефонувати</a>
+        </div>
       </div>
     </template>
 
@@ -209,29 +202,9 @@ onMounted(async () => {
   background: #1d1c19;
   color: #fff;
 }
-/* Баннер 2000×667, по ширине телефона помещается 920 его точек: отсюда размер 217.4% и сдвиги. */
-.banner-phone {
-  background: #0b0b0b;
-}
-.banner-phone::before,
-.banner-phone::after {
-  content: "";
-  display: block;
-  background-image: var(--banner);
-  background-size: 217.4% auto;
-}
-.banner-phone::before {
-  aspect-ratio: 920 / 600;
-  background-position: 100% 0;
-  mask-image: linear-gradient(#000 80%, transparent);
-}
-.banner-phone::after {
-  aspect-ratio: 920 / 590;
-  background-position: 3.7% 65%;
-}
 .call-bar {
   background: #1d1c19;
-  padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+  padding-block: 0.75rem calc(0.75rem + env(safe-area-inset-bottom));
 }
 .call {
   background: #e2b94b;

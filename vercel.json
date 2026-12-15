@@ -1,3 +1,11 @@
 {
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "rewrites": [
+    {
+      "source": "/offer/:token",
+      "has": [{ "type": "header", "key": "user-agent", "value": ".*(TelegramBot|WhatsApp|Viber|facebookexternalhit|Twitterbot).*" }],
+      "missing": [{ "type": "query", "key": "v" }],
+      "destination": "https://server.art-monolit-crm.vn.ua/public/offers/:token/preview"
+    },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
 }

@@ -118,6 +118,11 @@ function onDateInput(row: OrderFormDead, fieldName: "deadDateBirth" | "deadDateD
       hide-bottom
       v-model:pagination="pagination"
     >
+      <template #no-data>
+        Нет данных
+        <Button variant="outline" @click.stop="addItem"><Plus />Добавить строку</Button>
+      </template>
+
       <template #body-cell-accountNumber="{ pageIndex }">{{ pageIndex + 1 }}</template>
 
       <template #body-cell="{ row, col }">

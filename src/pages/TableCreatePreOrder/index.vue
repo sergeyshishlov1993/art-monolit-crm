@@ -95,7 +95,7 @@ const { totalPrice, formatFinalPrice, calcTotalPrice, formatCurrency } = usePric
 const { currentTab, tabs, changeTab, activeTabComponent, activeTabProps } = useTabsManagement(
   dataTable,
   isOrderCreated,
-  computed(() => !!siteAttribution.value?.product && !isProcessing.value),
+  computed(() => !isProcessing.value),
   computed(() => siteAttribution.value?.product),
 );
 

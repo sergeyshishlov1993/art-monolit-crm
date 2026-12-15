@@ -70,6 +70,18 @@ onMounted(async () => {
           <p v-if="g.note" class="text-muted-foreground mt-3 text-sm">{{ g.note }}</p>
         </section>
 
+        <section v-if="offer.accessories.length" class="bg-muted rounded-[18px] border p-5 sm:p-6">
+          <h2 class="mb-3 text-sm font-medium">Аксесуари</h2>
+          <ul class="grid grid-cols-3 gap-3 sm:grid-cols-4">
+            <li v-for="a in offer.accessories" :key="a.url" class="flex flex-col gap-1.5 text-xs">
+              <a :href="a.url" target="_blank" rel="noopener">
+                <img :src="a.url" alt="" class="aspect-square w-full rounded-xl border object-cover" loading="lazy" />
+              </a>
+              {{ a.name }}
+            </li>
+          </ul>
+        </section>
+
         <section class="bg-muted rounded-[18px] border p-5 sm:p-6">
           <h2 class="mb-3 text-sm font-medium">Вартість</h2>
           <table class="w-full text-sm">

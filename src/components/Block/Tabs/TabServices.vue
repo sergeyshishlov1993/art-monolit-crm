@@ -192,6 +192,11 @@ onMounted(() => {
       hide-bottom
       v-model:pagination="pagination"
     >
+      <template #no-data>
+        Услуг пока нет
+        <Button variant="outline" @click.stop="addItem"><Plus />Добавить строку</Button>
+      </template>
+
       <template #body-cell-accountNumber="{ pageIndex }">{{ pageIndex + 1 }}</template>
 
       <template #body-cell="{ row, col }">

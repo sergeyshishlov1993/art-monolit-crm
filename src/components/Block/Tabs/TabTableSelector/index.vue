@@ -162,7 +162,7 @@ onBeforeUnmount(() => {
           </div>
         </div>
 
-        <ul>
+        <ul v-if="props.tab == 'typeWork'">
           <li v-for="group in typeWorkOptions" :key="group.title">
             <div v-if="typeWorkOptions.length > 1" class="text-muted-foreground px-2 pt-2 pb-1 text-xs font-semibold tracking-wide uppercase">
               {{ group.title }}

@@ -267,9 +267,13 @@ onMounted(() => {
           :columns="columns"
           row-key="id"
           hide-bottom
-          no-data-label="Пока пусто — добавьте строку"
           v-model:pagination="pagination"
         >
+          <template #no-data>
+            Работ пока нет
+            <Button variant="outline" @click.stop="addItem"><Plus />Добавить строку</Button>
+          </template>
+
           <template #body="{ row }">
             <TableRow>
               <TableCell>

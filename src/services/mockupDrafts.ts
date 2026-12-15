@@ -49,10 +49,14 @@ export const deleteDraftPhoto = (key: string) =>
   axios.delete(`${url}/photo`, { params: { key } });
 
 // Визуализация на кладбище через GPT: запуск возвращает id, результат забираем опросом (генерация ~30–60 с).
+export interface SiteAccessory {
+  name: string;
+  url: string;
+}
 export interface VisualizeRequest {
   mockupKey: string;
   plotKey?: string;
-  accessories: { name: string; url: string }[];
+  accessories: SiteAccessory[];
   prompt: string;
 }
 export const startVisualization = async (body: VisualizeRequest) =>

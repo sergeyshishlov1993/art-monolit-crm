@@ -18,7 +18,7 @@ export function useOrderActions(
   const route = useRoute();
   const storePreOrder = usePreOrders();
 
-  // openConstructor: после сохранения сразу собрать предварительный макет (просчёт из заявки с товаром).
+  // openConstructor: после сохранения сразу собрать предварительный макет.
   async function saveOrder(opts: { openConstructor?: boolean } = {}) {
     isProcessing.value = true;
 
@@ -53,6 +53,8 @@ export function useOrderActions(
           dataTable.rowsWorks
         );
         if (opts.openConstructor) {
+          // «← К просчёту» должен вернуть в сохранённый просчёт, а не в пустую форму
+          await router.replace({ name: "calculate-create", query: { id: saved.id, isCreated: "false" } });
           router.push({ name: "constructor", query: { preOrderId: saved.id } });
           return;
         }

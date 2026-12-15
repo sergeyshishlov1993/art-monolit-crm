@@ -15,7 +15,7 @@ import { downloadBlob, renderMockupImage } from "@/utils/mockup";
 
 // Предварительный макет: менеджер собирает его в конструкторе из просчёта,
 // дизайнер видит в заказе, перенесённом из этого просчёта, — смотрит и скачивает.
-// canBuild: новый просчёт из заявки с товаром — «Собрать макет» сначала сохраняет его (build).
+// canBuild: новый просчёт — «Собрать макет» сначала сохраняет его (build).
 // product: памятник из заявки с сайта — миниатюра, из чего собирать макет.
 const props = defineProps<{ preOrderId?: string | null; editable?: boolean; canBuild?: boolean; product?: { name: string; imageUrl: string } | null }>();
 const emit = defineEmits<{ build: [] }>();
@@ -97,7 +97,8 @@ const dateOf = (d: DraftListItem) =>
         <p class="font-medium">{{ props.product.name }}</p>
       </div>
     </div>
-    <div v-if="!props.preOrderId && props.editable && props.canBuild" class="flex justify-end">
+    <div v-if="!props.preOrderId && props.editable && props.canBuild" class="flex flex-wrap items-center justify-between gap-3">
+      <p class="text-muted-foreground text-sm">Просчёт сохранится, и откроется конструктор.</p>
       <Button variant="outline" @click="emit('build')"><Plus />Собрать макет</Button>
     </div>
     <p v-else-if="!props.preOrderId" class="text-muted-foreground text-sm">
@@ -168,7 +169,7 @@ const dateOf = (d: DraftListItem) =>
       </DialogContent>
     </Dialog>
     <Dialog :open="!!visualizing" @update:open="(v) => !v && (visualizing = null)">
-      <DialogContent class="max-h-[92vh] overflow-y-auto sm:max-w-lg">
+      <DialogContent class="max-h-[92vh] overflow-y-auto pb-0 sm:max-w-3xl">
         <DialogHead :icon="MagicStick" :title="`ИИ-фото · ${visualizing?.name ?? ''}`" />
         <MockupVisualize v-if="visualizing?.data" :mockup="visualizing.data" :pre-order-id="props.preOrderId" />
       </DialogContent>

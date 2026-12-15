@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from "vue";
+import { computed, onMounted, onUnmounted, ref, useTemplateRef } from "vue";
 import { toast } from "vue-sonner";
 import { FileDown, FullScreen, Gallery, LinkIcon, Loader2, MagicStick, Plus, X } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { fetchSiteProducts } from "@/services/mockupVariants";
+import AccessoryPicker from "./AccessoryPicker.vue";
 import {
   deletePrompt,
   fetchPrompts,
@@ -15,11 +15,11 @@ import {
   startVisualization,
   uploadDraftPhoto,
 } from "@/services/mockupDrafts";
-import type { QuickPrompt } from "@/services/mockupDrafts";
+import type { QuickPrompt, SiteAccessory } from "@/services/mockupDrafts";
 import { addOfferPhoto } from "@/services/offers";
 import { confirmDelete } from "@/services/confirm";
 import { downloadBlob, renderMockupImage } from "@/utils/mockup";
-import type { Mockup, SiteProduct } from "@/utils/mockup";
+import type { Mockup } from "@/utils/mockup";
 
 // Визуализация памятника на кладбище через GPT — картинка для показа клиенту, не макет.
 // Уходят: картинка макета, фото участка (если есть), выбранные аксессуары с сайта и пожелания.
@@ -28,17 +28,22 @@ const props = defineProps<{ mockup: Mockup; preOrderId?: string | null }>();
 
 const prompt = ref("");
 const plot = ref<File | null>(null);
-const accessories = ref<SiteProduct[]>([]);
-const picked = ref(new Set<string>());
-const MAX_ACCESSORIES = 8;
+const accessories = ref<SiteAccessory[]>([]);
 
+// Пример рядом с результатом — макет, из которого делается фото.
+const example = ref("");
+const showExample = (blob: Blob) => {
+  URL.revokeObjectURL(example.value);
+  example.value = URL.createObjectURL(blob);
+};
 onMounted(async () => {
   try {
-    accessories.value = (await fetchSiteProducts({ category: "accessories", search: "", page: 1 })).products;
+    showExample(await renderMockupImage(props.mockup));
   } catch (error) {
-    console.error("Ошибка загрузки аксессуаров:", error);
+    console.error("Ошибка превью макета:", error);
   }
 });
+onUnmounted(() => URL.revokeObjectURL(example.value));
 
 // Шаблоны (с названием) заменяют описание целиком, быстрые фразы дописываются в него. Общие для всех.
 const prompts = ref<QuickPrompt[]>([]);
@@ -88,11 +93,6 @@ function forget(p: QuickPrompt) {
   });
 }
 
-function toggle(id: string) {
-  if (picked.value.has(id)) picked.value.delete(id);
-  else if (picked.value.size < MAX_ACCESSORIES) picked.value.add(id);
-}
-
 const onPlotInput = (e: Event) => {
   plot.value = (e.target as HTMLInputElement).files?.[0] ?? null;
   (e.target as HTMLInputElement).value = "";
@@ -108,21 +108,25 @@ onUnmounted(() => {
   clearInterval(timer);
 });
 
+const pair = useTemplateRef<HTMLElement>("pair");
+let used: SiteAccessory[] = []; // аксессуары на готовом фото: выбор могли поменять после генерации
 async function generate() {
   running.value = true;
   result.value = null;
   offered.value = "no";
   seconds.value = 0;
   timer = setInterval(() => seconds.value++, 1000);
+  used = [...accessories.value];
+  pair.value?.scrollIntoView({ behavior: "smooth", block: "end" });
   try {
-    const mockupKey = (await uploadDraftPhoto(await renderMockupImage(props.mockup))).key;
+    const image = await renderMockupImage(props.mockup);
+    showExample(image);
+    const mockupKey = (await uploadDraftPhoto(image)).key;
     const plotKey = plot.value ? (await uploadDraftPhoto(plot.value)).key : undefined;
     const id = await startVisualization({
       mockupKey,
       plotKey,
-      accessories: accessories.value
-        .filter((a) => picked.value.has(a.id))
-        .map((a) => ({ name: a.name, url: a.imageUrl })),
+      accessories: used,
       prompt: prompt.value,
     });
     // Ждём до 5 минут, спрашивая раз в 3 секунды.
@@ -149,7 +153,7 @@ async function addToOffer() {
   offered.value = "saving";
   try {
     const { key } = await uploadDraftPhoto(await (await fetch(result.value!)).blob());
-    await addOfferPhoto(props.preOrderId!, key);
+    await addOfferPhoto(props.preOrderId!, key, used);
     offered.value = "yes";
     toast.success("Фото добавлено в предложение клиенту");
   } catch (error) {
@@ -265,50 +269,50 @@ const download = async () =>
       </label>
     </div>
 
-    <div v-if="accessories.length" class="flex flex-col gap-2 text-sm">
-      Аксессуары {{ picked.size ? `· ${picked.size}` : "" }}
-      <div class="grid grid-cols-4 gap-1.5">
-        <button
-          v-for="a in accessories"
-          :key="a.id"
-          type="button"
-          :title="a.name"
-          :aria-label="a.name"
-          :aria-pressed="picked.has(a.id)"
-          class="bg-muted/40 aspect-square overflow-hidden rounded-lg border-2 transition-colors"
-          :class="picked.has(a.id) ? 'border-primary' : 'border-transparent'"
-          @click="toggle(a.id)"
-        >
-          <img :src="a.imageUrl" alt="" class="size-full object-cover" loading="lazy" />
-        </button>
-      </div>
-    </div>
+    <AccessoryPicker v-model="accessories" :max="8" />
 
     <p class="text-muted-foreground text-xs">Всегда: кладбище, ясная погода, чистое голубое небо.</p>
 
-    <Button :disabled="running" @click="generate">
-      <Loader2 v-if="running" class="animate-spin" /><MagicStick v-else />
-      {{ running ? `Генерируем… ${seconds} с` : "Сгенерировать" }}
-    </Button>
-    <p v-if="running" class="text-muted-foreground text-xs">Обычно до минуты.</p>
+    <div ref="pair" class="grid scroll-mb-20 grid-cols-2 gap-3 text-sm">
+      <figure class="flex flex-col gap-2">
+        <figcaption>Пример</figcaption>
+        <div class="bg-muted/40 grid h-[45vh] place-items-center overflow-hidden rounded-xl">
+          <img v-if="example" :src="example" alt="Макет памятника" class="size-full min-h-0 object-contain" />
+        </div>
+      </figure>
+      <figure class="flex flex-col gap-2">
+        <figcaption>ИИ-фото</figcaption>
+        <div class="bg-muted/40 grid h-[45vh] place-items-center overflow-hidden rounded-xl">
+          <img
+            v-if="result"
+            :src="result"
+            alt="Визуализация памятника на кладбище"
+            class="size-full min-h-0 cursor-zoom-in object-contain"
+            @click="fullscreen = true"
+          />
+          <p v-else class="text-muted-foreground flex flex-col items-center gap-2 p-3 text-center text-xs">
+            <Loader2 v-if="running" class="size-6 animate-spin" />
+            {{ running ? "Обычно до минуты" : "Здесь появится фото" }}
+          </p>
+        </div>
+      </figure>
+    </div>
 
-    <template v-if="result">
-      <img
-        :src="result"
-        alt="Визуализация памятника на кладбище"
-        class="w-full cursor-zoom-in rounded-xl"
-        @click="fullscreen = true"
-      />
-      <p class="text-muted-foreground text-xs">Визуализация для показа клиенту, не макет.</p>
-      <div class="grid grid-cols-2 gap-2">
-        <Button variant="outline" @click="fullscreen = true"><FullScreen />На весь экран</Button>
-        <Button variant="outline" @click="download"><FileDown />Скачать PNG</Button>
-        <Button v-if="props.preOrderId" class="col-span-2" :disabled="offered !== 'no'" @click="addToOffer">
+    <!-- Кнопки всегда на виду, пока прокручивают настройки -->
+    <div class="bg-popover sticky bottom-0 z-10 flex flex-wrap gap-2 border-t py-3">
+      <Button class="flex-auto" :variant="result ? 'outline' : 'default'" :disabled="running" @click="generate">
+        <Loader2 v-if="running" class="animate-spin" /><MagicStick v-else />
+        {{ running ? `Генерируем… ${seconds} с` : result ? "Сгенерировать ещё раз" : "Сгенерировать" }}
+      </Button>
+      <template v-if="result">
+        <Button variant="outline" size="icon" aria-label="На весь экран" title="На весь экран" @click="fullscreen = true"><FullScreen /></Button>
+        <Button variant="outline" size="icon" aria-label="Скачать PNG" title="Скачать PNG" @click="download"><FileDown /></Button>
+        <Button v-if="props.preOrderId" class="flex-auto" :disabled="offered !== 'no'" @click="addToOffer">
           <Loader2 v-if="offered === 'saving'" class="animate-spin" /><LinkIcon v-else />
           {{ offered === "yes" ? "Добавлено в предложение" : "Добавить в предложение" }}
         </Button>
-      </div>
-    </template>
+      </template>
+    </div>
 
     <Dialog v-model:open="fullscreen">
       <DialogContent

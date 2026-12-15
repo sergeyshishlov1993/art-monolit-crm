@@ -6,8 +6,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import DialogHead from "@/components/base/DialogHead.vue";
 import { ExternalLink, LinkIcon, Loader2, Trash2 } from "@/lib/icons";
+import AccessoryPicker from "@/components/Block/Mockup/AccessoryPicker.vue";
 import { fetchDrafts, uploadDraftPhoto } from "@/services/mockupDrafts";
-import type { DraftListItem } from "@/services/mockupDrafts";
+import type { DraftListItem, SiteAccessory } from "@/services/mockupDrafts";
 import { fetchOffer, offerLink, publishOffer, removeOfferPhoto } from "@/services/offers";
 import type { OfferState } from "@/services/offers";
 import { confirmDelete } from "@/services/confirm";
@@ -25,6 +26,7 @@ const sending = ref(false);
 const offer = ref<OfferState | null>(null);
 const drafts = ref<DraftListItem[]>([]);
 const previews = ref<Record<string, string>>({});
+const accessories = ref<SiteAccessory[]>([]);
 const hidden = ref(new Set<string>()); // снятые галочки: "product", id макета, ключ фото
 
 const freePreviews = () => {
@@ -56,6 +58,7 @@ async function show() {
   freePreviews();
   try {
     [offer.value, drafts.value] = await Promise.all([fetchOffer(props.preOrderId), fetchDrafts({ preOrderId: props.preOrderId })]);
+    accessories.value = offer.value.accessories;
   } catch (error) {
     console.error("Ошибка загрузки предложения:", error);
     open.value = false; // текст ошибки API показывает общий перехватчик axios
@@ -89,6 +92,7 @@ async function send() {
       product: shown("product"),
       mockups,
       photos: offer.value!.photos.map((p) => p.key).filter(shown),
+      accessories: accessories.value,
     });
     await copy();
   } catch (error) {
@@ -133,9 +137,12 @@ const removePhoto = (key: string) =>
           </li>
         </ul>
         <p v-else class="text-muted-foreground text-sm">Картинок пока нет — клиент увидит только таблицу цен.</p>
+        <p v-if="!drafts.length" class="text-muted-foreground text-xs">Макет из конструктора появится здесь, если собрать его в просчёте: вкладка «Предварительный макет».</p>
         <p v-if="!offer.photos.length" class="text-muted-foreground text-xs">
           ИИ-фото добавляется в просчёте: вкладка с макетом → «ИИ-фото на месте» → «Добавить в предложение».
         </p>
+
+        <AccessoryPicker v-model="accessories" :max="20" :disabled="sending" />
 
         <div class="flex items-baseline justify-between border-t pt-3">
           <span class="text-muted-foreground text-sm">Сумма сохранённого просчёта</span>

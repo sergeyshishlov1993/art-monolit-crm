@@ -4,6 +4,8 @@ import { useRoute } from "vue-router";
 import { ApiUrl } from "@/services/api";
 import { Globe, Loader2, MapPoint, Phone } from "@/lib/icons";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import bannerCherkasy from "@/assets/img/offer-cherkasy.webp";
+import bannerZaporizhzhia from "@/assets/img/offer-zaporizhzhia.webp";
 import IconLogo from "@/assets/icons/IconLogo.vue";
 import type { PublicOffer } from "@/services/offers";
 import { formatMoney, formatUAH } from "@/utils/money";
@@ -34,7 +36,11 @@ const variants = computed(() =>
     ].filter((g) => g.rows.length),
   })),
 );
-const hero = computed(() => variants.value.find((v) => v.hasPhoto)?.pictures[0].url);
+const banner = computed(() =>
+  offer.value?.city === "zaporizhzhia"
+    ? { src: bannerZaporizhzhia, alt: "Арт Моноліт: пам'ятники від виробника. Запоріжжя" }
+    : { src: bannerCherkasy, alt: "Арт Моноліт: пам'ятники від виробника. Черкаси" },
+);
 const countText = (n: number) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? "варіант" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "варіанти" : "варіантів"} на вибір`;
 const tel = computed(() => offer.value?.phone && `tel:${offer.value.phone.replace(/[^\d+]/g, "")}`);
 
@@ -65,16 +71,15 @@ onMounted(async () => {
     <p v-else-if="state === 'missing'" class="wrap soft py-12">Пропозицію не знайдено. Перевірте посилання або зв'яжіться з менеджером.</p>
 
     <template v-else-if="offer">
-      <section class="hero" :class="hero && 'hero-photo'">
-        <img v-if="hero" :src="hero" alt="" class="hero-img" />
-        <div class="wrap relative flex flex-col gap-2 py-8 sm:py-12">
-          <p class="text-sm">Пропозиція №{{ offer.number }} від {{ new Date(offer.publishedAt).toLocaleDateString("uk") }}</p>
-          <h1 class="text-3xl leading-tight font-semibold text-balance sm:text-5xl">{{ offer.name || "Ваша пропозиція" }}</h1>
-          <p v-if="variants.length > 1" class="text-lg">{{ countText(variants.length) }}</p>
-        </div>
-      </section>
+      <img :src="banner.src" :alt="banner.alt" width="2000" height="667" class="h-auto w-full" />
 
       <div class="wrap flex flex-col gap-6 py-6 sm:gap-8 sm:py-10">
+        <div class="flex flex-col gap-1">
+          <p class="soft text-sm">Пропозиція №{{ offer.number }} від {{ new Date(offer.publishedAt).toLocaleDateString("uk") }}</p>
+          <h1 class="text-2xl leading-tight font-semibold text-balance sm:text-4xl">{{ offer.name || "Ваша пропозиція" }}</h1>
+          <p v-if="variants.length > 1" class="text-lg">{{ countText(variants.length) }}</p>
+        </div>
+
         <article v-for="(v, i) in variants" :key="i" class="card grid gap-5 p-4 sm:p-7" :class="v.pictures.length > 0 && 'lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-9'">
           <h2 v-if="v.title" class="gold col-span-full text-2xl font-semibold">{{ v.title }}</h2>
           <div v-if="v.pictures.length" class="flex flex-col gap-3">
@@ -194,48 +199,9 @@ onMounted(async () => {
 .total {
   background: #f7f1e1;
 }
-.hero,
 .foot {
   background: #1d1c19;
   color: #fff;
-}
-.hero-photo {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  min-height: min(56vh, 460px);
-}
-.hero-img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.hero-photo::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to top, rgb(0 0 0 / 0.82), rgb(0 0 0 / 0.1) 75%);
-}
-.hero-photo .wrap {
-  z-index: 1;
-}
-/* Широкий экран: вертикальное фото справа, иначе видна только его середина */
-@media (min-width: 1024px) {
-  .hero-photo {
-    align-items: center;
-  }
-  .hero-photo .wrap {
-    padding-right: 50%;
-  }
-  .hero-img {
-    left: auto;
-    width: 48%;
-  }
-  .hero-photo::after {
-    background: linear-gradient(to right, #1d1c19 52%, rgb(29 28 25 / 0) 75%);
-  }
 }
 .call {
   background: #e2b94b;

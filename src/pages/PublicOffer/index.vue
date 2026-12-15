@@ -76,7 +76,7 @@ onMounted(async () => {
           <div v-if="v.pictures.length" class="flex flex-col gap-3">
             <div class="grid gap-3 sm:gap-4" :class="v.pictures.length > 1 ? 'grid-cols-2' : 'max-w-md'">
               <figure v-for="p in v.pictures" :key="p.url" class="flex min-w-0 flex-col justify-between gap-2">
-                <figcaption class="text-[clamp(1.125rem,5.6vw,1.5rem)] leading-tight font-bold sm:text-3xl">{{ p.title }}</figcaption>
+                <figcaption class="text-[min(3.9vw,1.5rem)] leading-tight font-bold">{{ p.title }}</figcaption>
                 <button type="button" class="cursor-zoom-in" :aria-label="`${p.title}: на весь екран`" @click="opened = p">
                   <img :src="p.url" alt="" class="aspect-[5/7] w-full rounded-lg border border-black/10 object-cover" loading="lazy" />
                 </button>

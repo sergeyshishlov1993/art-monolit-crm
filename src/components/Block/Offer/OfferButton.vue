@@ -36,7 +36,7 @@ const freePreviews = () => {
 };
 onUnmounted(freePreviews);
 
-const link = computed(() => (offer.value?.token ? offerLink(offer.value.token) : ""));
+const link = computed(() => (offer.value?.token ? offerLink(offer.value.token, offer.value.publishedAt!) : ""));
 // Варианты просчёта: подпись по порядку, если их несколько.
 const variants = computed(() => (offer.value?.variants ?? []).map((v, i) => ({ ...v, label: `Вариант ${i + 1}` })));
 const several = computed(() => variants.value.length > 1);

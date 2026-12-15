@@ -64,9 +64,6 @@ onMounted(async () => {
     <p v-else-if="state === 'missing'" class="wrap soft py-12">Пропозицію не знайдено. Перевірте посилання або зв'яжіться з менеджером.</p>
 
     <template v-else-if="offer">
-      <!-- Картинка без текста, только фон: на узком экране кадр сдвинут к памятнику -->
-      <img src="/img/offer-banner.webp" alt="" width="2000" height="667" class="aspect-[16/9] max-h-[30rem] w-full object-cover object-[90%_5%] sm:aspect-[5/2] lg:aspect-[17/5]" />
-
       <div class="wrap flex flex-col gap-6 py-6 sm:gap-8 sm:py-10">
         <div class="flex flex-col gap-1">
           <p class="soft text-sm">Пропозиція №{{ offer.number }} від {{ new Date(offer.publishedAt).toLocaleDateString("uk") }}</p>
@@ -78,11 +75,11 @@ onMounted(async () => {
           <h2 v-if="v.title" class="gold col-span-full text-2xl font-semibold">{{ v.title }}</h2>
           <div v-if="v.pictures.length" class="flex flex-col gap-3">
             <div class="grid gap-3 sm:gap-4" :class="v.pictures.length > 1 ? 'grid-cols-2' : 'max-w-md'">
-              <figure v-for="p in v.pictures" :key="p.url" class="flex min-w-0 flex-col gap-2">
+              <figure v-for="p in v.pictures" :key="p.url" class="flex min-w-0 flex-col justify-between gap-2">
+                <figcaption class="text-[clamp(1.125rem,5.6vw,1.5rem)] leading-tight font-bold sm:text-3xl">{{ p.title }}</figcaption>
                 <button type="button" class="cursor-zoom-in" :aria-label="`${p.title}: на весь екран`" @click="opened = p">
                   <img :src="p.url" alt="" class="aspect-[5/7] w-full rounded-lg border border-black/10 object-cover" loading="lazy" />
                 </button>
-                <figcaption class="soft text-sm">{{ p.title }}</figcaption>
               </figure>
             </div>
             <p v-if="v.hasPhoto" class="soft text-xs">Візуалізація: на місці вигляд може трохи відрізнятися.</p>

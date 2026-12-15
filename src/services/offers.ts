@@ -38,9 +38,10 @@ export interface PublicOffer {
 
 const url = (preOrderId: string) => `${ApiUrl}/pre-orders/${preOrderId}/offer`;
 
-export const offerLink = (token: string) => `${location.origin}/offer/${token}`;
+// Мессенджеры запоминают карточку ссылки надолго. Время отправки в адресе — после обновления предложения картинка в чате тоже новая.
+export const offerLink = (token: string, publishedAt: string) => `${location.origin}/offer/${token}?d=${Date.parse(publishedAt)}`;
 export const fetchOffer = async (preOrderId: string) => (await axios.get<OfferState>(url(preOrderId))).data;
-// mockups, photos — ключи картинок в хранилище. Ссылка при повторной отправке прежняя.
+// mockups, photos — ключи картинок в хранилище. Токен при повторной отправке прежний: старые ссылки работают.
 export const publishOffer = async (preOrderId: string, body: { product: boolean; mockups: string[]; mockupVariants: Record<string, number>; photos: string[]; accessories: SiteAccessory[]; hidden: string[] }) =>
   (await axios.put<OfferState>(url(preOrderId), body)).data;
 export const addOfferPhoto = async (preOrderId: string, key: string, accessories: SiteAccessory[], variant?: number) =>

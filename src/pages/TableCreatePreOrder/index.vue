@@ -2,7 +2,7 @@
 import SiteThumb, { siteLinkIn } from "@/components/base/SiteThumb.vue";
 import { ref, reactive, onMounted, watch, computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { Loader2, MapPoint, Notes, Phone, Save, Store, Tag, User, Users, X } from "@/lib/icons";
+import { Loader2, MapPoint, Notes, Phone, Plus, Save, Store, Tag, User, Users, X } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -18,10 +18,14 @@ import { useOrderData } from "./composables/useOrderData";
 import type { CreatePreOrderDataTable } from "./composables/useOrderData";
 import { usePriceCalculation } from "./composables/usePriceCalculation";
 import { useTabsManagement } from "./composables/useTabsManagement";
+import { emptyRows, useVariants } from "./composables/useVariants";
 import { useTableManagement } from "./composables/useTableManagement";
 import { useOrderActions } from "./composables/useOrderActions";
 import { useUserStore } from "@/stores/User";
 import { usePreOrders } from "@/stores/PreOrders";
+import { confirmDelete } from "@/services/confirm";
+import { formatUAH } from "@/utils/money";
+import { variantsOf } from "@/utils/variants";
 import { useValidationOrder } from "./composables/useValidationOrder";
 import type { SiteLeadAttribution } from "@/stores/PreOrders";
 
@@ -39,37 +43,10 @@ const dataTable = reactive<CreatePreOrderDataTable>({
     comment: "",
     status: "new",
   },
-
-  rowsMaterials: [
-    {
-      id: crypto.randomUUID(),
-      accountNumber: 1,
-      name: "Выбрать",
-      quantity: 1,
-      price: 0,
-    },
-  ],
-
-  rowsServices: [
-    {
-      id: crypto.randomUUID(),
-      accountNumber: 1,
-      name: "Выбрать",
-      price: 0,
-    },
-  ],
-
-  rowsWorks: [
-    {
-      id: crypto.randomUUID(),
-      accountNumber: 1,
-      name: "Выбрать",
-      price: 0,
-    },
-  ],
+  ...emptyRows(),
 });
 
-const { getOrder, order, accountNumber, selectedSource, source, isOrderCreated, finalPrice } = useOrderData(dataTable);
+const { getOrder, order, accountNumber, selectedSource, source, isOrderCreated } = useOrderData(dataTable);
 
 // Открыт существующий просчёт — до загрузки вместо формы скелетон
 const isLoading = ref(isOrderCreated.value);
@@ -90,12 +67,23 @@ const attributionFields = (value: SiteLeadAttribution | null) => {
   ].filter(([, field]) => !!field) as [string, string][];
 };
 
-const { totalPrice, formatFinalPrice, calcTotalPrice, formatCurrency } = usePriceCalculation(dataTable);
+const { formatFinalPrice, calcTotalPrice } = usePriceCalculation(dataTable);
+const variants = useVariants(dataTable, calcTotalPrice);
+const { active: activeVariant, items: variantItems, canAdd: canAddVariant } = variants;
+const removeVariant = (n: number, label: string) =>
+  confirmDelete(`Убрать «${label}» ? После «Сохранить» его строки, ИИ-фото и макеты удалятся, вернуть их будет нельзя.`, () => variants.remove(n));
+
+// Макеты, отмеченные на удаление: до «Сохранить» их можно вернуть.
+const removedMockups = ref<string[]>([]);
+const toggleMockup = (id: string) =>
+  (removedMockups.value = removedMockups.value.includes(id) ? removedMockups.value.filter((x) => x !== id) : [...removedMockups.value, id]);
 
 const { currentTab, tabs, changeTab, activeTabComponent, activeTabProps } = useTabsManagement(
   dataTable,
   isOrderCreated,
   computed(() => !isProcessing.value),
+  activeVariant,
+  removedMockups,
   computed(() => siteAttribution.value?.product),
 );
 
@@ -127,14 +115,15 @@ const { isProcessing, saveOrder } = useOrderActions(
   dataTable,
   userStore,
   selectedSource,
-  totalPrice,
+  variants,
+  removedMockups,
   isOrderCreated,
   isValid,
 );
 
 // Как раньше: перед сохранением проверяется только название
 const onSave = () => validate(["name"]) && saveOrder();
-const onBuildMockup = () => validate(["name"]) && saveOrder({ openConstructor: true });
+const onBuildMockup = (draft?: string) => validate(["name"]) && saveOrder({ openConstructor: true, draft });
 
 const loadCurrentRoute = async () => {
   const path = route.fullPath;
@@ -187,7 +176,12 @@ const loadCurrentRoute = async () => {
   // открыт существующий просчёт (черновик или уже перенесённый в заказ)
   if (isOrderCreated.value) {
     try {
+      removedMockups.value = [];
       await getOrder();
+      if ("id" in order.value) {
+        const { PreOrderMaterials: rowsMaterials, PreOrderServices: rowsServices, PreOrderWorks: rowsWorks } = order.value;
+        variants.load(variantsOf(order.value), { rowsMaterials, rowsServices, rowsWorks }, Number(route.query.variant));
+      }
       siteAttribution.value = "siteLeadAttribution" in order.value ? order.value.siteLeadAttribution ?? null : null;
     } finally {
       isLoading.value = false;
@@ -241,6 +235,25 @@ onMounted(loadCurrentRoute);
         </FormSection>
 
         <FormSection>
+          <!-- Варианты: у каждого свои строки, макеты и итог -->
+          <div class="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="Варианты просчёта">
+            <div
+              v-for="v in variantItems"
+              :key="v.n"
+              class="flex items-center rounded-xl border text-sm transition-colors"
+              :class="v.n === activeVariant ? 'bg-primary text-primary-foreground' : 'bg-secondary/50 hover:bg-secondary'"
+            >
+              <button type="button" class="flex items-baseline gap-2 py-2 pl-3" :class="variantItems.length > 1 ? 'pr-1' : 'pr-3'" :aria-pressed="v.n === activeVariant" @click="variants.open(v.n)">
+                <span class="font-medium">{{ v.label }}</span>
+                <span class="text-xs tabular-nums opacity-70">{{ formatUAH(v.total) }}</span>
+              </button>
+              <button v-if="variantItems.length > 1" type="button" class="grid size-8 place-items-center opacity-60 hover:opacity-100" :aria-label="`Убрать ${v.label}`" @click="removeVariant(v.n, v.label)">
+                <X class="size-4" />
+              </button>
+            </div>
+            <Button v-if="canAddVariant" variant="ghost" size="sm" @click="variants.add"><Plus />Вариант</Button>
+          </div>
+
           <OrderTabs
             :tabs="tabs"
             :model-value="currentTab"
@@ -252,12 +265,14 @@ onMounted(loadCurrentRoute);
             <keep-alive>
               <component
                 :is="activeTabComponent"
+                :key="`${activeVariant}-${currentTab}`"
                 v-bind="activeTabProps"
                 @addItem="addItem"
                 @selectValue="addSelectedValue"
                 @updateInput="updateInput"
                 @createCell="createCell"
                 @build="onBuildMockup"
+                @toggle-remove="toggleMockup"
                 @remove="removeItem"
               />
             </keep-alive>
@@ -336,7 +351,7 @@ onMounted(loadCurrentRoute);
         </FormSection>
       </div>
 
-      <SummaryCard :total="formatFinalPrice === '0' ? formatCurrency(finalPrice) : formatFinalPrice">
+      <SummaryCard :total="formatFinalPrice">
         <template #actions>
           <Button class="w-full" :disabled="isProcessing || !!siteLeadId && (!dataTable.customer.name?.trim() || !!leadError)" @click="onSave">
             <Loader2 v-if="isProcessing" class="animate-spin" /><Save v-else />Сохранить

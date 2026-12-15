@@ -62,13 +62,14 @@ const { store, loading } = useOrderData(dataTable);
 const { currentTab, activeTabComponent, activeTabProps, changeTab } = useOrderTabs(
   dataTable,
   () => store.oneOrder.preOrderId,
+  () => store.oneOrder.variants,
 );
 
 // Вкладка «Предварительный макет» — только у заказа из просчёта, где менеджер собрал макет.
 const hasPreliminary = ref(false);
 watch(
   () => store.oneOrder.preOrderId,
-  async (id) => (hasPreliminary.value = await hasPreliminaryMockup(id)),
+  async (id) => (hasPreliminary.value = await hasPreliminaryMockup(id, store.oneOrder.variants)),
   { immediate: true },
 );
 

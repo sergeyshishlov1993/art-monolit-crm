@@ -26,7 +26,7 @@ import type { Mockup } from "@/utils/mockup";
 // Визуализация памятника на кладбище через GPT — картинка для показа клиенту, не макет.
 // Уходят: картинка макета, фото участка (если есть), выбранные аксессуары с сайта и пожелания.
 // preOrderId: макет просчёта — фото можно добавить в предложение клиенту.
-const props = defineProps<{ mockup: Mockup; preOrderId?: string | null }>();
+const props = defineProps<{ mockup: Mockup; preOrderId?: string | null; variant?: number }>();
 const emit = defineEmits<{ offered: [photos: OfferState["photos"]]; close: [] }>();
 
 const prompt = ref("");
@@ -159,7 +159,7 @@ async function addToOffer() {
   offered.value = "saving";
   try {
     const { key } = await uploadDraftPhoto(await (await fetch(result.value!)).blob());
-    emit("offered", (await addOfferPhoto(props.preOrderId!, key, used)).photos);
+    emit("offered", (await addOfferPhoto(props.preOrderId!, key, used, props.variant)).photos);
     offered.value = "yes";
     toast.success("Фото добавлено в предложение клиенту");
   } catch (error) {

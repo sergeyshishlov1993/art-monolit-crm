@@ -8,8 +8,8 @@ import IconLogo from "@/assets/icons/IconLogo.vue";
 import type { PublicOffer } from "@/services/offers";
 import { formatMoney, formatUAH } from "@/utils/money";
 
-// Предложение клиенту по ссылке из просчёта: картинки, таблица цен, контакты. Без входа.
-// Тексты — на украинском, для клиента; названия позиций — как в просчёте.
+// Предложение клиенту по ссылке из просчёта: карточка на каждый вариант (картинки, цены, итог), аксессуары, контакты. Без входа.
+// Тексты — на украинском, для клиента; названия позиций — как в просчёте. Вид всегда светлый с золотом, как сайт компании.
 const route = useRoute();
 const offer = ref<PublicOffer | null>(null);
 const state = ref<"loading" | "ok" | "missing">("loading");
@@ -18,27 +18,25 @@ const state = ref<"loading" | "ok" | "missing">("loading");
 const opened = ref<{ title: string; url: string } | null>(null);
 
 // Картинки рядом и одного размера (пропорции макета), лишнее обрезается; целиком — на весь экран.
-const pictures = computed(() =>
-  offer.value
-    ? [
-        ...(offer.value.product ? [{ title: "Пам'ятник", note: offer.value.product.name, url: offer.value.product.imageUrl }] : []),
-        ...offer.value.mockups.map((url) => ({ title: "Попередній макет", note: "", url })),
-        ...offer.value.photos.map((url) => ({ title: "Як це виглядатиме", note: "Візуалізація: на місці вигляд може трохи відрізнятися.", url })),
-      ]
-    : [],
+const variants = computed(() =>
+  (offer.value?.variants ?? []).map((v, i) => ({
+    title: offer.value!.variants.length > 1 ? `Варіант ${i + 1}` : "",
+    total: v.total,
+    pictures: [
+      ...v.photos.map((url) => ({ title: "Як це виглядатиме", url })),
+      ...v.mockups.map((url) => ({ title: "Попередній макет", url })),
+    ],
+    hasPhoto: v.photos.length > 0,
+    groups: [
+      { title: "Матеріали", rows: v.materials.map((m) => ({ name: m.name, note: m.quantity === 1 ? "" : `${formatMoney(m.quantity)} × ${formatUAH(m.price)}`, sum: m.sum })) },
+      { title: "Роботи", rows: v.works.map((w) => ({ ...w, note: "" })) },
+      { title: "Послуги", rows: v.services.map((s) => ({ ...s, note: "" })) },
+    ].filter((g) => g.rows.length),
+  })),
 );
-const groups = computed(() =>
-  offer.value
-    ? [
-        {
-          title: "Матеріали",
-          rows: offer.value.materials.map((m) => ({ name: m.name, note: m.quantity === 1 ? "" : `${formatMoney(m.quantity)} × ${formatUAH(m.price)}`, sum: m.sum })),
-        },
-        { title: "Роботи", rows: offer.value.works.map((w) => ({ ...w, note: "" })) },
-        { title: "Послуги", rows: offer.value.services.map((s) => ({ ...s, note: "" })) },
-      ].filter((g) => g.rows.length)
-    : [],
-);
+const hero = computed(() => variants.value.find((v) => v.hasPhoto)?.pictures[0].url);
+const countText = (n: number) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? "варіант" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "варіанти" : "варіантів"} на вибір`;
+const tel = computed(() => offer.value?.phone && `tel:${offer.value.phone.replace(/[^\d+]/g, "")}`);
 
 onMounted(async () => {
   const res = await fetch(`${ApiUrl}/public/offers/${encodeURIComponent(String(route.params.token))}`).catch(() => null);
@@ -52,85 +50,101 @@ onMounted(async () => {
 </script>
 
 <template>
-  <main class="bg-background text-foreground min-h-dvh px-4 py-8 sm:py-12">
-    <div class="mx-auto flex max-w-6xl flex-col gap-6">
-      <header class="flex flex-col gap-1">
-        <IconLogo class="mb-3 h-14 w-auto self-start" aria-label="ART Monolit" role="img" />
-        <h1 v-if="offer" class="text-2xl font-semibold tracking-tight">Пропозиція №{{ offer.number }}</h1>
-        <p v-if="offer?.name" class="text-muted-foreground">{{ offer.name }}</p>
-      </header>
-
-      <p v-if="state === 'loading'" class="text-muted-foreground flex items-center gap-2"><Loader2 class="size-5 animate-spin" />Завантаження…</p>
-      <p v-else-if="state === 'missing'" class="text-muted-foreground">Пропозицію не знайдено. Перевірте посилання або зв'яжіться з менеджером.</p>
-
-      <template v-else-if="offer">
-        <!-- Компьютер: слева картинки, справа цена и контакты; телефон: всё по порядку -->
-        <div class="grid gap-6 lg:items-start" :class="(pictures.length > 0 || offer.accessories.length > 0) && 'lg:grid-cols-[minmax(0,1fr)_24rem]'">
-          <div class="contents lg:flex lg:flex-col lg:gap-6">
-            <section v-if="pictures.length" class="bg-muted grid gap-3 rounded-[18px] border p-3 sm:gap-5 sm:p-6" :class="pictures.length > 1 && 'grid-cols-2'">
-              <figure v-for="p in pictures" :key="p.url" class="flex min-w-0 flex-col gap-2">
-                <figcaption class="text-sm font-medium">{{ p.title }}</figcaption>
-                <button type="button" class="cursor-zoom-in" :aria-label="`${p.title}: на весь екран`" @click="opened = p">
-                  <img :src="p.url" alt="" class="aspect-[5/7] w-full rounded-xl border object-cover" loading="lazy" />
-                </button>
-                <p v-if="p.note" class="text-muted-foreground text-xs">{{ p.note }}</p>
-              </figure>
-            </section>
-
-            <section v-if="offer.accessories.length" class="order-last bg-muted rounded-[18px] border p-5 sm:p-6">
-              <h2 class="mb-3 text-sm font-medium">Аксесуари</h2>
-              <ul class="grid grid-cols-3 gap-3 sm:grid-cols-4">
-                <li v-for="a in offer.accessories" :key="a.url" class="flex flex-col gap-1.5 text-xs">
-                  <button type="button" class="cursor-zoom-in" :aria-label="`${a.name}: на весь екран`" @click="opened = { title: a.name, url: a.url }">
-                    <img :src="a.url" alt="" class="aspect-square w-full rounded-xl border object-cover" loading="lazy" />
-                  </button>
-                  {{ a.name }}
-                </li>
-              </ul>
-            </section>
-          </div>
-
-          <div class="flex flex-col gap-6 lg:sticky lg:top-8">
-            <section class="bg-muted rounded-[18px] border p-5 sm:p-6">
-              <h2 class="mb-3 text-sm font-medium">Вартість</h2>
-              <table class="w-full text-sm">
-                <tbody v-for="g in groups" :key="g.title">
-                  <tr>
-                    <th colspan="2" scope="rowgroup" class="text-muted-foreground pt-3 pb-1 text-left text-xs font-medium">{{ g.title }}</th>
-                  </tr>
-                  <tr v-for="(row, i) in g.rows" :key="i" class="border-b align-top">
-                    <td class="py-2 pr-3 break-words">
-                      {{ row.name }}
-                      <span v-if="row.note" class="text-muted-foreground block text-xs tabular-nums">{{ row.note }}</span>
-                    </td>
-                    <td class="py-2 text-right whitespace-nowrap tabular-nums">{{ formatUAH(row.sum) }}</td>
-                  </tr>
-                </tbody>
-                <tfoot>
-                  <tr>
-                    <th scope="row" class="pt-4 text-left text-base font-semibold">Разом</th>
-                    <td class="text-success pt-4 text-right text-xl font-semibold whitespace-nowrap tabular-nums">{{ formatUAH(offer.total) }}</td>
-                  </tr>
-                </tfoot>
-              </table>
-            </section>
-
-            <section class="bg-muted flex flex-col gap-3 rounded-[18px] border p-5 text-sm sm:p-6">
-              <h2 class="font-medium">Зв'язатися з нами</h2>
-              <a v-if="offer.phone" :href="`tel:${offer.phone.replace(/[^\d+]/g, '')}`" class="flex items-center gap-2 hover:underline">
-                <Phone class="text-muted-foreground size-5 shrink-0" />{{ offer.phone }}
-              </a>
-              <p v-if="offer.storeAddress" class="flex items-center gap-2"><MapPoint class="text-muted-foreground size-5 shrink-0" />{{ offer.storeAddress }}</p>
-              <a :href="offer.site" target="_blank" rel="noopener" class="flex items-center gap-2 hover:underline">
-                <Globe class="text-muted-foreground size-5 shrink-0" />{{ offer.site.replace(/^https?:\/\//, "") }}
-              </a>
-            </section>
-          </div>
+  <main class="offer min-h-dvh">
+    <header class="bar">
+      <div class="wrap flex h-16 items-center justify-between gap-4">
+        <div class="flex items-center gap-2.5">
+          <IconLogo class="h-11 w-auto" aria-hidden="true" />
+          <span class="gold text-sm font-semibold tracking-[0.12em] whitespace-nowrap">ART MONOLIT</span>
         </div>
+        <a v-if="offer?.phone" :href="tel!" class="flex items-center gap-2 font-semibold whitespace-nowrap tabular-nums"><Phone class="gold size-5 shrink-0" />{{ offer.phone }}</a>
+      </div>
+    </header>
 
-        <p class="text-muted-foreground text-xs">Пропозиція від {{ new Date(offer.publishedAt).toLocaleDateString("uk") }}.</p>
-      </template>
-    </div>
+    <p v-if="state === 'loading'" class="wrap soft flex items-center gap-2 py-12"><Loader2 class="size-5 animate-spin" />Завантаження…</p>
+    <p v-else-if="state === 'missing'" class="wrap soft py-12">Пропозицію не знайдено. Перевірте посилання або зв'яжіться з менеджером.</p>
+
+    <template v-else-if="offer">
+      <section class="hero" :class="hero && 'hero-photo'">
+        <img v-if="hero" :src="hero" alt="" class="hero-img" />
+        <div class="wrap relative flex flex-col gap-2 py-8 sm:py-12">
+          <p class="text-sm">Пропозиція №{{ offer.number }} від {{ new Date(offer.publishedAt).toLocaleDateString("uk") }}</p>
+          <h1 class="text-3xl leading-tight font-semibold text-balance sm:text-5xl">{{ offer.name || "Ваша пропозиція" }}</h1>
+          <p v-if="variants.length > 1" class="text-lg">{{ countText(variants.length) }}</p>
+        </div>
+      </section>
+
+      <div class="wrap flex flex-col gap-6 py-6 sm:gap-8 sm:py-10">
+        <article v-for="(v, i) in variants" :key="i" class="card grid gap-5 p-4 sm:p-7" :class="v.pictures.length > 0 && 'lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-9'">
+          <h2 v-if="v.title" class="gold col-span-full text-2xl font-semibold">{{ v.title }}</h2>
+          <div v-if="v.pictures.length" class="flex flex-col gap-3">
+            <div class="grid gap-3 sm:gap-4" :class="v.pictures.length > 1 ? 'grid-cols-2' : 'max-w-md'">
+              <figure v-for="p in v.pictures" :key="p.url" class="flex min-w-0 flex-col gap-2">
+                <button type="button" class="cursor-zoom-in" :aria-label="`${p.title}: на весь екран`" @click="opened = p">
+                  <img :src="p.url" alt="" class="aspect-[5/7] w-full rounded-lg border border-black/10 object-cover" loading="lazy" />
+                </button>
+                <figcaption class="soft text-sm">{{ p.title }}</figcaption>
+              </figure>
+            </div>
+            <p v-if="v.hasPhoto" class="soft text-xs">Візуалізація: на місці вигляд може трохи відрізнятися.</p>
+          </div>
+
+          <div class="flex flex-col">
+            <table class="w-full text-[15px]">
+              <tbody v-for="g in v.groups" :key="g.title">
+                <tr>
+                  <th colspan="2" scope="rowgroup" class="soft pt-4 pb-1 text-left text-sm font-medium">{{ g.title }}</th>
+                </tr>
+                <tr v-for="(row, j) in g.rows" :key="j" class="line align-top">
+                  <td class="py-2.5 pr-3 break-words">
+                    {{ row.name }}
+                    <span v-if="row.note" class="soft block text-sm tabular-nums">{{ row.note }}</span>
+                  </td>
+                  <td class="py-2.5 text-right whitespace-nowrap tabular-nums">{{ formatUAH(row.sum) }}</td>
+                </tr>
+              </tbody>
+            </table>
+            <p class="total mt-5 flex items-baseline justify-between gap-3 rounded-lg px-4 py-3">
+              <span class="font-semibold">Разом</span>
+              <span class="gold text-2xl font-semibold whitespace-nowrap tabular-nums sm:text-3xl">{{ formatUAH(v.total) }}</span>
+            </p>
+          </div>
+        </article>
+
+        <section v-if="offer.product" class="card flex items-center gap-4 p-4 sm:p-7">
+          <button type="button" class="shrink-0 cursor-zoom-in" aria-label="Пам'ятник: на весь екран" @click="opened = { title: offer.product.name, url: offer.product.imageUrl }">
+            <img :src="offer.product.imageUrl" alt="" class="aspect-[5/7] w-24 rounded-lg object-cover sm:w-32" loading="lazy" />
+          </button>
+          <div>
+            <h2 class="soft text-sm">Пам'ятник із сайту</h2>
+            <p class="text-lg font-semibold">{{ offer.product.name }}</p>
+          </div>
+        </section>
+
+        <section v-if="offer.accessories.length" class="card p-4 sm:p-7">
+          <h2 class="mb-4 text-xl font-semibold">Аксесуари</h2>
+          <ul class="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+            <li v-for="a in offer.accessories" :key="a.url" class="flex flex-col gap-2 text-sm">
+              <button type="button" class="cursor-zoom-in" :aria-label="`${a.name}: на весь екран`" @click="opened = { title: a.name, url: a.url }">
+                <img :src="a.url" alt="" class="aspect-square w-full rounded-lg object-cover" loading="lazy" />
+              </button>
+              {{ a.name }}
+            </li>
+          </ul>
+        </section>
+      </div>
+
+      <footer class="foot">
+        <div class="wrap flex flex-col gap-5 py-8 sm:flex-row sm:items-center sm:justify-between">
+          <div class="flex flex-col gap-2.5">
+            <h2 class="text-xl font-semibold">Зв'язатися з нами</h2>
+            <p v-if="offer.storeAddress" class="flex items-center gap-2"><MapPoint class="size-5 shrink-0" />{{ offer.storeAddress }}</p>
+            <a :href="offer.site" target="_blank" rel="noopener" class="flex items-center gap-2 hover:underline"><Globe class="size-5 shrink-0" />{{ offer.site.replace(/^https?:\/\//, "") }}</a>
+          </div>
+          <a v-if="offer.phone" :href="tel!" class="call flex items-center justify-center gap-2 rounded-lg px-6 py-3.5 font-semibold whitespace-nowrap"><Phone class="size-5" />Зателефонувати</a>
+        </div>
+      </footer>
+    </template>
 
     <Dialog :open="!!opened" @update:open="(open) => !open && (opened = null)">
       <DialogContent class="grid h-[100dvh] max-h-none w-screen max-w-none place-items-center rounded-none border-0 bg-black p-3 text-white sm:max-w-none">
@@ -146,3 +160,85 @@ onMounted(async () => {
     </Dialog>
   </main>
 </template>
+
+<style scoped>
+/* Цвета сайта art-monolit.com.ua: светлый камень и золото, от темы CRM не зависят. */
+.offer {
+  --gold: #8a6508;
+  background: #e9eaea;
+  color: #1b1b19;
+  color-scheme: light;
+}
+.wrap {
+  width: 100%;
+  max-width: 72rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
+}
+.bar,
+.card {
+  background: #fff;
+}
+.card {
+  border-radius: 12px;
+}
+.gold {
+  color: var(--gold);
+}
+.soft {
+  color: #5d5d58;
+}
+.line {
+  border-bottom: 1px solid #e3e3df;
+}
+.total {
+  background: #f7f1e1;
+}
+.hero,
+.foot {
+  background: #1d1c19;
+  color: #fff;
+}
+.hero-photo {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: min(56vh, 460px);
+}
+.hero-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.hero-photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgb(0 0 0 / 0.82), rgb(0 0 0 / 0.1) 75%);
+}
+.hero-photo .wrap {
+  z-index: 1;
+}
+/* Широкий экран: вертикальное фото справа, иначе видна только его середина */
+@media (min-width: 1024px) {
+  .hero-photo {
+    align-items: center;
+  }
+  .hero-photo .wrap {
+    padding-right: 50%;
+  }
+  .hero-img {
+    left: auto;
+    width: 48%;
+  }
+  .hero-photo::after {
+    background: linear-gradient(to right, #1d1c19 52%, rgb(29 28 25 / 0) 75%);
+  }
+}
+.call {
+  background: #e2b94b;
+  color: #1b1b19;
+}
+</style>

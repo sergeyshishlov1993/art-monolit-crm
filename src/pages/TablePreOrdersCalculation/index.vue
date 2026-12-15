@@ -142,6 +142,7 @@
     </div>
 
     <RejectDialog :row="rejecting" @close="rejecting = null" @saved="(fields) => rejecting && Object.assign(rejecting, fields)" />
+    <MoveDialog :row="moving" @close="moving = null" @move="moveItem" />
     <CallbackDialog :row="calling" @close="calling = null" @saved="(at) => calling && (calling.callbackAt = at)" />
 
     <!-- Узкий экран: панель поверх, справа -->
@@ -188,6 +189,7 @@ import { avatarStyle, initial } from "@/pages/TableOrders/avatar";
 import PreOrderDetails from "./components/PreOrderDetails.vue";
 import RejectDialog from "./components/RejectDialog.vue";
 import CallbackDialog from "./components/CallbackDialog.vue";
+import MoveDialog from "./components/MoveDialog.vue";
 
 import { usePreOrderFilters } from "./composables/usePreOrderFilters";
 import { usePreOrderActions } from "./composables/usePreOrderActions";
@@ -209,7 +211,7 @@ const {
   resetFilters,
 } = usePreOrderFilters();
 
-const { addItem, openOrder, moveItem, removeItem } = usePreOrderActions();
+const { addItem, openOrder, moveItem, moving, removeItem } = usePreOrderActions();
 
 const { onRequest } = usePreOrderPagination();
 

@@ -3,13 +3,16 @@ import type { ComputedRef, Ref } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import { usePreOrders } from "@/stores/PreOrders";
 import type { useUserStore } from "@/stores/User";
+import { deleteDraft } from "@/services/mockupDrafts";
 import type { CreatePreOrderDataTable } from "./useOrderData";
+import type { useVariants } from "./useVariants";
 
 export function useOrderActions(
   dataTable: CreatePreOrderDataTable,
   userStore: ReturnType<typeof useUserStore>,
   selectedSource: Ref<string>,
-  totalPrice: Ref<number>,
+  variants: ReturnType<typeof useVariants>,
+  removedMockups: Ref<string[]>,
   isOrderCreated: Ref<boolean>,
   isValid: ComputedRef<boolean>
 ) {
@@ -18,8 +21,8 @@ export function useOrderActions(
   const route = useRoute();
   const storePreOrder = usePreOrders();
 
-  // openConstructor: после сохранения сразу собрать предварительный макет.
-  async function saveOrder(opts: { openConstructor?: boolean } = {}) {
+  // openConstructor: после сохранения сразу собрать предварительный макет (draft — открыть этот) для открытого варианта.
+  async function saveOrder(opts: { openConstructor?: boolean; draft?: string } = {}) {
     isProcessing.value = true;
 
     if (!isValid.value) {
@@ -28,46 +31,47 @@ export function useOrderActions(
       return;
     }
 
+    const rows = variants.allRows();
     const order = {
       ...dataTable.customer,
       storeAddress: userStore.user!.address, // user есть после входа
       source: selectedSource.value,
       ...(typeof route.query.siteLeadId === "string" ? { siteLeadId: route.query.siteLeadId } : {}),
-      totalPrice: totalPrice.value,
+      variants: variants.variants.value,
+      totalPrice: variants.totalOf(variants.variants.value[0]), // в списке и аналитике — первый вариант
       currentData: storePreOrder.getCurrentDate(),
-
-      dataTable: {
-        rowsMaterials: dataTable.rowsMaterials,
-        rowsServices: dataTable.rowsServices,
-        rowsWorks: dataTable.rowsWorks,
-      },
     };
 
     try {
-      isProcessing.value = true;
+      let id = route.query.id as string; // id в URL — одна строка
       if (!isOrderCreated.value) {
         const saved = await storePreOrder.createPreOrder(
           { id: crypto.randomUUID(), ...order, isDraft: true, isPublic: false },
-          dataTable.rowsMaterials,
-          dataTable.rowsServices,
-          dataTable.rowsWorks
+          rows.rowsMaterials,
+          rows.rowsServices,
+          rows.rowsWorks
         );
-        if (opts.openConstructor) {
-          // «← К просчёту» должен вернуть в сохранённый просчёт, а не в пустую форму
-          await router.replace({ name: "calculate-create", query: { id: saved.id, isCreated: "false" } });
-          router.push({ name: "constructor", query: { preOrderId: saved.id } });
-          return;
-        }
+        id = saved.id;
       } else {
         // id и статус (черновик / в заказах) при правке не трогаем
         await storePreOrder.updatePreOrder(
-          route.query.id as string, // id в URL — одна строка
+          id,
           order,
-          order.dataTable.rowsMaterials,
-          order.dataTable.rowsServices,
-          order.dataTable.rowsWorks
+          rows.rowsMaterials,
+          rows.rowsServices,
+          rows.rowsWorks
         );
       }
+
+      if (opts.openConstructor) {
+        // «← К просчёту» должен вернуть в сохранённый просчёт на тот же вариант, а не в пустую форму.
+        // Отмеченные на удаление макеты остаются: их удаляет только «Сохранить».
+        const variant = String(variants.active.value);
+        await router.replace({ name: "calculate-create", query: { ...(isOrderCreated.value ? route.query : {}), id, isCreated: "false", variant } });
+        router.push({ name: "constructor", query: { preOrderId: id, variant, ...(opts.draft && { draft: opts.draft }) } });
+        return;
+      }
+      for (const draft of removedMockups.value) await deleteDraft(draft);
 
       isOrderCreated.value = false;
       router.push("/calculate");

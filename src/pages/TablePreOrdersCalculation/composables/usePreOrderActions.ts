@@ -3,6 +3,7 @@ import { useRouter } from "vue-router";
 import { usePreOrders } from "@/stores/PreOrders";
 import { useOrders } from "@/stores/Orders";
 import type { PreOrderWithRelations } from "@/types/api";
+import { variantsOf } from "@/utils/variants";
 
 export function usePreOrderActions() {
   const router = useRouter();
@@ -26,11 +27,14 @@ export function usePreOrderActions() {
     );
   };
 
-  const moveItem = (item: PreOrderWithRelations) => {
+  // Вариантов несколько — сначала спрашиваем, какие переносить (окно MoveDialog).
+  const moving = ref<PreOrderWithRelations | null>(null);
+  const moveItem = (item: PreOrderWithRelations, variants?: number[]) => {
+    if (!variants && variantsOf(item).length > 1) return void (moving.value = item);
     router.push(
       `/create?id=id&accountNumber=${
         storeOrders.rows.length + 1
-      }&isCreated=true&isMoved=true&preOrderId=${item.id}`
+      }&isCreated=true&isMoved=true&preOrderId=${item.id}${variants ? `&variants=${variants}` : ""}`
     );
   };
 
@@ -44,6 +48,7 @@ export function usePreOrderActions() {
     addItem,
     openOrder,
     moveItem,
+    moving,
     removeItem,
     isProcessing,
   };

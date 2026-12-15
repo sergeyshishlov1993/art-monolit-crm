@@ -2,7 +2,6 @@
 import {
   computed,
   nextTick,
-  onBeforeUnmount,
   onMounted,
   onUnmounted,
   reactive,
@@ -10,7 +9,7 @@ import {
   useId,
   watch,
 } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 import MockupVisualize from "@/components/Block/Mockup/MockupVisualize.vue";
 import { toast } from "vue-sonner";
 import { useDebounceFn, useInfiniteScroll } from "@vueuse/core";
@@ -23,6 +22,7 @@ import {
   Plus,
   Redo,
   RefreshCw,
+  Save,
   Trash2,
   Undo,
   X,
@@ -166,12 +166,12 @@ async function loadProduct(p: SiteProduct, fresh = false) {
     loadingProduct.value = null;
   }
 }
-async function newMockup() {
-  if (!product.value) return;
-  if (saveTimer) await saveDraft();
-  await loadProduct(product.value, true);
-  resetHistory();
-}
+const newMockup = () =>
+  ifClean(async () => {
+    await loadProduct(product.value!, true);
+    removedKeys.length = 0;
+    resetHistory();
+  });
 
 // Вид: приближение колесом или кнопками, при приближении макет двигается мышью за пустое место.
 const zoom = ref(1);
@@ -282,7 +282,7 @@ function startUpload(local: string) {
   });
 }
 
-// Удалённое фото пропадает с макета, из истории «шаг назад», подборки и хранилища — вернуть нельзя.
+// Удалённое фото пропадает с макета, из истории «шаг назад» и подборки; файл из хранилища — после «Сохранить».
 function deletePhoto(p: MockupPhoto) {
   confirmDelete("Удалить фото? Вернуть его будет нельзя.", async () => {
     const without = (mk: Mockup | null) =>
@@ -298,9 +298,9 @@ function deletePhoto(p: MockupPhoto) {
       const key = localFiles.has(p.url)
         ? (await uploaded.get(p.url))?.key
         : p.url.match(/mockups\/[0-9a-f-]{36}\.[a-z]+$/)?.[0];
-      if (key) await deleteDraftPhoto(key);
+      if (key) removedKeys.push(key);
     } catch (error) {
-      console.error("Ошибка удаления фото из хранилища:", error);
+      console.error("Фото не загрузилось, удалять нечего:", error);
     }
   });
 }
@@ -648,14 +648,29 @@ async function exportAs(kind: "png" | "pdf") {
   }
 }
 
-// Черновик: сохраняется сам через пару секунд после правки и при уходе со страницы.
+// Черновик сохраняется кнопкой «Сохранить»; уйти или открыть другой без сохранения — только после подтверждения.
 // Новые фото сначала уходят в хранилище, в черновике — ссылки на них.
 const draftId = ref<string | null>(null);
-const saveState = ref<"saved" | "saving" | "error" | null>(null);
+const saving = ref(false);
+const saveError = ref(false);
 const savedAt = ref<Date | null>(null);
-let saveTimer: ReturnType<typeof setTimeout> | undefined;
-let queue = Promise.resolve(); // сохранения идут по очереди — второй черновик не создастся
-let skipSave = false; // открыли черновик — это не правка
+const dirty = ref(false);
+const removedDrafts = ref<string[]>([]); // отмечены в «Черновиках» на удаление, удалит «Сохранить»
+const unsaved = computed(() => dirty.value || removedDrafts.value.length > 0);
+let skipDirty = false; // открыли черновик или памятник из заявки — это не правка
+const removedKeys: string[] = []; // фото убрали с макета: файлы удаляем после сохранения, в сохранённом они ещё есть
+
+const markClean = () => {
+  dirty.value = saveError.value = false;
+  savedAt.value = null;
+  removedKeys.length = 0;
+};
+const confirmUnsaved = (run: () => void) =>
+  confirmDelete("Есть несохранённые изменения. Продолжить без сохранения?", run, {
+    title: "Изменения не сохранены",
+    okLabel: "Не сохранять",
+  });
+const ifClean = (run: () => void) => (dirty.value ? confirmUnsaved(run) : run());
 
 const draftName = (mk: Mockup) =>
   [mk.texts.find((t) => t.text.trim())?.text.split("\n")[0], mk.product.name]
@@ -663,15 +678,20 @@ const draftName = (mk: Mockup) =>
     .join(" · ")
     .slice(0, 255);
 
-function saveDraft() {
-  clearTimeout(saveTimer);
-  saveTimer = undefined;
-  return (queue = queue.then(persistDraft));
-}
-async function persistDraft() {
+async function saveDraft() {
+  if (saving.value) return;
+  saving.value = true;
+  try {
+    await deleteRemoved();
+  } catch (error) {
+    console.error("Ошибка удаления черновика:", error);
+    toast.error("Не удалось удалить черновик");
+    saving.value = false;
+    return;
+  }
   const mk = m.value;
-  if (!mk) return;
-  saveState.value = "saving";
+  if (!mk || (!dirty.value && draftId.value)) return void (saving.value = false);
+  dirty.value = saveError.value = false; // правка во время сохранения снова отметит макет
   try {
     const data: Mockup = JSON.parse(JSON.stringify(mk));
     for (const p of data.photos) {
@@ -679,33 +699,46 @@ async function persistDraft() {
     }
     const draft = { name: draftName(data), data };
     if (draftId.value) await updateDraft(draftId.value, draft);
-    else draftId.value = (await createDraft({ ...draft, preOrderId })).id;
-    saveState.value = "saved";
+    else draftId.value = (await createDraft({ ...draft, preOrderId, variant })).id;
     savedAt.value = new Date();
+    for (const key of removedKeys.splice(0))
+      deleteDraftPhoto(key).catch((error) => console.error("Ошибка удаления фото из хранилища:", error));
   } catch (error) {
-    console.error("Ошибка сохранения черновика:", error);
-    saveState.value = "error";
+    console.error("Ошибка сохранения макета:", error);
+    dirty.value = saveError.value = true;
+  } finally {
+    saving.value = false;
   }
 }
 watch(
   m,
   () => {
-    if (skipSave) return void (skipSave = false);
-    if (!m.value) return;
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(saveDraft, 2000);
+    if (skipDirty) return void (skipDirty = false);
+    if (m.value) dirty.value = true;
   },
   { deep: true },
 );
-onBeforeUnmount(() => saveTimer && saveDraft());
-const savedLabel = computed(
-  () =>
-    ({
-      saving: "Сохраняем…",
-      error: "Не сохранилось",
-      saved: `Сохранено ${savedAt.value?.toLocaleTimeString("ru", { hour: "2-digit", minute: "2-digit" })}`,
-    })[saveState.value!] ?? "",
-);
+const savedLabel = computed(() => {
+  if (saving.value) return "Сохраняем…";
+  if (saveError.value) return "Не сохранилось";
+  if (unsaved.value) return "Не сохранено";
+  return savedAt.value
+    ? `Сохранено ${savedAt.value.toLocaleTimeString("ru", { hour: "2-digit", minute: "2-digit" })}`
+    : "";
+});
+onBeforeRouteLeave((to) => {
+  if (saving.value) return false;
+  if (!unsaved.value) return true;
+  confirmUnsaved(() => {
+    markClean();
+    removedDrafts.value = [];
+    router.push(to);
+  });
+  return false;
+});
+const onUnload = (event: BeforeUnloadEvent) => (unsaved.value || saving.value) && event.preventDefault();
+onMounted(() => window.addEventListener("beforeunload", onUnload));
+onUnmounted(() => window.removeEventListener("beforeunload", onUnload));
 
 // Список черновиков: свои (у владельца — все), открыть или удалить.
 const drafts = ref<DraftListItem[]>([]);
@@ -729,23 +762,27 @@ const route = useRoute();
 const router = useRouter();
 const preOrderId =
   typeof route.query.preOrderId === "string" ? route.query.preOrderId : undefined;
+const variant = Number(route.query.variant) || undefined; // к какому варианту просчёта макет
 onMounted(async () => {
   if (typeof route.query.draft === "string") return openDraft({ id: route.query.draft });
   // Просчёт из заявки сайта с товаром — этот памятник сразу на холсте.
   if (!preOrderId) return;
   try {
     const product = (await usePreOrders().fetchPreOrder(preOrderId)).siteLeadAttribution?.product;
-    if (product && !m.value) await loadProduct(product);
+    if (product && !m.value) {
+      skipDirty = true;
+      await loadProduct(product);
+      skipDirty = !!m.value && skipDirty; // картинка не загрузилась — следующая правка уже настоящая
+    }
   } catch (error) {
     console.error("Ошибка загрузки просчёта для макета:", error);
   }
 });
 
 async function openDraft(d: { id: string }) {
-  if (saveTimer) await saveDraft();
   try {
     const { id, data } = await fetchDraft(d.id);
-    skipSave = true;
+    skipDirty = true;
     m.value = data;
     draftId.value = id;
     product.value = {
@@ -756,38 +793,35 @@ async function openDraft(d: { id: string }) {
     selected.value = null;
     resetZoom();
     resetHistory();
-    saveState.value = null;
+    markClean();
   } catch (error) {
     console.error("Ошибка открытия черновика:", error);
     toast.error("Не удалось открыть черновик");
   }
 }
 
+// Черновики, отмеченные на удаление: до «Сохранить» их можно вернуть.
+const toggleDraft = (id: string) =>
+  (removedDrafts.value = removedDrafts.value.includes(id)
+    ? removedDrafts.value.filter((x) => x !== id)
+    : [...removedDrafts.value, id]);
+
 // Удалили открытый черновик — вместе с ним удалились его фото, поэтому и холст очищаем:
-// иначе автосохранение создаст новый черновик со ссылками на удалённые файлы.
-function removeDraft(d: DraftListItem) {
-  confirmDelete(`Удалить черновик «${d.name}»?`, async () => {
-    const open = draftId.value === d.id;
-    if (open) {
-      clearTimeout(saveTimer);
-      saveTimer = undefined;
+// иначе «Сохранить» создаст новый черновик со ссылками на удалённые файлы.
+async function deleteRemoved() {
+  for (const id of [...removedDrafts.value]) {
+    await deleteDraft(id);
+    removedDrafts.value = removedDrafts.value.filter((x) => x !== id);
+    drafts.value = drafts.value.filter((x) => x.id !== id);
+    if (draftId.value === id) {
+      draftId.value = null;
+      m.value = null;
+      product.value = null;
+      selected.value = null;
+      markClean();
+      resetHistory();
     }
-    try {
-      await deleteDraft(d.id);
-      drafts.value = drafts.value.filter((x) => x.id !== d.id);
-      if (open) {
-        draftId.value = null;
-        m.value = null;
-        product.value = null;
-        selected.value = null;
-        saveState.value = null;
-        resetHistory();
-      }
-    } catch (error) {
-      console.error("Ошибка удаления черновика:", error);
-      toast.error("Не удалось удалить черновик");
-    }
-  });
+  }
 }
 
 // Подборка для сравнения: до 4 макетов в один PDF.
@@ -940,7 +974,7 @@ const chip = (active: boolean, small = false) => [
             <Loader2 class="size-4 shrink-0" />Загружаем черновики…
           </p>
           <p v-else-if="!drafts.length" class="text-muted-foreground text-xs">
-            Черновиков пока нет. Макет сохраняется сам, пока вы его меняете.
+            Черновиков пока нет. Макет появится здесь после «Сохранить».
           </p>
           <div
             v-for="d in drafts"
@@ -950,8 +984,9 @@ const chip = (active: boolean, small = false) => [
           >
             <button
               type="button"
-              class="flex min-w-0 flex-1 items-center gap-2 text-left"
-              @click="openDraft(d)"
+              class="flex min-w-0 flex-1 items-center gap-2 text-left disabled:opacity-50"
+              :disabled="removedDrafts.includes(d.id)"
+              @click="ifClean(() => openDraft(d))"
             >
               <span
                 class="bg-muted/50 size-12 shrink-0 overflow-hidden rounded-lg"
@@ -964,7 +999,8 @@ const chip = (active: boolean, small = false) => [
               /></span>
               <span class="min-w-0">
                 <span class="block truncate text-sm">{{ d.name }}</span>
-                <span class="text-muted-foreground block truncate text-xs"
+                <span v-if="removedDrafts.includes(d.id)" class="text-destructive block text-xs" role="status">Удалится после «Сохранить»</span>
+                <span v-else class="text-muted-foreground block truncate text-xs"
                   >{{ d.author ? `${d.author} · ` : ""
                   }}{{
                     new Date(d.updatedAt).toLocaleString("ru", {
@@ -978,15 +1014,15 @@ const chip = (active: boolean, small = false) => [
               </span>
             </button>
             <IconButton
-              :icon="Trash2"
-              label="Удалить черновик"
-              @click="removeDraft(d)"
+              :icon="removedDrafts.includes(d.id) ? Undo : Trash2"
+              :label="removedDrafts.includes(d.id) ? 'Вернуть черновик' : 'Удалить черновик'"
+              @click="toggleDraft(d.id)"
             />
           </div>
         </template>
 
         <template v-else-if="section === 'visual'">
-          <MockupVisualize v-if="m" :mockup="m" :pre-order-id="preOrderId" />
+          <MockupVisualize v-if="m" :mockup="m" :pre-order-id="preOrderId" :variant="variant" />
           <p v-else class="text-muted-foreground text-xs">Сначала выберите памятник.</p>
         </template>
 
@@ -1120,7 +1156,7 @@ const chip = (active: boolean, small = false) => [
             @click="resetZoom"
           />
         </div>
-        <div class="ml-auto flex items-center gap-2">
+        <div class="ml-auto flex flex-wrap items-center justify-end gap-2">
           <Button
             v-if="preOrderId"
             variant="ghost"
@@ -1131,11 +1167,14 @@ const chip = (active: boolean, small = false) => [
           <span
             class="text-xs"
             :class="
-              saveState === 'error' ? 'text-destructive' : 'text-muted-foreground'
+              saveError || unsaved ? 'text-destructive' : 'text-muted-foreground'
             "
             aria-live="polite"
             >{{ savedLabel }}</span
           >
+          <Button size="sm" :disabled="saving || !(unsaved || (m && !draftId))" @click="saveDraft">
+            <Loader2 v-if="saving" class="animate-spin" /><Save v-else />Сохранить
+          </Button>
           <IconButton
             :icon="RefreshCw"
             label="Новый макет (в новый черновик)"
@@ -1159,6 +1198,7 @@ const chip = (active: boolean, small = false) => [
             />PNG
           </Button>
           <Button
+            variant="outline"
             size="sm"
             :disabled="!m || !!exporting"
             @click="exportAs('pdf')"

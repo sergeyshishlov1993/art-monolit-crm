@@ -37,7 +37,15 @@ const freePreviews = () => {
 onUnmounted(freePreviews);
 
 const link = computed(() => (offer.value?.token ? offerLink(offer.value.token) : ""));
-const changed = computed(() => offer.value?.publishedTotal != null && offer.value.publishedTotal !== offer.value.total);
+// Варианты просчёта: подпись по порядку, если их несколько.
+const variants = computed(() => (offer.value?.variants ?? []).map((v, i) => ({ ...v, label: `Вариант ${i + 1}` })));
+const several = computed(() => variants.value.length > 1);
+// Суммы разошлись с отправленными. Пустые варианты клиенту не уходят — вариант без суммы за изменение не считаем.
+const changed = computed(() => {
+  const sums = (list: { variant: number; total: number }[]) => list.filter((v) => v.total).map((v) => `${v.variant}:${v.total}`).join();
+  const sent = offer.value?.publishedVariants;
+  return !!sent && sums(sent) !== sums(offer.value!.variants);
+});
 // Отмеченное отличается от того, что видит клиент: пока не нажали «Обновить», ссылка покажет старое.
 const unsent = computed(() => {
   const sent = offer.value?.published;
@@ -54,11 +62,17 @@ const unsent = computed(() => {
 const formatDate = (value: string) =>
   new Date(value).toLocaleString("ru", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
-// Картинки предложения одним списком: памятник с сайта, макеты, ИИ-фото.
+// Картинки предложения одним списком: памятник с сайта, по каждому варианту — макеты и ИИ-фото.
 const pictures = computed(() => [
-  ...(offer.value?.product ? [{ id: "product", label: "Памятник с сайта", src: offer.value.product.imageUrl, removable: false }] : []),
-  ...drafts.value.map((d) => ({ id: d.id, label: `Макет «${d.name}»`, src: previews.value[d.id], removable: false })),
-  ...(offer.value?.photos ?? []).map((p, i) => ({ id: p.key, label: `ИИ-фото ${i + 1}`, src: p.url, removable: true })),
+  ...(offer.value?.product ? [{ id: "product", label: "Памятник с сайта", src: offer.value.product.imageUrl, removable: false, variant: "" }] : []),
+  ...variants.value.flatMap(({ variant, label }) => [
+    ...drafts.value
+      .filter((d) => d.variant === variant)
+      .map((d) => ({ id: d.id, label: `Макет «${d.name}»`, src: previews.value[d.id], removable: false, variant: label })),
+    ...offer.value!.photos
+      .filter((p) => p.variant === variant)
+      .map((p, i) => ({ id: p.key, label: `ИИ-фото ${i + 1}`, src: p.url, removable: true, variant: label })),
+  ]),
 ]);
 const shown = (id: string) => !hidden.value.has(id);
 const toggle = (id: string, show: boolean) => (show ? hidden.value.delete(id) : hidden.value.add(id));
@@ -101,12 +115,16 @@ async function send() {
   sending.value = true;
   try {
     const mockups: string[] = [];
+    const mockupVariants: Record<string, number> = {};
     for (const d of drafts.value.filter((x) => shown(x.id))) {
-      mockups.push((await uploadDraftPhoto(await renderMockupImage(d.data!, { type: "image/jpeg" }))).key);
+      const { key } = await uploadDraftPhoto(await renderMockupImage(d.data!, { type: "image/jpeg" }));
+      mockups.push(key);
+      mockupVariants[key] = d.variant ?? 1;
     }
     offer.value = await publishOffer(props.preOrderId, {
       product: shown("product"),
       mockups,
+      mockupVariants,
       photos: offer.value!.photos.map((p) => p.key).filter(shown),
       accessories: accessories.value,
       hidden: pictures.value.map((p) => p.id).filter((id) => !shown(id)),
@@ -148,7 +166,10 @@ const removePhoto = (key: string) =>
               <Checkbox :model-value="shown(p.id)" :disabled="sending" @update:model-value="(v) => toggle(p.id, v === true)" />
               <img v-if="p.src" :src="p.src" alt="" class="size-14 shrink-0 rounded-lg object-contain" />
               <span v-else class="bg-muted size-14 shrink-0 rounded-lg" aria-hidden="true" />
-              <span class="truncate">{{ p.label }}</span>
+              <span class="flex min-w-0 flex-col">
+                <span v-if="several && p.variant" class="text-muted-foreground text-xs">{{ p.variant }}</span>
+                <span class="truncate">{{ p.label }}</span>
+              </span>
             </label>
             <Button v-if="p.removable" variant="ghost" size="icon" class="text-destructive" :disabled="sending" :aria-label="`Удалить: ${p.label}`" @click="removePhoto(p.id)">
               <Trash2 />
@@ -171,9 +192,11 @@ const removePhoto = (key: string) =>
         <Skeleton class="h-9 rounded-lg" />
       </template>
       <template v-else-if="offer">
-        <div class="flex items-baseline justify-between border-t pt-3">
-          <span class="text-muted-foreground text-sm">Сумма сохранённого просчёта</span>
-          <span class="text-success text-lg font-semibold tabular-nums">{{ formatUAH(offer.total) }}</span>
+        <div class="flex flex-col gap-1 border-t pt-3">
+          <div v-for="v in variants" :key="v.variant" class="flex items-baseline justify-between">
+            <span class="text-muted-foreground text-sm">{{ several ? v.label : "Сумма сохранённого просчёта" }}</span>
+            <span class="text-success text-lg font-semibold tabular-nums">{{ formatUAH(v.total) }}</span>
+          </div>
         </div>
 
         <div v-if="offer.token" class="bg-muted flex flex-col gap-2 rounded-xl border p-3 text-sm">
@@ -181,7 +204,7 @@ const removePhoto = (key: string) =>
             Отправлено {{ formatDate(offer.publishedAt!) }} ·
             {{ offer.openedAt ? `клиент открыл ${formatDate(offer.openedAt)}` : "клиент ещё не открывал" }}
           </p>
-          <p v-if="changed" class="text-warning">Просчёт изменился: клиент видит {{ formatUAH(offer.publishedTotal) }}. Обновите предложение.</p>
+          <p v-if="changed" class="text-warning">Просчёт изменился: клиент видит {{ offer.publishedVariants!.map((v) => formatUAH(v.total)).join(", ") }}. Обновите предложение.</p>
           <p v-if="unsent" class="text-warning">Изменения ещё не у клиента. Нажмите «Обновить предложение».</p>
           <div v-else class="grid grid-cols-2 gap-2">
             <Button variant="outline" size="sm" @click="copy"><LinkIcon />Скопировать</Button>

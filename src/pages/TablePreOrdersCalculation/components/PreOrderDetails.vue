@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import OfferButton from "@/components/Block/Offer/OfferButton.vue";
 import type { PreOrderWithRelations } from "@/types/api";
 import { formatUAH } from "@/utils/money";
+import { variantSums } from "@/utils/variants";
 import { avatarStyle, initial } from "@/pages/TableOrders/avatar";
 import { useIntervalFn, useNow } from "@vueuse/core";
 import { countdown } from "@/utils/countdown";
@@ -61,7 +62,13 @@ const fullName = (row: PreOrderWithRelations) => [row.first_name, row.second_nam
       </section>
 
       <section class="p-5">
-        <div class="flex items-baseline justify-between">
+        <dl v-if="variantSums(row).length > 1" class="flex flex-col gap-2">
+          <div v-for="v in variantSums(row)" :key="v.variant" class="flex items-baseline justify-between">
+            <dt class="text-muted-foreground">{{ v.label }}</dt>
+            <dd class="text-success text-xl font-bold tabular-nums">{{ formatUAH(v.total) }}</dd>
+          </div>
+        </dl>
+        <div v-else class="flex items-baseline justify-between">
           <span class="text-muted-foreground">Цена</span>
           <span class="text-success text-2xl font-bold tabular-nums">{{ formatUAH(row.totalPrice) }}</span>
         </div>

@@ -5,11 +5,11 @@ import type { SiteAccessory } from "@/services/mockupDrafts";
 // Предложение клиенту по просчёту: что отправлено сейчас и что добавлено.
 export interface OfferState {
   token: string | null; // null — ещё не отправляли
-  photos: { key: string; url: string }[]; // ИИ-фото, добавленные менеджером
+  photos: { key: string; url: string; variant: number }[]; // ИИ-фото, добавленные менеджером
   accessories: SiteAccessory[]; // выбранные аксессуары с сайта
   product: { name: string; imageUrl: string } | null; // памятник из заявки с сайта
-  total: number; // сумма сохранённого просчёта
-  publishedTotal: number | null; // сумма, которую видит клиент
+  variants: { variant: number; total: number }[]; // суммы сохранённого просчёта
+  publishedVariants: { variant: number; total: number }[] | null; // суммы, которые видит клиент
   published: { product: boolean; mockups: number; photos: string[]; accessories: SiteAccessory[]; hidden: string[] } | null; // что сейчас видит клиент
   publishedAt: string | null;
   openedAt: string | null;
@@ -20,13 +20,16 @@ export interface PublicOffer {
   number: number;
   name: string | null;
   product: { name: string; imageUrl: string } | null;
-  mockups: string[];
-  photos: string[];
   accessories: SiteAccessory[];
-  materials: { name: string; price: number; quantity: number; sum: number }[];
-  works: { name: string; sum: number }[];
-  services: { name: string; sum: number }[];
-  total: number;
+  variants: {
+    variant: number;
+    mockups: string[];
+    photos: string[];
+    materials: { name: string; price: number; quantity: number; sum: number }[];
+    works: { name: string; sum: number }[];
+    services: { name: string; sum: number }[];
+    total: number;
+  }[];
   publishedAt: string;
   storeAddress: string | null;
   phone: string | null;
@@ -38,9 +41,9 @@ const url = (preOrderId: string) => `${ApiUrl}/pre-orders/${preOrderId}/offer`;
 export const offerLink = (token: string) => `${location.origin}/offer/${token}`;
 export const fetchOffer = async (preOrderId: string) => (await axios.get<OfferState>(url(preOrderId))).data;
 // mockups, photos — ключи картинок в хранилище. Ссылка при повторной отправке прежняя.
-export const publishOffer = async (preOrderId: string, body: { product: boolean; mockups: string[]; photos: string[]; accessories: SiteAccessory[]; hidden: string[] }) =>
+export const publishOffer = async (preOrderId: string, body: { product: boolean; mockups: string[]; mockupVariants: Record<string, number>; photos: string[]; accessories: SiteAccessory[]; hidden: string[] }) =>
   (await axios.put<OfferState>(url(preOrderId), body)).data;
-export const addOfferPhoto = async (preOrderId: string, key: string, accessories: SiteAccessory[]) =>
-  (await axios.post<OfferState>(`${url(preOrderId)}/photos`, { key, accessories })).data;
+export const addOfferPhoto = async (preOrderId: string, key: string, accessories: SiteAccessory[], variant?: number) =>
+  (await axios.post<OfferState>(`${url(preOrderId)}/photos`, { key, accessories, variant })).data;
 export const removeOfferPhoto = async (preOrderId: string, key: string) =>
   (await axios.delete<OfferState>(`${url(preOrderId)}/photos`, { params: { key } })).data;

@@ -106,6 +106,7 @@ export interface Order {
   storeAddress: string | null;
   isPublic: boolean | null;
   preOrderId: string | null;
+  variants?: number[] | null; // какие варианты просчёта вошли в заказ; null — все
   archivedAt: string | null;
   paidAt?: string | null; // «Оплачен полностью»: ставит сервер, когда оплаты покрыли сумму заказа
   statusChangedAt?: string | null;
@@ -239,6 +240,7 @@ export interface PreOrder {
   rejectReason?: string | null;
   rejectComment?: string | null;
   callbackAt?: string | null; // «Перезвонить»: когда напомнить автору (колокольчик)
+  variants?: number[] | null; // номера вариантов по порядку; null — один
   createdAt: string;
   updatedAt: string;
 }
@@ -247,6 +249,7 @@ export interface PreOrder {
 export interface PreOrderMaterial {
   id: string;
   parentId: string;
+  variant: number; // номер варианта просчёта
   warehouseId: string | null;
   name: string | null;
   price: string | null;
@@ -260,6 +263,7 @@ export interface PreOrderMaterial {
 export interface PreOrderService {
   id: string;
   parentId: string;
+  variant: number; // номер варианта просчёта
   name: string | null;
   price: string | null;
   createdAt: string;
@@ -270,6 +274,7 @@ export interface PreOrderService {
 export interface PreOrderWork {
   id: string;
   parentId: string;
+  variant: number; // номер варианта просчёта
   name: string | null;
   price: string | null;
   parentTitle: string | null;

@@ -145,7 +145,7 @@ const { addItem, removeItem, updateInput, createCell, addSelectedValue, saveStat
   calcFinalPrice,
 );
 
-const { addMovedOrder, saveOrder, isProcessing, movedId, isOrderCreated, sortPhotos, addPhoto } = useOrderManagement(
+const { addMovedOrder, saveOrder, isProcessing, movedId, movedVariants, isOrderCreated, sortPhotos, addPhoto } = useOrderManagement(
   dataTable,
   store,
   selectedSource,
@@ -163,8 +163,9 @@ const isLoading = ref(isOrderCreated.value || !!movedId);
 // Вкладка «Предварительный макет» — только у заказа из просчёта (переносим сейчас или перенесли раньше),
 // где менеджер собрал макет. Новый заказ без просчёта её не видит.
 const preOrderOf = computed(() => order.value.preOrderId ?? movedId);
+const variantsOfOrder = computed(() => (order.value.preOrderId ? order.value.variants : movedVariants));
 const hasPreliminary = ref(false);
-watch(preOrderOf, async (id) => (hasPreliminary.value = await hasPreliminaryMockup(id)), { immediate: true });
+watch(preOrderOf, async (id) => (hasPreliminary.value = await hasPreliminaryMockup(id, variantsOfOrder.value)), { immediate: true });
 const tabs = computed(() => [...baseTabs, ...(hasPreliminary.value ? [{ name: "Предварительный макет" }] : [])]);
 
 const { generatePDF } = usePDFGenerator(
@@ -214,7 +215,7 @@ const activeTabProps = computed(() => {
     case "Макет":
       return { type: "mockups", rows: dataTable.rowsPhotos.mockups, canWrite: canWriteOrders };
     case "Предварительный макет":
-      return { preOrderId: preOrderOf.value };
+      return { preOrderId: preOrderOf.value, variants: variantsOfOrder.value };
     default:
       return {};
   }
@@ -280,7 +281,7 @@ onMounted(async () => {
     }
 
     const savedData = store.getSavedDraft();
-    if (savedData && (savedData.preOrderId ?? null) === movedId) {
+    if (savedData && (savedData.preOrderId ?? null) === movedId && String(savedData.customer.variants ?? "") === String(movedVariants ?? "")) {
       dataTable.customer = savedData.customer;
       dataTable.rowsDead = savedData.rowsDead ?? dataTable.rowsDead;
       dataTable.rowsMaterials = savedData.rowsMaterials ?? dataTable.rowsMaterials;

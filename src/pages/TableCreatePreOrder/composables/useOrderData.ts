@@ -28,9 +28,6 @@ export function useOrderData(dataTable: CreatePreOrderDataTable, totalPrice?: un
   const source = ["Google", "Facebook", "Instagram", "Рекомендация", "Магазин", "Сайт"];
   const accountNumber = ref(route.query.accountNumber);
 
-  // с бэка totalPrice просчёта приходит строкой (getOrder)
-  const finalPrice = ref<number | string | null>(0);
-
   async function getOrder() {
     order.value = await store.fetchPreOrder(route.query.id as string);
 
@@ -41,7 +38,6 @@ export function useOrderData(dataTable: CreatePreOrderDataTable, totalPrice?: un
       second_name,
       name,
       phone,
-      totalPrice,
       source: savedSource,
     } = order.value;
 
@@ -53,11 +49,6 @@ export function useOrderData(dataTable: CreatePreOrderDataTable, totalPrice?: un
       name,
       phone,
     };
-    dataTable.rowsMaterials = order.value.PreOrderMaterials;
-    dataTable.rowsServices = order.value.PreOrderServices;
-    dataTable.rowsWorks = order.value.PreOrderWorks;
-
-    finalPrice.value = totalPrice;
     if (savedSource) selectedSource.value = savedSource;
   }
 
@@ -69,6 +60,5 @@ export function useOrderData(dataTable: CreatePreOrderDataTable, totalPrice?: un
     accountNumber,
     dataTable,
     getOrder,
-    finalPrice,
   };
 }

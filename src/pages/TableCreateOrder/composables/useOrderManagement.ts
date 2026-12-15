@@ -29,6 +29,7 @@ export interface CreateOrderDataTable {
 
 const isProcessing = ref(false);
 
+import { variantOf } from "@/utils/variants";
 import { useValidation } from "@/composables/useValidation";
 
 export function useOrderManagement(
@@ -47,6 +48,9 @@ export function useOrderManagement(
   const isOrderCreated = ref(route.query.isCreated === "false");
   const movedId = typeof route.query.preOrderId === "string" ? route.query.preOrderId : null;
 
+  // Какие варианты просчёта переносим (&variants=1,3); null — просчёт с одним вариантом.
+  const movedVariants = typeof route.query.variants === "string" ? route.query.variants.split(",").map(Number) : null;
+
   function addPhoto(data: OrderFormPhoto[], type: PhotoType) {
     dataTable.rowsPhotos[type] = data;
   }
@@ -64,11 +68,13 @@ export function useOrderManagement(
       phone,
       status: "new",
       isPublic: false,
+      ...(movedVariants && { variants: movedVariants }),
     };
     selectedSource.value = source;
-    dataTable.rowsMaterials = movedData.PreOrderMaterials;
-    dataTable.rowsServices = movedData.PreOrderServices;
-    dataTable.rowsWorks = movedData.PreOrderWorks;
+    const chosen = (row: { variant?: number }) => !movedVariants || movedVariants.includes(variantOf(row));
+    dataTable.rowsMaterials = movedData.PreOrderMaterials.filter(chosen);
+    dataTable.rowsServices = movedData.PreOrderServices.filter(chosen);
+    dataTable.rowsWorks = movedData.PreOrderWorks.filter(chosen);
   }
 
   watch([dataTable, selectedSource, sale, prepayment], () => {
@@ -178,6 +184,7 @@ export function useOrderManagement(
     isProcessing,
     saveOrder,
     movedId,
+    movedVariants,
     sortPhotos,
   };
 }

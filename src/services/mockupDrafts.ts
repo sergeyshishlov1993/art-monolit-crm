@@ -13,23 +13,29 @@ export interface DraftListItem {
   updatedAt: string;
   mine: boolean; // можно открыть и править в конструкторе
   data?: Mockup; // только у макетов просчёта
+  variant?: number; // номер варианта просчёта
 }
 
 // Без параметров — свои черновики; с preOrderId — предварительные макеты просчёта (видят все).
 export const fetchDrafts = async (params?: { preOrderId: string }) =>
   (await axios.get<{ drafts: DraftListItem[] }>(url, { params })).data.drafts;
+// Макеты выбранных вариантов просчёта; variants нет — все.
+export const ofVariants = (drafts: DraftListItem[], variants?: number[] | null) =>
+  variants ? drafts.filter((d) => variants.includes(d.variant ?? 1)) : drafts;
 // Есть ли у просчёта предварительный макет — от этого зависит, показывать ли вкладку в заказе.
-export const hasPreliminaryMockup = async (preOrderId: string | null | undefined) =>
-  !!preOrderId && (await fetchDrafts({ preOrderId }).catch(() => [])).length > 0;
+export const hasPreliminaryMockup = async (preOrderId: string | null | undefined, variants?: number[] | null) =>
+  !!preOrderId && ofVariants(await fetchDrafts({ preOrderId }).catch(() => []), variants).length > 0;
 
 export const fetchDraft = async (id: string) =>
   (await axios.get<{ draft: { id: string; data: Mockup } }>(`${url}/${id}`))
     .data.draft;
-export const createDraft = async (draft: { name: string; data: Mockup; preOrderId?: string }) =>
+export const createDraft = async (draft: { name: string; data: Mockup; preOrderId?: string; variant?: number }) =>
   (await axios.post<{ draft: { id: string } }>(url, { draft })).data.draft;
 export const updateDraft = (id: string, draft: { name: string; data: Mockup }) =>
   axios.put(`${url}/${id}`, { draft });
-export const deleteDraft = (id: string) => axios.delete(`${url}/${id}`);
+// 404 — уже удалён (например, вместе с вариантом просчёта): это не ошибка.
+export const deleteDraft = (id: string) =>
+  axios.delete(`${url}/${id}`, { validateStatus: (status) => status < 300 || status === 404 });
 
 // Фото черновика — в хранилище, в черновике только ссылка.
 export async function uploadDraftPhoto(file: Blob, onProgress?: (share: number) => void) {

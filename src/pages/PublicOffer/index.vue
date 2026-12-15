@@ -9,7 +9,7 @@ import type { PublicOffer } from "@/services/offers";
 import { formatMoney, formatUAH } from "@/utils/money";
 
 // Предложение клиенту по ссылке из просчёта: карточка на каждый вариант (картинки, цены, итог), аксессуары, контакты. Без входа.
-// Тексты — на украинском, для клиента; названия позиций — как в просчёте. Вид всегда светлый с золотом, как сайт компании.
+// Тексты — на украинском, для клиента; названия позиций — как в просчёте. Цвета — как на сайте компании, светлая или тёмная тема по устройству клиента.
 const route = useRoute();
 const offer = ref<PublicOffer | null>(null);
 const state = ref<"loading" | "ok" | "missing">("loading");
@@ -163,12 +163,29 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-/* Цвета сайта art-monolit.com.ua: светлый камень и золото, от темы CRM не зависят. */
+/* Цвета сайта art-monolit.com.ua: камень и золото. Светлая или тёмная — по теме устройства клиента, от темы CRM не зависит. */
 .offer {
   --gold: #8a6508;
-  background: #e9eaea;
-  color: #1b1b19;
-  color-scheme: light;
+  --page: #e9eaea;
+  --card: #fff;
+  --text: #1b1b19;
+  --soft: #5d5d58;
+  --line: #e3e3df;
+  --total: #f7f1e1;
+  background: var(--page);
+  color: var(--text);
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  .offer {
+    --gold: #e2b94b;
+    --page: #121210;
+    --card: #232320;
+    --text: #f1f0ec;
+    --soft: #b0afa7;
+    --line: #3a3a35;
+    --total: #332c19;
+  }
 }
 .wrap {
   width: 100%;
@@ -178,7 +195,7 @@ onMounted(async () => {
 }
 .bar,
 .card {
-  background: #fff;
+  background: var(--card);
 }
 .card {
   border-radius: 12px;
@@ -187,13 +204,13 @@ onMounted(async () => {
   color: var(--gold);
 }
 .soft {
-  color: #5d5d58;
+  color: var(--soft);
 }
 .line {
-  border-bottom: 1px solid #e3e3df;
+  border-bottom: 1px solid var(--line);
 }
 .total {
-  background: #f7f1e1;
+  background: var(--total);
 }
 .foot {
   background: #1d1c19;

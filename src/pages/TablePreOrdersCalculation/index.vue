@@ -141,17 +141,18 @@
       </transition>
     </div>
 
-    <RejectDialog :row="rejecting" @close="rejecting = null" @saved="(fields) => rejecting && Object.assign(rejecting, fields)" />
-    <MoveDialog :row="moving" @close="moving = null" @move="moveItem" />
-    <CallbackDialog :row="calling" @close="calling = null" @saved="(at) => calling && (calling.callbackAt = at)" />
-
     <!-- Узкий экран: панель поверх, справа -->
-    <Sheet v-if="!inlinePanel" :open="!!selected" @update:open="(open) => !open && (selected = null)">
+    <Sheet :open="!inlinePanel && !!selected" @update:open="(open) => !open && (selected = null)">
       <SheetContent side="right" class="w-full gap-0 border-0 p-0 sm:max-w-[440px] [&>button:last-child]:hidden">
         <SheetTitle class="sr-only">Просчёт</SheetTitle>
         <PreOrderDetails v-if="selected" v-bind="detailsProps" class="h-full rounded-none border-0" />
       </SheetContent>
     </Sheet>
+
+    <!-- Окна после панели: на узком экране они открываются поверх неё -->
+    <RejectDialog :row="rejecting" @close="rejecting = null" @saved="(fields) => rejecting && Object.assign(rejecting, fields)" />
+    <MoveDialog :row="moving" @close="moving = null" @move="moveItem" />
+    <CallbackDialog :row="calling" @close="calling = null" @saved="(at) => calling && (calling.callbackAt = at)" />
   </div>
 </template>
 

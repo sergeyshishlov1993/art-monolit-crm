@@ -27,15 +27,6 @@ watch([wide, () => selectedRows.value.length], ([isWide, count]) => {
     <Button variant="ghost" size="sm" class="text-destructive hover:text-destructive" :disabled="busy" @click="removeSelected"><Trash2 />{{ $t("Удалить") }}</Button>
   </BulkBar>
 
-  <!-- Правки прямо в таблице; когда блок открыт, эти же кнопки — внизу блока -->
-  <div v-if="dirty.length && !inline" class="flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2" role="region" :aria-label="$t('Несохранённые правки')">
-    <span class="mr-auto text-sm">{{ $t("Правки ещё не сохранены") }}</span>
-    <Button variant="ghost" size="sm" :disabled="busy" @click="cancel">{{ $t("Отменить") }}</Button>
-    <Button size="sm" :disabled="busy || !savable.length" @click="saveAll">
-      <Loader2 v-if="busy" class="animate-spin" /><Save v-else />{{ $t("Сохранить все ({0})", [savable.length]) }}
-    </Button>
-  </div>
-
   <div
     class="grid transition-[grid-template-columns,column-gap] duration-300 ease-out"
     :class="!wide ? 'grid-cols-1' : inline ? 'grid-cols-[minmax(0,1fr)_400px] gap-x-6' : 'grid-cols-[minmax(0,1fr)_0px] gap-x-0'"
@@ -44,6 +35,15 @@ watch([wide, () => selectedRows.value.length], ([isWide, count]) => {
     <transition name="panel">
       <BulkEditPanel v-if="inline" :edit="edit" class="sticky top-6 max-h-[calc(100vh-290px)] min-h-[320px] w-[400px] self-start rounded-2xl border" />
     </transition>
+  </div>
+
+  <!-- Правки прямо в таблице; под ней, чтобы строки не сдвигались. Когда блок открыт, эти же кнопки — внизу блока -->
+  <div v-if="dirty.length && !inline" class="bg-popover sticky bottom-4 z-20 flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2" role="region" :aria-label="$t('Несохранённые правки')">
+    <span class="mr-auto text-sm">{{ $t("Правки ещё не сохранены") }}</span>
+    <Button variant="ghost" size="sm" :disabled="busy" @click="cancel">{{ $t("Отменить") }}</Button>
+    <Button size="sm" :disabled="busy || !savable.length" @click="saveAll">
+      <Loader2 v-if="busy" class="animate-spin" /><Save v-else />{{ $t("Сохранить все ({0})", [savable.length]) }}
+    </Button>
   </div>
 
   <Sheet v-if="!wide" v-model:open="sheet">

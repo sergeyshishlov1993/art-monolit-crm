@@ -10,7 +10,7 @@ import { useDefectiveFilters } from "./composables/useDefectiveFilters";
 
 const { storeDefective, pagination } = useDefectiveTable();
 const { handleUpdate, handleDelete, handlerFocusInput } = useDefectiveActions();
-const { searchQuery } = useDefectiveFilters();
+const { searchQuery, reset } = useDefectiveFilters();
 </script>
 
 <template>
@@ -25,6 +25,8 @@ const { searchQuery } = useDefectiveFilters();
       :columns="storeDefective.columns"
       row-key="id"
       :no-data-label="$t('Брака нет')"
+      :filtered="!!searchQuery"
+      @reset="reset"
     >
       <template #body-cell-accountNumber="{ pageIndex }">{{ pageIndex + 1 }}</template>
 

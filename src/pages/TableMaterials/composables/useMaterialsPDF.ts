@@ -1,11 +1,12 @@
 import { downloadPdf } from "@/utils/pdf";
 import { useMaterials } from "@/stores/Materials";
+import type { MaterialTableRow } from "@/stores/Materials";
 import { dateLocale, tr } from "@/i18n";
 
 export function useMaterialsPDF() {
   const storeMaterials = useMaterials();
 
-  function generatePDF() {
+  function generatePDF(rows: MaterialTableRow[]) {
     const docDefinition = {
       content: [
         {
@@ -27,7 +28,7 @@ export function useMaterialsPDF() {
                 tr("Вес"),
                 tr("Количество"),
               ],
-              ...storeMaterials.rows.map((row, index) => [
+              ...rows.map((row, index) => [
                 index + 1,
                 row.name,
                 row.length,
@@ -42,7 +43,7 @@ export function useMaterialsPDF() {
         },
         {
           text: tr("Общий вес {0} кг", [storeMaterials
-            .calculateTotalWeight()
+            .calculateTotalWeight(rows)
             .toLocaleString(dateLocale)]),
           style: "header",
           alignment: "right",

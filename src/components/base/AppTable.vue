@@ -7,6 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import NothingFound from "@/components/base/NothingFound.vue";
 import { pending } from "@/services/loading";
 import { useSmoothLoading } from "@/composables/useSmoothLoading";
 import type { TableColumn } from "@/types/table";
@@ -33,11 +34,13 @@ const props = withDefaults(
     hideBottom?: boolean;
     loading?: boolean;
     noDataLabel?: string;
+    /** включён поиск или фильтр: пустая таблица — «Ничего не найдено» и кнопка сброса */
+    filtered?: boolean;
     rowClass?: (row: Row) => string | false | null | undefined;
   }>(),
   { rowKey: "id", loading: undefined, noDataLabel: tr("Нет данных"), rowClass: undefined }
 );
-const emit = defineEmits<{ request: [{ pagination: TablePagination }] }>();
+const emit = defineEmits<{ request: [{ pagination: TablePagination }]; reset: [] }>();
 const model = defineModel<TablePagination>("pagination");
 // Ключи отмеченных строк. Передан — слева появляются галочки (кроме таблиц со своим слотом body)
 const selected = defineModel<(string | number)[]>("selected");
@@ -135,7 +138,7 @@ const skeletonKind = (col: TableColumn, c: number) =>
 
 <template>
   <div class="app-table flex flex-col gap-4">
-    <div class="relative">
+    <div class="@container relative">
       <div v-if="busy && rows.length && !showSkeleton" class="app-table__progress" aria-hidden="true" />
       <Table class="border-separate border-spacing-0">
         <TableHeader class="app-table__head">
@@ -183,9 +186,11 @@ const skeletonKind = (col: TableColumn, c: number) =>
 
           <TableRow v-else-if="!rows.length" class="hover:bg-transparent">
             <TableCell :colspan="columns.length + (selected ? 1 : 0)" class="h-48 text-center">
-              <div class="text-muted-foreground flex flex-col items-center gap-3">
+              <!-- по центру видимой части: таблица бывает шире экрана -->
+              <div class="text-muted-foreground sticky left-2 flex w-[calc(100cqw-1rem)] flex-col items-center gap-3">
                 <span class="bg-secondary grid size-12 place-items-center rounded-2xl"><Inbox class="size-6" /></span>
-                <slot name="no-data">{{ noDataLabel }}</slot>
+                <NothingFound v-if="filtered" @reset="emit('reset')" />
+                <slot v-else name="no-data">{{ noDataLabel }}</slot>
               </div>
             </TableCell>
           </TableRow>

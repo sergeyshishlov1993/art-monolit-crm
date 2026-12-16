@@ -101,8 +101,10 @@
           :row-key="(row) => row.id ?? 'draft'"
           :selected="selected"
           :loading="pending > 0"
-          :empty-text="searchQuery || hasFilters ? $t('Ничего не найдено. Измените поиск или фильтры.') : showArchive ? $t('Архив заказов пуст') : $t('Заказов пока нет')"
+          :filtered="!!searchQuery || hasFilters"
+          :empty-text="showArchive ? $t('Архив заказов пуст') : $t('Заказов пока нет')"
           :pagination="store.pagination"
+          @reset="onReset"
           @select="(row) => (selected = selected && selected.id === row.id ? null : row)"
           @page="(p, perPage) => onRequest({ pagination: { page: p, rowsPerPage: perPage } })"
         >

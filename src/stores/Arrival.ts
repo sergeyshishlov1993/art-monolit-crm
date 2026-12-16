@@ -9,7 +9,6 @@ import type {
   ArrivalClearResponse,
   ArrivalCreateResponse,
   ArrivalDeleteResponse,
-  ArrivalListQuery,
   ArrivalListResponse,
   ArrivalTransferResponse,
   ArrivalUpdateResponse,
@@ -130,14 +129,9 @@ export const useArrival = defineStore("arrival", () => {
       console.error("ERROR", error);
     }
   }
-  async function fetchMaterialsData(search?: string) {
+  async function fetchMaterialsData() {
     try {
-      const params: ArrivalListQuery = {
-        search: search,
-      };
-      const response = await axios.get<ArrivalListResponse>(`${ApiUrl}/arrival`, {
-        params,
-      });
+      const response = await axios.get<ArrivalListResponse>(`${ApiUrl}/arrival`);
 
       rows.value = response.data.arrival;
     } catch (error) {

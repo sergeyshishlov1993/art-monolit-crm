@@ -12,13 +12,11 @@ import { useBulkEdit } from "@/composables/useBulkEdit";
 import BulkEdit from "@/components/Block/BulkEdit.vue";
 import { useArrivalTable } from "./composables/useArrivalTable";
 import { useArrivalActions } from "./composables/useArrivalActions";
-import { useArrivalFilters } from "./composables/useArrivalFilters";
 
 const { storeArrival, pagination } = useArrivalTable();
 const { clearTableArrival } = useArrivalActions();
-const { searchQuery } = useArrivalFilters();
 const edit = useBulkEdit(storeArrival, "arrival");
-const { selected, dirty } = edit;
+const { search, found, selected, dirty } = edit;
 
 const showAdd = ref(false);
 const addFields = storeArrival.columns.filter((c) => !["accountNumber", "createdAt", "delete"].includes(c.name));
@@ -34,7 +32,7 @@ const transfer = async () => {
 <template>
   <div class="page">
     <div class="page-header">
-      <SearchInput v-model="searchQuery" :placeholder="$t('Поиск по приходу')" />
+      <SearchInput v-model="search" :placeholder="$t('Поиск по приходу')" />
       <Button @click="showAdd = true"><Plus />{{ $t("Добавить") }}</Button>
     </div>
 
@@ -43,10 +41,12 @@ const transfer = async () => {
         v-model:selected="selected"
         :key="storeArrival.rows.length"
         v-model:pagination="pagination"
-        :rows="storeArrival.rows"
+        :rows="found"
         :columns="storeArrival.columns"
         row-key="id"
         :no-data-label="$t('Приход пуст')"
+        :filtered="!!search"
+        @reset="search = ''"
       >
         <template #body-cell-accountNumber="{ pageIndex }">{{ pageIndex + 1 }}</template>
 
@@ -75,7 +75,7 @@ const transfer = async () => {
 
     <div class="flex flex-wrap justify-end gap-2 border-t pt-4">
       <Button variant="ghost" class="text-destructive hover:text-destructive" @click="clearTableArrival()"><Eraser />{{ $t("Очистить") }}</Button>
-      <Button :disabled="!!dirty.length || !storeArrival.rows.length || transferring" @click="transfer">
+      <Button :disabled="!!dirty.length || !found.length || transferring" @click="transfer">
         <Loader2 v-if="transferring" class="animate-spin" /><PackagePlus v-else />{{ $t("Внести в склад") }}
       </Button>
     </div>

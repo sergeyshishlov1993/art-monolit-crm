@@ -10,7 +10,6 @@ import SearchInput from "@/components/base/SearchInput.vue";
 import AddItemDialog from "@/components/Block/AddItemDialog.vue";
 import { useBulkEdit } from "@/composables/useBulkEdit";
 import BulkEdit from "@/components/Block/BulkEdit.vue";
-import { useMaterialsFilters } from "./composables/useMaterialsFilters";
 import { useMaterialsActions } from "./composables/useMaterialsActions";
 import { useMaterialsPDF } from "./composables/useMaterialsPDF";
 import { useMaterialsTable } from "./composables/useMaterialsTable";
@@ -18,12 +17,11 @@ import { useMaterialsStoreInit } from "./composables/useMaterialsStoreInit";
 import type { MaterialTableRow } from "@/stores/Materials";
 import { dateLocale } from "@/i18n";
 
-const { searchQuery } = useMaterialsFilters();
 const { clearTableMaterials } = useMaterialsActions();
-const { generatePDF } = useMaterialsPDF();
 const { storeMaterials, pagination } = useMaterialsTable();
 const edit = useBulkEdit(storeMaterials, "materials");
-const { selected, dirty } = edit;
+const { search, found, selected, dirty } = edit;
+const { generatePDF } = useMaterialsPDF();
 
 useMaterialsStoreInit();
 
@@ -41,9 +39,9 @@ const transfer = async () => {
 <template>
   <div class="page">
     <div class="page-header">
-      <SearchInput v-model="searchQuery" :placeholder="$t('Поиск по материалам')" />
+      <SearchInput v-model="search" :placeholder="$t('Поиск по материалам')" />
       <div class="flex flex-wrap gap-2">
-        <Button variant="outline" @click="generatePDF"><FileDown />{{ $t("Сгенерировать PDF") }}</Button>
+        <Button variant="outline" @click="generatePDF(found as MaterialTableRow[])"><FileDown />{{ $t("Сгенерировать PDF") }}</Button>
         <Button @click="showAdd = true"><Plus />{{ $t("Добавить") }}</Button>
       </div>
     </div>
@@ -52,11 +50,13 @@ const transfer = async () => {
       <app-table
         v-model:selected="selected"
         v-model:pagination="pagination"
-        :rows="storeMaterials.rows"
+        :rows="found"
         :columns="storeMaterials.columns"
         row-key="id"
         :row-class="(row: MaterialTableRow) => row.isCreateMenedger && 'highlight-row'"
         :no-data-label="$t('Материалов пока нет')"
+        :filtered="!!search"
+        @reset="search = ''"
       >
         <template #body-cell-accountNumber="{ row, pageIndex }">
           <span class="flex items-center gap-2 whitespace-nowrap">
@@ -94,14 +94,14 @@ const transfer = async () => {
       <div class="flex items-baseline gap-2">
         <span class="text-muted-foreground">{{ $t("Общий вес") }}</span>
         <span class="text-success text-xl font-semibold tabular-nums">
-          {{ storeMaterials.calculateTotalWeight().toLocaleString(dateLocale) }} {{ $t("кг") }}
+          {{ storeMaterials.calculateTotalWeight(found as MaterialTableRow[]).toLocaleString(dateLocale) }} {{ $t("кг") }}
         </span>
       </div>
       <div class="flex flex-wrap gap-2">
         <Button variant="ghost" class="text-destructive hover:text-destructive" @click="clearTableMaterials()">
           <Eraser />{{ $t("Очистить") }}
         </Button>
-        <Button :disabled="!!dirty.length || !storeMaterials.rows.length || transferring" @click="transfer">
+        <Button :disabled="!!dirty.length || !found.length || transferring" @click="transfer">
           <Loader2 v-if="transferring" class="animate-spin" /><Truck v-else />{{ $t("Внести в приход") }}
         </Button>
       </div>

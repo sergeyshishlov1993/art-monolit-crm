@@ -11,12 +11,11 @@ import AddItemDialog from "@/components/Block/AddItemDialog.vue";
 import { useBulkEdit } from "@/composables/useBulkEdit";
 import BulkEdit from "@/components/Block/BulkEdit.vue";
 import { useWarehouseLogic } from "./composables/useWarehouseLogic";
-import { useWarehouseSearch } from "./composables/useWarehouseSearch";
 
 const { storeWarehouse } = useWarehouseLogic();
-const { searchQuery, pagination } = useWarehouseSearch();
-const edit = useBulkEdit(storeWarehouse, "warehouse");
-const { selected } = edit;
+const pagination = ref({ sortBy: "createdAt", descending: true, rowsPerPage: 10 });
+const edit = useBulkEdit(storeWarehouse, "warehouse", ["name", "length", "width", "thickness"]);
+const { search, found, selected } = edit;
 
 const showAdd = ref(false);
 const addFields = storeWarehouse.columns.filter((c) => !["accountNumber", "createdAt", "delete", "defective"].includes(c.name));
@@ -25,7 +24,7 @@ const addFields = storeWarehouse.columns.filter((c) => !["accountNumber", "creat
 <template>
   <div class="page">
     <div class="page-header">
-      <SearchInput v-model="searchQuery" :placeholder="$t('Поиск по складу')" />
+      <SearchInput v-model="search" :placeholder="$t('Поиск по складу')" />
       <Button @click="showAdd = true"><Plus />{{ $t("Добавить") }}</Button>
     </div>
 
@@ -33,10 +32,12 @@ const addFields = storeWarehouse.columns.filter((c) => !["accountNumber", "creat
       <app-table
         v-model:selected="selected"
         v-model:pagination="pagination"
-        :rows="storeWarehouse.rows"
+        :rows="found"
         :columns="storeWarehouse.columns"
         row-key="id"
         :no-data-label="$t('На складе пока пусто')"
+        :filtered="!!search"
+        @reset="search = ''"
       >
         <template #body-cell-accountNumber="{ pageIndex }">{{ pageIndex + 1 }}</template>
 

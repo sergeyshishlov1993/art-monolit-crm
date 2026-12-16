@@ -7,6 +7,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import DialogHead from "@/components/base/DialogHead.vue";
+import NothingFound from "@/components/base/NothingFound.vue";
 import SearchInput from "@/components/base/SearchInput.vue";
 import { CalendarDays } from "@/lib/icons";
 import { ApiUrl } from "@/services/api";
@@ -96,7 +97,8 @@ async function pick(o: Installation) {
             </span>
             <span v-if="o.installDate" class="text-muted-foreground shrink-0 text-xs">{{ $t("сейчас") }} {{ formatDay(o.installDate) }} {{ o.installTime }}</span>
           </button>
-          <p v-if="!orders.length && !loading" class="text-muted-foreground py-4 text-center text-sm">{{ search ? $t("Ничего не найдено") : $t("Активных заказов нет") }}</p>
+          <NothingFound v-if="!orders.length && !loading && search" class="py-4 text-sm" @reset="(search = ''), load()" />
+          <p v-else-if="!orders.length && !loading" class="text-muted-foreground py-4 text-center text-sm">{{ $t("Активных заказов нет") }}</p>
           <p v-if="orders.length === LIMIT" class="text-muted-foreground py-2 text-center text-xs">{{ $t("Показаны первые") }} {{ LIMIT }}: {{ $t("уточните поиск") }}</p>
         </div>
       </div>

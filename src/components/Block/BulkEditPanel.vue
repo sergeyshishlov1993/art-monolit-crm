@@ -17,6 +17,10 @@ const toggle = (id: string) => (opened.value = opened.value.includes(id) ? opene
 
 <template>
   <section class="flex flex-col overflow-hidden" :aria-label="$t('Правка позиций')">
+    <div class="flex items-center justify-between gap-2 border-b py-2 pr-2 pl-4">
+      <span class="text-sm">{{ $t("Выбрано:") }} <b class="font-semibold tabular-nums">{{ selectedRows.length }}</b></span>
+      <Button variant="ghost" size="sm" :disabled="busy" @click="selected = []"><X />{{ $t("Снять отметки") }}</Button>
+    </div>
     <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
       <article v-for="row in selectedRows" :key="row.id" class="border-b px-4 py-3">
         <div class="flex items-center gap-2">

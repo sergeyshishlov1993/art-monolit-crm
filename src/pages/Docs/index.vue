@@ -4,6 +4,7 @@ import { useWindowScroll } from "@vueuse/core";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
+import NothingFound from "@/components/base/NothingFound.vue";
 import SearchInput from "@/components/base/SearchInput.vue";
 import { ArrowUp, Book, Check, Code } from "@/lib/icons";
 import { usePermissionStore } from "@/stores/PermissionStore";
@@ -219,7 +220,7 @@ const textClass = "text-foreground/90 max-w-3xl text-[15px] leading-7 sm:text-ba
           </template>
         </template>
 
-        <p v-if="!toc.length && (tab === 'users' || api)" class="text-muted-foreground">{{ $t("Ничего не найдено") }}</p>
+        <NothingFound v-if="!toc.length && (tab === 'users' || api)" @reset="search = ''" />
       </article>
     </div>
 

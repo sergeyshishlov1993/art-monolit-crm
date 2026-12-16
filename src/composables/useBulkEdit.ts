@@ -18,6 +18,7 @@ interface EditableStore {
 const READONLY = ["accountNumber", "createdAt", "delete"];
 const REQUIRED = ["name", "length", "width", "thickness", "quantity"]; // как в окне «Добавить»
 const isEmpty = (v: unknown) => String(v ?? "").trim() === "";
+const plain = (v: unknown) => String(v ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 const same = (a: unknown, b: unknown) => String(a ?? "") === String(b ?? "");
 
 // Ошибка нового значения или null. Пределы те же, что на сервере.
@@ -31,8 +32,9 @@ export function fieldError(name: string, value: unknown) {
 const toSend = (name: string, value: unknown) => (isEmpty(value) ? null : name === "name" ? value : Number(value));
 
 // Правка строк в таблице и в блоке отмеченных: проверка, «сохранить все» и «отменить».
-// До сохранения правки только в этой вкладке (переживают перезагрузку и поиск); на сервер уходят лишь изменённые поля — чужой остаток не перезапишется.
-export function useBulkEdit(store: EditableStore, table: string) {
+// До сохранения правки только в этой вкладке (переживают перезагрузку); на сервер уходят лишь изменённые поля — чужой остаток не перезапишется.
+// searchBy — поля поиска: каждое слово должно найтись хотя бы в одном.
+export function useBulkEdit(store: EditableStore, table: string, searchBy = ["name"]) {
   const selected = useTableSession<string[]>(`checked:${table}`, []);
   const opened = useTableSession<string[]>(`opened:${table}`, []); // раскрытые карточки в блоке справа
   const drafts = useTableSession<Record<string, Record<string, any>>>(`edits:${table}`, {});
@@ -48,6 +50,15 @@ export function useBulkEdit(store: EditableStore, table: string) {
     if (!originals.has(toRaw(row))) originals.set(toRaw(row), { ...toRaw(row) });
   };
   const originalOf = (row: Row) => originals.get(toRaw(row)) ?? row; // строку не трогали — сравниваем с ней самой
+
+  // Поиск по загруженным строкам: отметки, правки и блок справа от него не зависят.
+  // По значениям до правки — строка не пропадает из-под рук, пока её меняют.
+  const search = ref("");
+  const found = computed(() => {
+    const words = plain(search.value).split(/\s+/).filter(Boolean);
+    return store.rows.filter((r) => words.every((w) => searchBy.some((name) => plain(originalOf(r)[name]).includes(w))));
+  });
+
   const isChanged = (row: Row, name: string) => !same(row[name], originalOf(row)[name]);
   const isDirty = (row: Row) => fields.value.some((f) => isChanged(row, f.name));
   // Изменённые поля строки, как введены
@@ -79,9 +90,7 @@ export function useBulkEdit(store: EditableStore, table: string) {
   watch(
     () => store.rows.map((r) => [r.id, editsOf(r)] as const),
     (rows) => {
-      const edited = rows.filter(([, edits]) => Object.keys(edits).length);
-      const loaded = new Set(rows.map(([id]) => id)); // правки строк, скрытых поиском, остаются
-      drafts.value = Object.fromEntries([...Object.entries(drafts.value).filter(([id]) => !loaded.has(id)), ...edited]);
+      drafts.value = Object.fromEntries(rows.filter(([, edits]) => Object.keys(edits).length));
     }
   );
   // Сняли отметку и поставили снова — карточка опять закрыта
@@ -116,6 +125,6 @@ export function useBulkEdit(store: EditableStore, table: string) {
     });
   };
 
-  return { selected, selectedRows, opened, busy, fields, dirty, savable, isDirty, hasErrors, stateOf, track, save, saveAll, cancel, removeSelected };
+  return { search, found, selected, selectedRows, opened, busy, fields, dirty, savable, isDirty, hasErrors, stateOf, track, save, saveAll, cancel, removeSelected };
 }
 export type BulkEdit = ReturnType<typeof useBulkEdit>;

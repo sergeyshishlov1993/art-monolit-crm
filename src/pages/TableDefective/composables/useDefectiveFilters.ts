@@ -16,8 +16,14 @@ export function useDefectiveFilters() {
     await storeDefective.getDefectiveData(query);
   }
 
+  // Сразу, без задержки поиска
+  const reset = () => {
+    searchQuery.value = "";
+    fetchSearchResults();
+  };
+
   return {
     searchQuery,
-    fetchSearchResults,
+    reset,
   };
 }

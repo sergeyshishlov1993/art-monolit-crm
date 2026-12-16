@@ -3,6 +3,7 @@ import { computed } from "vue";
 import { ChevronDown, ChevronLeft, ChevronRight, Inbox } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import NothingFound from "@/components/base/NothingFound.vue";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSmoothLoading } from "@/composables/useSmoothLoading";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -26,11 +27,13 @@ const props = defineProps<{
   selected?: T | null;
   loading: boolean;
   emptyText: string;
+  /** включён поиск или фильтр: пустой список — «Ничего не найдено» и кнопка сброса */
+  filtered?: boolean;
   pagination: Pagination;
   /** какие строки можно отметить (по умолчанию все) */
   checkable?: (row: T) => boolean;
 }>();
-const emit = defineEmits<{ select: [row: T]; page: [page: number, perPage: number] }>();
+const emit = defineEmits<{ select: [row: T]; page: [page: number, perPage: number]; reset: [] }>();
 // Ключи отмеченных строк. Передан — слева появляются галочки
 const checked = defineModel<(string | number)[]>("checked");
 defineSlots<{ cell: (p: { row: T; col: ListColumn; index: number }) => unknown }>();
@@ -54,7 +57,7 @@ const showSkeleton = useSmoothLoading(() => props.loading);
 
 <template>
   <div class="flex flex-col gap-4">
-    <div class="relative">
+    <div class="@container relative">
       <div v-if="loading && rows.length && !showSkeleton" class="loading-line" aria-hidden="true" />
       <Table class="list-table border-separate border-spacing-0">
         <TableHeader>
@@ -94,9 +97,11 @@ const showSkeleton = useSmoothLoading(() => props.loading);
 
           <TableRow v-else-if="!rows.length" class="hover:bg-transparent">
             <TableCell :colspan="columns.length + (checked ? 1 : 0)" class="h-48 text-center">
-              <div class="text-muted-foreground flex flex-col items-center gap-2">
+              <!-- по центру видимой части: таблица бывает шире экрана -->
+              <div class="text-muted-foreground sticky left-2 flex w-[calc(100cqw-1rem)] flex-col items-center gap-2">
                 <Inbox class="size-8 opacity-60" />
-                {{ emptyText }}
+                <NothingFound v-if="filtered" @reset="emit('reset')" />
+                <template v-else>{{ emptyText }}</template>
               </div>
             </TableCell>
           </TableRow>

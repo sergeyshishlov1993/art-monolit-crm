@@ -38,6 +38,8 @@
       :columns="columns"
       :loading="loading"
       :no-data-label="$t('Заявок нет')"
+      :filtered="!!search || status !== 'ALL'"
+      @reset="onReset"
       @request="
         ({ pagination: p }: { pagination: TablePagination }) => load(p.page)
       "
@@ -256,6 +258,11 @@ async function load(page = pagination.value.page ?? 1) {
   }
 }
 const onSearch = useDebounceFn(() => load(1), 350);
+const onReset = () => {
+  search.value = "";
+  status.value = "ALL";
+  load(1);
+};
 
 async function save(
   row: SiteLeadRow,

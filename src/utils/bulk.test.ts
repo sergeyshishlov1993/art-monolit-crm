@@ -34,8 +34,6 @@ describe("useBulkEdit", () => {
     edit.track(store.rows[0]);
     store.rows[0].price = "55.5";
     await nextTick();
-    store.rows = []; // поиск ничего не нашёл
-    await nextTick();
     store.rows = fresh();
     await nextTick();
     expect(store.rows[0].price).toBe("55.5");
@@ -45,6 +43,19 @@ describe("useBulkEdit", () => {
     store.rows = fresh();
     await nextTick();
     expect([store.rows[0].price, edit.dirty.value.length]).toEqual(["70", 0]);
+  });
+
+  it("поиск не снимает отметки и не прячет строку, которую правят", () => {
+    const { store, edit } = setup();
+    edit.selected.value = ["a"];
+    edit.search.value = "  B ";
+    expect(edit.found.value.map((r) => r.id)).toEqual(["b"]);
+    expect(edit.selectedRows.value.map((r) => r.id)).toEqual(["a"]);
+    edit.track(store.rows[1]);
+    store.rows[1].name = "новое";
+    expect(edit.found.value.map((r) => r.id)).toEqual(["b"]);
+    edit.search.value = "нет такого";
+    expect(edit.found.value).toEqual([]);
   });
 
   it("шлёт только изменённые поля, берёт остаток с сервера, неудачные оставляет отмеченными", async () => {

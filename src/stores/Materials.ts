@@ -9,7 +9,6 @@ import type {
   MaterialCreateResponse,
   MaterialDeleteResponse,
   MaterialsClearResponse,
-  MaterialsListQuery,
   MaterialsListResponse,
   MaterialsTransferResponse,
   MaterialUpdateResponse,
@@ -112,8 +111,8 @@ export const useMaterials = defineStore("materials", () => {
 
     return `${day}.${month}.${year}`;
   }
-  function calculateTotalWeight() {
-    return rows.value.reduce((total, row) => {
+  function calculateTotalWeight(list: MaterialTableRow[]) {
+    return list.reduce((total, row) => {
       // null и число тоже уходят в parseFloat/parseInt: NaN → 0, как и раньше
       const weight = parseFloat(row.weight as string) || 0;
       const count = parseInt(String(row.quantity), 10) || 0;
@@ -130,14 +129,9 @@ export const useMaterials = defineStore("materials", () => {
       console.error("ERROR", error);
     }
   }
-  async function fetchMaterialsData(search?: string) {
+  async function fetchMaterialsData() {
     try {
-      const params: MaterialsListQuery = {
-        search: search,
-      };
-      const response = await axios.get<MaterialsListResponse>(`${ApiUrl}/materials`, {
-        params,
-      });
+      const response = await axios.get<MaterialsListResponse>(`${ApiUrl}/materials`);
 
       rows.value = response.data.materials;
     } catch (error) {

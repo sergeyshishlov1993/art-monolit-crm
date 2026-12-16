@@ -8,7 +8,6 @@ import type {
   Warehouse,
   WarehouseCreateResponse,
   WarehouseDeleteResponse,
-  WarehouseListQuery,
   WarehouseListResponse,
   WarehouseUpdateResponse,
 } from "@/types/api";
@@ -146,14 +145,9 @@ export const useWarehouse = defineStore("warehouse", () => {
       console.error("Ошибка удаления:", error);
     }
   }
-  async function getWarehouseData(search?: string) {
+  async function getWarehouseData() {
     try {
-      const params: WarehouseListQuery = {
-        search: search,
-      };
-      const response = await axios.get<WarehouseListResponse>(`${ApiUrl}/warehouse`, {
-        params,
-      });
+      const response = await axios.get<WarehouseListResponse>(`${ApiUrl}/warehouse`);
 
       rows.value = response.data.warehouse;
     } catch (error) {

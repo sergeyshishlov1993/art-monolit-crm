@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useId } from "vue";
-import { ChevronDown, ChevronRight, Loader2, Save, X } from "@/lib/icons";
+import type { Component } from "vue";
+import { ChevronDown, Loader2, Save, X } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -8,7 +9,7 @@ import IconButton from "@/components/base/IconButton.vue";
 import type { BulkEdit } from "@/composables/useBulkEdit";
 
 // Отмеченные позиции: добавляются закрытыми, по клику раскрываются все поля. Под изменённым полем — зелёное «Было: …» или красная ошибка.
-const props = defineProps<{ edit: BulkEdit; collapsible?: boolean }>();
+const props = defineProps<{ edit: BulkEdit; collapseIcon?: Component; collapseLabel?: string }>();
 const emit = defineEmits<{ collapse: [] }>();
 const { selected, selectedRows, opened, busy, fields, dirty, savable, stateOf, isDirty, hasErrors, track, saveAll, cancel } = props.edit;
 
@@ -19,9 +20,9 @@ const toggle = (id: string) => (opened.value = opened.value.includes(id) ? opene
 <template>
   <section class="flex flex-col overflow-hidden" :aria-label="$t('Правка позиций')">
     <div class="flex items-center justify-between gap-2 border-b py-2 pr-2 pl-4">
-      <IconButton v-if="collapsible" :icon="ChevronRight" :label="$t('Свернуть')" class="-ml-2" @click="emit('collapse')" />
+      <IconButton v-if="collapseIcon && collapseLabel" :icon="collapseIcon" :label="collapseLabel" class="bg-secondary border-border -ml-1 border" @click="emit('collapse')" />
       <span class="mr-auto text-sm">{{ $t("Выбрано:") }} <b class="font-semibold tabular-nums">{{ selectedRows.length }}</b></span>
-      <Button variant="ghost" size="sm" :disabled="busy" @click="selected = []"><X />{{ $t("Снять отметки") }}</Button>
+      <Button variant="ghost" size="sm" :disabled="busy" @click="selected = []"><X />{{ $t("Снять все") }}</Button>
     </div>
     <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
       <article v-for="row in selectedRows" :key="row.id" class="border-b px-4 py-3">

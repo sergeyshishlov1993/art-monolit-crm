@@ -1,0 +1,77 @@
+<script setup lang="ts">
+import { ref, useId } from "vue";
+import { ChevronDown, Loader2, Save, X } from "@/lib/icons";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import IconButton from "@/components/base/IconButton.vue";
+import type { BulkEdit } from "@/composables/useBulkEdit";
+
+// Отмеченные позиции: у каждой все её поля. Под изменённым полем — зелёное «Было: …» или красная ошибка.
+const props = defineProps<{ edit: BulkEdit }>();
+const { selected, selectedRows, busy, fields, dirty, savable, stateOf, isDirty, hasErrors, track, saveAll, cancel } = props.edit;
+
+const uid = useId();
+const collapsed = ref<string[]>([]);
+const toggle = (id: string) =>
+  (collapsed.value = collapsed.value.includes(id) ? collapsed.value.filter((x) => x !== id) : [...collapsed.value, id]);
+</script>
+
+<template>
+  <section class="flex flex-col overflow-hidden" :aria-label="$t('Правка позиций')">
+    <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
+      <article v-for="row in selectedRows" :key="row.id" class="border-b px-4 py-3">
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            class="focus-visible:ring-ring/50 flex min-w-0 flex-1 items-center gap-2 rounded-lg py-1 text-left outline-none focus-visible:ring-3"
+            :aria-expanded="!collapsed.includes(row.id)"
+            :aria-controls="`${uid}-${row.id}`"
+            @click="toggle(row.id)"
+          >
+            <ChevronDown class="size-4 shrink-0 transition-transform" :class="collapsed.includes(row.id) && '-rotate-90'" />
+            <span class="min-w-0">
+              <span class="block truncate font-medium">{{ row.name || $t("без названия") }}</span>
+              <span class="text-muted-foreground block text-xs tabular-nums">{{ row.length }}×{{ row.width }}×{{ row.thickness }}</span>
+            </span>
+            <span v-if="hasErrors(row)" class="text-destructive ml-auto shrink-0 text-xs">{{ $t("Есть ошибки") }}</span>
+            <span v-else-if="isDirty(row)" class="text-success ml-auto shrink-0 text-xs">{{ $t("Изменено") }}</span>
+          </button>
+          <IconButton :icon="X" :label="$t('Убрать из блока')" :disabled="busy" @click="selected = selected.filter((id) => id !== row.id)" />
+        </div>
+
+        <div v-if="!collapsed.includes(row.id)" :id="`${uid}-${row.id}`" class="mt-2 grid grid-cols-2 gap-x-3 gap-y-2.5">
+          <div v-for="f in fields" :key="f.name" class="flex min-w-0 flex-col gap-1" :class="f.name === 'name' && 'col-span-2'">
+            <Label :for="`${uid}-${row.id}-${f.name}`" class="text-muted-foreground text-xs">{{ f.label }}</Label>
+            <Input
+              :id="`${uid}-${row.id}-${f.name}`"
+              v-model="row[f.name]"
+              v-numeric="f.name !== 'name'"
+              :inputmode="f.name === 'name' ? 'text' : 'decimal'"
+              :class="stateOf(row, f.name)?.ok && 'border-success'"
+              :aria-invalid="stateOf(row, f.name)?.ok === false || undefined"
+              :aria-describedby="`${uid}-${row.id}-${f.name}-msg`"
+              @focus="track(row)"
+            />
+            <p
+              :id="`${uid}-${row.id}-${f.name}-msg`"
+              class="text-xs break-words empty:hidden"
+              :class="stateOf(row, f.name)?.ok ? 'text-success' : 'text-destructive'"
+              aria-live="polite"
+            >{{ stateOf(row, f.name)?.text }}</p>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <footer class="flex flex-wrap items-center justify-end gap-2 border-t px-4 py-3">
+      <p v-if="dirty.length > savable.length" class="text-destructive w-full text-xs" aria-live="polite">
+        {{ $t("С ошибками: {0}. Эти позиции не сохранятся, пока не исправите.", [dirty.length - savable.length]) }}
+      </p>
+      <Button variant="ghost" size="sm" :disabled="busy || !dirty.length" @click="cancel">{{ $t("Отменить") }}</Button>
+      <Button size="sm" :disabled="busy || !savable.length" @click="saveAll">
+        <Loader2 v-if="busy" class="animate-spin" /><Save v-else />{{ $t("Сохранить все ({0})", [savable.length]) }}
+      </Button>
+    </footer>
+  </section>
+</template>

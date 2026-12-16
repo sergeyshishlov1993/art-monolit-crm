@@ -1,0 +1,55 @@
+<script setup lang="ts">
+import { computed, ref, watch } from "vue";
+import { useMediaQuery } from "@vueuse/core";
+import { FilePen, Loader2, Save, Trash2 } from "@/lib/icons";
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import BulkBar from "@/components/base/BulkBar.vue";
+import BulkEditPanel from "@/components/Block/BulkEditPanel.vue";
+import type { BulkEdit } from "@/composables/useBulkEdit";
+
+// Массовая правка склада, материалов и прихода. В слоте — таблица; отмеченные позиции раскрываются в блоке справа,
+// на узком экране блок открывается поверх по кнопке «Править». Блок и ячейки таблицы правят одни и те же строки.
+const props = defineProps<{ edit: BulkEdit }>();
+const { selected, selectedRows, busy, dirty, savable, saveAll, cancel, removeSelected } = props.edit;
+
+const wide = useMediaQuery("(min-width: 1280px)");
+const inline = computed(() => wide.value && selectedRows.value.length > 0);
+const sheet = ref(false);
+watch([wide, () => selectedRows.value.length], ([isWide, count]) => {
+  if (isWide || !count) sheet.value = false;
+});
+</script>
+
+<template>
+  <BulkBar :count="selectedRows.length" :busy="busy" @clear="selected = []">
+    <Button v-if="!wide" variant="outline" size="sm" @click="sheet = true"><FilePen />{{ $t("Править") }}</Button>
+    <Button variant="ghost" size="sm" class="text-destructive hover:text-destructive" :disabled="busy" @click="removeSelected"><Trash2 />{{ $t("Удалить") }}</Button>
+  </BulkBar>
+
+  <!-- Правки прямо в таблице; когда блок открыт, эти же кнопки — внизу блока -->
+  <div v-if="dirty.length && !inline" class="flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2" role="region" :aria-label="$t('Несохранённые правки')">
+    <span class="mr-auto text-sm">{{ $t("Правки ещё не сохранены") }}</span>
+    <Button variant="ghost" size="sm" :disabled="busy" @click="cancel">{{ $t("Отменить") }}</Button>
+    <Button size="sm" :disabled="busy || !savable.length" @click="saveAll">
+      <Loader2 v-if="busy" class="animate-spin" /><Save v-else />{{ $t("Сохранить все ({0})", [savable.length]) }}
+    </Button>
+  </div>
+
+  <div
+    class="grid transition-[grid-template-columns,column-gap] duration-300 ease-out"
+    :class="!wide ? 'grid-cols-1' : inline ? 'grid-cols-[minmax(0,1fr)_400px] gap-x-6' : 'grid-cols-[minmax(0,1fr)_0px] gap-x-0'"
+  >
+    <div class="min-w-0"><slot /></div>
+    <transition name="panel">
+      <BulkEditPanel v-if="inline" :edit="edit" class="sticky top-6 max-h-[calc(100vh-290px)] min-h-[320px] w-[400px] self-start rounded-2xl border" />
+    </transition>
+  </div>
+
+  <Sheet v-if="!wide" v-model:open="sheet">
+    <SheetContent side="right" class="w-full gap-0 border-0 p-0 sm:max-w-[440px]">
+      <SheetTitle class="p-4 pr-12 text-base font-semibold">{{ $t("Правка позиций") }}</SheetTitle>
+      <BulkEditPanel :edit="edit" class="min-h-0 flex-1" />
+    </SheetContent>
+  </Sheet>
+</template>

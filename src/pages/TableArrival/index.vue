@@ -9,7 +9,7 @@ import { confirmDelete } from "@/services/confirm";
 import SearchInput from "@/components/base/SearchInput.vue";
 import AddItemDialog from "@/components/Block/AddItemDialog.vue";
 import { useBulkEdit } from "@/composables/useBulkEdit";
-import BulkEditBar from "@/components/Block/BulkEditBar.vue";
+import BulkEdit from "@/components/Block/BulkEdit.vue";
 import { useArrivalTable } from "./composables/useArrivalTable";
 import { useArrivalActions } from "./composables/useArrivalActions";
 import { useArrivalFilters } from "./composables/useArrivalFilters";
@@ -38,39 +38,41 @@ const transfer = async () => {
       <Button @click="showAdd = true"><Plus />{{ $t("Добавить") }}</Button>
     </div>
 
-    <BulkEditBar :edit="edit" />
+    <BulkEdit :edit="edit">
+      <app-table
+        v-model:selected="selected"
+        :key="storeArrival.rows.length"
+        v-model:pagination="pagination"
+        :rows="storeArrival.rows"
+        :columns="storeArrival.columns"
+        row-key="id"
+        :no-data-label="$t('Приход пуст')"
+      >
+        <template #body-cell-accountNumber="{ pageIndex }">{{ pageIndex + 1 }}</template>
 
-    <app-table
-      v-model:selected="selected"
-      :key="storeArrival.rows.length"
-      v-model:pagination="pagination"
-      :rows="storeArrival.rows"
-      :columns="storeArrival.columns"
-      row-key="id"
-      :no-data-label="$t('Приход пуст')"
-    >
-      <template #body-cell-accountNumber="{ pageIndex }">{{ pageIndex + 1 }}</template>
+        <template #body-cell-createdAt="{ row }">{{ storeArrival.formatDate(row.createdAt) }}</template>
 
-      <template #body-cell-createdAt="{ row }">{{ storeArrival.formatDate(row.createdAt) }}</template>
+        <template #body-cell="{ row, col }">
+          <Input
+            v-model="row[col.name]"
+            v-numeric="col.name !== 'name'"
+            class="cell-input min-w-20"
+            :aria-label="col.label"
+            :aria-invalid="edit.stateOf(row, col.name)?.ok === false || undefined"
+            :title="edit.stateOf(row, col.name)?.text"
+            @keypress="allowOnlyNumbers($event, col.name)"
+            @focus="edit.track(row)"
+          />
+        </template>
 
-      <template #body-cell="{ row, col }">
-        <Input
-          v-model.number="row[col.name]"
-          v-numeric="col.name !== 'name'"
-          class="cell-input min-w-20"
-          :aria-label="col.label"
-          @keypress="allowOnlyNumbers($event, col.name)"
-          @focus="edit.track(row)"
-        />
-      </template>
-
-      <template #body-cell-delete="{ row }">
-        <div class="flex items-center gap-1">
-          <SaveButton :changed="edit.isDirty(row) && !edit.busy.value" @click="edit.save([row])" />
-          <IconButton :icon="Trash2" :label="$t('Удалить')" danger @click="confirmDelete($t('Удалить «{0}»?', [row.name || $t('строку')]), () => storeArrival.handleDelete(row))" />
-        </div>
-      </template>
-    </app-table>
+        <template #body-cell-delete="{ row }">
+          <div class="flex items-center gap-1">
+            <SaveButton :changed="edit.isDirty(row) && !edit.hasErrors(row) && !edit.busy.value" @click="edit.save([row])" />
+            <IconButton :icon="Trash2" :label="$t('Удалить')" danger @click="confirmDelete($t('Удалить «{0}»?', [row.name || $t('строку')]), () => storeArrival.handleDelete(row))" />
+          </div>
+        </template>
+      </app-table>
+    </BulkEdit>
 
     <div class="flex flex-wrap justify-end gap-2 border-t pt-4">
       <Button variant="ghost" class="text-destructive hover:text-destructive" @click="clearTableArrival()"><Eraser />{{ $t("Очистить") }}</Button>

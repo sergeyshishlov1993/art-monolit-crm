@@ -122,6 +122,9 @@ html:not(.dark) body::before {
   border-color: var(--ring) !important;
   background: var(--secondary) !important;
 }
+.cell-input[aria-invalid="true"] {
+  border-color: var(--destructive) !important;
+}
 
 /* Статусы заказа: у каждого свой цвет (--pill), плашка — тон этого цвета, как в референсе */
 .status-default,

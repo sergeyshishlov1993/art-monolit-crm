@@ -1,17 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { reactive } from "vue";
-import { addPercent, runBulk } from "./bulk";
-import { useBulkEdit } from "@/composables/useBulkEdit";
-
-describe("addPercent", () => {
-  it("округляет до гривны, пустую цену не трогает", () => {
-    expect(addPercent("1000.5", 10)).toBe(1101);
-    expect(addPercent(110, -5)).toBe(105);
-    expect(addPercent(150, 15)).toBe(173); // 172.5
-    expect(addPercent("", 10)).toBe("");
-    expect(addPercent(null, 10)).toBe(null);
-  });
-});
+import { runBulk } from "./bulk";
+import { fieldError, useBulkEdit } from "@/composables/useBulkEdit";
 
 it("runBulk: ошибка одной строки не останавливает остальные", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -41,25 +31,36 @@ describe("useBulkEdit", () => {
   it("шлёт только изменённые поля, берёт остаток с сервера, неудачные оставляет отмеченными", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const { store, saveRow, edit } = setup();
-    edit.selected.value = ["a", "c"];
-    edit.changePrices(10);
-    expect(edit.dirty.value.map((r) => r.id)).toEqual(["a", "c"]);
+    edit.selected.value = ["a", "b", "c"];
+    for (const row of store.rows) edit.track(row);
+    Object.assign(store.rows[0], { price: "55", priceM2: "" });
+    Object.assign(store.rows[1], { name: "3D стела", quantity: "" });
+    store.rows[2].price = "60";
+    expect(edit.stateOf(store.rows[0], "price")).toMatchObject({ ok: true, text: "Было: 50" });
+    expect(edit.stateOf(store.rows[0], "name")).toBe(null);
+    expect(edit.savable.value.map((r) => r.id)).toEqual(["a", "c"]);
     await edit.saveAll();
-    expect(saveRow.mock.calls[0]).toEqual(["a", { priceM2: 110, price: 55 }]);
+    expect(saveRow.mock.calls).toEqual([["a", { priceM2: null, price: 55 }], ["c", { price: 60 }]]);
     expect(store.rows[0].quantity).toBe(7);
-    expect(edit.selected.value).toEqual(["c"]);
-    expect(edit.dirty.value.map((r) => r.id)).toEqual(["c"]);
+    expect(edit.selected.value).toEqual(["b", "c"]); // ошибка в поле и отказ сервера
   });
 
   it("«Отменить» возвращает значения, фокус без правки — не правка", () => {
     const { store, edit } = setup();
     edit.track(store.rows[1]);
     expect(edit.dirty.value).toHaveLength(0);
-    edit.selected.value = ["b"];
-    edit.setField("name", "новое");
+    store.rows[1].name = "новое";
     expect(edit.dirty.value).toHaveLength(1);
     edit.cancel();
     expect(store.rows[1].name).toBe("b");
     expect(edit.dirty.value).toHaveLength(0);
   });
+});
+
+it("fieldError: обязательные поля, числа, предел заработка", () => {
+  expect(fieldError("quantity", "")).toBe("Обязательное поле");
+  expect(fieldError("price", "")).toBe(null);
+  expect(fieldError("name", "3D стела")).toBe(null);
+  expect([0, "8.5", "-1", "8.", "abc"].map((v) => !!fieldError("length", v))).toEqual([false, false, true, true, true]);
+  expect([1000, 1001].map((v) => !!fieldError("earnings", v))).toEqual([false, true]);
 });

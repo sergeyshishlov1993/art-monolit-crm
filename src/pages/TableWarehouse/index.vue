@@ -9,7 +9,7 @@ import { confirmDelete } from "@/services/confirm";
 import SearchInput from "@/components/base/SearchInput.vue";
 import AddItemDialog from "@/components/Block/AddItemDialog.vue";
 import { useBulkEdit } from "@/composables/useBulkEdit";
-import BulkEditBar from "@/components/Block/BulkEditBar.vue";
+import BulkEdit from "@/components/Block/BulkEdit.vue";
 import { useWarehouseLogic } from "./composables/useWarehouseLogic";
 import { useWarehouseSearch } from "./composables/useWarehouseSearch";
 import { allowOnlyNumbers } from "./composables/useWarehouseInputs";
@@ -30,38 +30,40 @@ const addFields = storeWarehouse.columns.filter((c) => !["accountNumber", "creat
       <Button @click="showAdd = true"><Plus />{{ $t("Добавить") }}</Button>
     </div>
 
-    <BulkEditBar :edit="edit" />
+    <BulkEdit :edit="edit">
+      <app-table
+        v-model:selected="selected"
+        v-model:pagination="pagination"
+        :rows="storeWarehouse.rows"
+        :columns="storeWarehouse.columns"
+        row-key="id"
+        :no-data-label="$t('На складе пока пусто')"
+      >
+        <template #body-cell-accountNumber="{ pageIndex }">{{ pageIndex + 1 }}</template>
 
-    <app-table
-      v-model:selected="selected"
-      v-model:pagination="pagination"
-      :rows="storeWarehouse.rows"
-      :columns="storeWarehouse.columns"
-      row-key="id"
-      :no-data-label="$t('На складе пока пусто')"
-    >
-      <template #body-cell-accountNumber="{ pageIndex }">{{ pageIndex + 1 }}</template>
+        <template #body-cell-createdAt="{ row }">{{ storeWarehouse.formatDate(row.createdAt) }}</template>
 
-      <template #body-cell-createdAt="{ row }">{{ storeWarehouse.formatDate(row.createdAt) }}</template>
+        <template #body-cell="{ row, col }">
+          <Input
+            v-model="row[col.name]"
+            v-numeric="col.name !== 'name'"
+            class="cell-input min-w-20"
+            :aria-label="col.label"
+            :aria-invalid="edit.stateOf(row, col.name)?.ok === false || undefined"
+            :title="edit.stateOf(row, col.name)?.text"
+            @focus="edit.track(row)"
+            @keypress="allowOnlyNumbers($event, col.name)"
+          />
+        </template>
 
-      <template #body-cell="{ row, col }">
-        <Input
-          v-model.number="row[col.name]"
-          v-numeric="col.name !== 'name'"
-          class="cell-input min-w-20"
-          :aria-label="col.label"
-          @focus="edit.track(row)"
-          @keypress="allowOnlyNumbers($event, col.name)"
-        />
-      </template>
-
-      <template #body-cell-delete="{ row }">
-        <div class="flex items-center gap-1">
-          <SaveButton :changed="edit.isDirty(row) && !edit.busy.value" @click="edit.save([row])" />
-          <IconButton :icon="Trash2" :label="$t('Удалить')" danger @click="confirmDelete($t('Удалить «{0}»?', [row.name || $t('строку')]), () => storeWarehouse.handleDelete(row))" />
-        </div>
-      </template>
-    </app-table>
+        <template #body-cell-delete="{ row }">
+          <div class="flex items-center gap-1">
+            <SaveButton :changed="edit.isDirty(row) && !edit.hasErrors(row) && !edit.busy.value" @click="edit.save([row])" />
+            <IconButton :icon="Trash2" :label="$t('Удалить')" danger @click="confirmDelete($t('Удалить «{0}»?', [row.name || $t('строку')]), () => storeWarehouse.handleDelete(row))" />
+          </div>
+        </template>
+      </app-table>
+    </BulkEdit>
 
     <AddItemDialog
       v-model="showAdd"

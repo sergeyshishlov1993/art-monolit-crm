@@ -1,6 +1,5 @@
 import { toast } from "vue-sonner";
 import { tr } from "@/i18n";
-import { toNumber } from "@/utils/money";
 
 // Одно действие по многим строкам: запросы по очереди, ошибка одной строки не останавливает остальные.
 // Возвращает строки, с которыми не получилось (причину показывает общий перехватчик axios).
@@ -21,7 +20,3 @@ export async function runBulk<T>(rows: T[], action: (row: T) => Promise<unknown>
   } else if (ok) toast.success(done && ok === 1 ? done : tr("Готово: {0}", [ok]));
   return failed;
 }
-
-// Цена ± процент, до целой гривны. Пустая цена остаётся пустой.
-export const addPercent = (price: string | number | null | undefined, percent: number) =>
-  price === "" || price == null ? price : Math.round(Number(((toNumber(price) * (100 + percent)) / 100).toPrecision(12)));

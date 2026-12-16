@@ -1,7 +1,7 @@
 import { computed, ref, shallowReactive, toRaw } from "vue";
 import { confirmDelete } from "@/services/confirm";
 import type { TableColumn } from "@/types/table";
-import { addPercent, runBulk } from "@/utils/bulk";
+import { runBulk } from "@/utils/bulk";
 import { tr } from "@/i18n";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- ячейки читаются и пишутся по имени колонки */
@@ -15,9 +15,21 @@ interface EditableStore {
 }
 
 const READONLY = ["accountNumber", "createdAt", "delete"];
+const REQUIRED = ["name", "length", "width", "thickness", "quantity"]; // как в окне «Добавить»
+const isEmpty = (v: unknown) => String(v ?? "").trim() === "";
 const same = (a: unknown, b: unknown) => String(a ?? "") === String(b ?? "");
 
-// Правка строк в таблице: отметки, общие действия, «сохранить все» и «отменить».
+// Ошибка нового значения или null. Пределы те же, что на сервере.
+export function fieldError(name: string, value: unknown) {
+  if (isEmpty(value)) return REQUIRED.includes(name) ? tr("Обязательное поле") : null;
+  if (name === "name") return null;
+  if (!/^\d+(\.\d+)?$/.test(String(value).trim())) return tr("Нужно число, не меньше нуля");
+  return name === "earnings" && Number(value) > 1000 ? tr("Не больше {0}", [1000]) : null;
+}
+// На сервер число уходит числом, пустое — null
+const toSend = (name: string, value: unknown) => (isEmpty(value) ? null : name === "name" ? value : Number(value));
+
+// Правка строк в таблице и в блоке отмеченных: проверка, «сохранить все» и «отменить».
 // До сохранения правки только на экране; на сервер уходят лишь изменённые поля — чужой остаток не перезапишется.
 export function useBulkEdit(store: EditableStore) {
   const selected = ref<string[]>([]);
@@ -28,31 +40,26 @@ export function useBulkEdit(store: EditableStore) {
   const fields = computed(() => store.columns.filter((c) => !READONLY.includes(c.name)));
   const selectedRows = computed(() => store.rows.filter((r) => selected.value.includes(r.id)));
 
-  // Вызывается до первой правки строки (фокус в ячейке, общее действие)
+  // Вызывается до первой правки строки (фокус в поле)
   const track = (row: Row) => {
     if (!originals.has(toRaw(row))) originals.set(toRaw(row), { ...toRaw(row) });
   };
   const changesOf = (row: Row) => {
     const original = originals.get(toRaw(row));
     if (!original) return {};
-    return Object.fromEntries(fields.value.filter((f) => !same(row[f.name], original[f.name])).map((f) => [f.name, row[f.name]]));
+    return Object.fromEntries(fields.value.filter((f) => !same(row[f.name], original[f.name])).map((f) => [f.name, toSend(f.name, row[f.name])]));
   };
   const isDirty = (row: Row) => Object.keys(changesOf(row)).length > 0;
+  // Подпись под полем: null — не меняли, ok — новое верное значение, иначе ошибка
+  const stateOf = (row: Row, name: string) => {
+    const original = originals.get(toRaw(row));
+    if (!original || same(row[name], original[name])) return null;
+    const error = fieldError(name, row[name]);
+    return error ? { ok: false, text: error } : { ok: true, text: tr("Было: {0}", [isEmpty(original[name]) ? tr("пусто") : original[name]]) };
+  };
+  const hasErrors = (row: Row) => fields.value.some((f) => stateOf(row, f.name)?.ok === false);
   const dirty = computed(() => store.rows.filter(isDirty));
-
-  function setField(name: string, value: string | number) {
-    for (const row of selectedRows.value) {
-      track(row);
-      row[name] = value;
-    }
-  }
-  function changePrices(percent: number) {
-    for (const row of selectedRows.value) {
-      track(row);
-      row.priceM2 = addPercent(row.priceM2, percent);
-      row.price = addPercent(row.price, percent);
-    }
-  }
+  const savable = computed(() => dirty.value.filter((r) => !hasErrors(r)));
 
   async function saveRow(row: Row) {
     const changes = changesOf(row);
@@ -70,9 +77,10 @@ export function useBulkEdit(store: EditableStore) {
       busy.value = false;
     }
   }
-  // Несохранённые строки остаются отмеченными
+  // Отмеченными остаются строки, которые не сохранились: с ошибкой в поле или отказом сервера
   const saveAll = async () => {
-    selected.value = (await save(dirty.value)).map((r) => r.id);
+    const invalid = dirty.value.filter(hasErrors);
+    selected.value = [...invalid, ...(await save(savable.value))].map((r) => r.id);
   };
   function cancel() {
     for (const row of dirty.value) {
@@ -93,6 +101,6 @@ export function useBulkEdit(store: EditableStore) {
     });
   };
 
-  return { selected, selectedRows, busy, fields, dirty, isDirty, track, setField, changePrices, save, saveAll, cancel, removeSelected };
+  return { selected, selectedRows, busy, fields, dirty, savable, isDirty, hasErrors, stateOf, track, save, saveAll, cancel, removeSelected };
 }
 export type BulkEdit = ReturnType<typeof useBulkEdit>;

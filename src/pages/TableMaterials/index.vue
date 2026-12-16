@@ -9,7 +9,7 @@ import { confirmDelete } from "@/services/confirm";
 import SearchInput from "@/components/base/SearchInput.vue";
 import AddItemDialog from "@/components/Block/AddItemDialog.vue";
 import { useBulkEdit } from "@/composables/useBulkEdit";
-import BulkEditBar from "@/components/Block/BulkEditBar.vue";
+import BulkEdit from "@/components/Block/BulkEdit.vue";
 import { useMaterialsFilters } from "./composables/useMaterialsFilters";
 import { useMaterialsActions } from "./composables/useMaterialsActions";
 import { useMaterialsPDF } from "./composables/useMaterialsPDF";
@@ -48,46 +48,48 @@ const transfer = async () => {
       </div>
     </div>
 
-    <BulkEditBar :edit="edit" />
-
-    <app-table
-      v-model:selected="selected"
-      v-model:pagination="pagination"
-      :rows="storeMaterials.rows"
-      :columns="storeMaterials.columns"
-      row-key="id"
-      :row-class="(row: MaterialTableRow) => row.isCreateMenedger && 'highlight-row'"
-      :no-data-label="$t('Материалов пока нет')"
-    >
-      <template #body-cell-accountNumber="{ row, pageIndex }">
-        <span class="flex items-center gap-2 whitespace-nowrap">
-          {{ pageIndex + 1 }}
-          <span v-if="row.isCreateMenedger" class="bg-secondary text-muted-foreground rounded-full border px-2 py-0.5 text-[11px] font-medium">
-            {{ $t("Менеджер") }}
+    <BulkEdit :edit="edit">
+      <app-table
+        v-model:selected="selected"
+        v-model:pagination="pagination"
+        :rows="storeMaterials.rows"
+        :columns="storeMaterials.columns"
+        row-key="id"
+        :row-class="(row: MaterialTableRow) => row.isCreateMenedger && 'highlight-row'"
+        :no-data-label="$t('Материалов пока нет')"
+      >
+        <template #body-cell-accountNumber="{ row, pageIndex }">
+          <span class="flex items-center gap-2 whitespace-nowrap">
+            {{ pageIndex + 1 }}
+            <span v-if="row.isCreateMenedger" class="bg-secondary text-muted-foreground rounded-full border px-2 py-0.5 text-[11px] font-medium">
+              {{ $t("Менеджер") }}
+            </span>
           </span>
-        </span>
-      </template>
+        </template>
 
-      <template #body-cell="{ row, col }">
-        <Input
-          v-model.number="row[col.name]"
-          v-numeric="col.name !== 'name'"
-          class="cell-input min-w-20"
-          :aria-label="col.label"
-          @keypress="allowOnlyNumbers($event, col.name)"
-          @focus="edit.track(row)"
-        />
-      </template>
+        <template #body-cell="{ row, col }">
+          <Input
+            v-model="row[col.name]"
+            v-numeric="col.name !== 'name'"
+            class="cell-input min-w-20"
+            :aria-label="col.label"
+            :aria-invalid="edit.stateOf(row, col.name)?.ok === false || undefined"
+            :title="edit.stateOf(row, col.name)?.text"
+            @keypress="allowOnlyNumbers($event, col.name)"
+            @focus="edit.track(row)"
+          />
+        </template>
 
-      <template #body-cell-createdAt="{ row }">{{ storeMaterials.formatDate(row.createdAt) }}</template>
+        <template #body-cell-createdAt="{ row }">{{ storeMaterials.formatDate(row.createdAt) }}</template>
 
-      <template #body-cell-delete="{ row }">
-        <div class="flex items-center gap-1">
-          <SaveButton :changed="edit.isDirty(row) && !edit.busy.value" @click="edit.save([row])" />
-          <IconButton :icon="Trash2" :label="$t('Удалить')" danger @click="confirmDelete($t('Удалить материал «{0}»?', [row.name || $t('без названия')]), () => storeMaterials.handleDelete(row))" />
-        </div>
-      </template>
-    </app-table>
+        <template #body-cell-delete="{ row }">
+          <div class="flex items-center gap-1">
+            <SaveButton :changed="edit.isDirty(row) && !edit.hasErrors(row) && !edit.busy.value" @click="edit.save([row])" />
+            <IconButton :icon="Trash2" :label="$t('Удалить')" danger @click="confirmDelete($t('Удалить материал «{0}»?', [row.name || $t('без названия')]), () => storeMaterials.handleDelete(row))" />
+          </div>
+        </template>
+      </app-table>
+    </BulkEdit>
 
     <div class="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
       <div class="flex items-baseline gap-2">

@@ -108,18 +108,6 @@ function addSelectedValue(val: TabRow) {
   data.value = props.rows!;
   saveState();
 }
-function allowOnlyNumbers(event: KeyboardEvent) {
-  const charCode = event.which ? event.which : event.keyCode;
-
-  if (
-    charCode !== 8 &&
-    charCode !== 9 &&
-    charCode !== 13 &&
-    (charCode < 48 || charCode > 57)
-  ) {
-    event.preventDefault();
-  }
-}
 // val — поля TheModalWindow (событие create)
 function createCell(val: TabRow, state: boolean, id: string | undefined) {
   const idx = data.value.findIndex((el) => el.id === id);
@@ -205,7 +193,6 @@ onMounted(() => {
           class="cell-input min-w-24"
           :aria-label="col.label"
           @update:model-value="emitValue(row, col.name, row.id)"
-          @keypress="allowOnlyNumbers"
         />
       </template>
 

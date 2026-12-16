@@ -156,18 +156,6 @@ function addSelectedValue(val: TabRow) {
 
   calcTotalPrice();
 }
-function allowOnlyNumbers(event: KeyboardEvent) {
-  const charCode = event.which ? event.which : event.keyCode;
-
-  if (
-    charCode !== 8 &&
-    charCode !== 9 &&
-    charCode !== 13 &&
-    (charCode < 48 || charCode > 57)
-  ) {
-    event.preventDefault();
-  }
-}
 function emitValue(row: TabRow, fieldName: string, id: string) {
   emit("updateInput", "rowsWorks", id, row, fieldName);
   saveState();
@@ -294,7 +282,6 @@ onMounted(() => {
                   v-numeric
                   class="cell-input min-w-24"
                   :aria-label="$t('Цена')"
-                  @keypress="allowOnlyNumbers"
                   @update:model-value="emitValue(row, 'price', row.id)"
                 />
               </TableCell>

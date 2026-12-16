@@ -109,18 +109,6 @@ function addSelectedValue(val: TabRow) {
   calcTotalPrice();
 }
 
-function allowOnlyNumbers(event: KeyboardEvent) {
-  const charCode = event.which ? event.which : event.keyCode;
-  if (
-    charCode !== 8 &&
-    charCode !== 9 &&
-    charCode !== 13 &&
-    (charCode < 48 || charCode > 57)
-  ) {
-    event.preventDefault();
-  }
-}
-
 function changeQuantity(val: TabRow) {
   saveState();
   const result = props.isCreated ? { ...val, isCalculation: true } : val;
@@ -224,7 +212,6 @@ onMounted(() => {
           class="cell-input min-w-24"
           :aria-label="col.label"
           @update:model-value="emitValue(row, col.name, row.id)"
-          @keypress="allowOnlyNumbers"
         />
       </template>
 

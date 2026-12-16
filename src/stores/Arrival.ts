@@ -123,8 +123,9 @@ export const useArrival = defineStore("arrival", () => {
   async function clearTableArrival() {
     try {
       await axios.delete<ArrivalClearResponse>(`${ApiUrl}/arrival/clear`);
+      rows.value = [];
 
-      toast.success(tr("Успешно очишена таблицы Материалы"));
+      toast.success(tr("Приход очищен"));
     } catch (error) {
       console.error("ERROR", error);
     }

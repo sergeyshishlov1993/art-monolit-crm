@@ -11,10 +11,9 @@ import AddItemDialog from "@/components/Block/AddItemDialog.vue";
 import { useBulkEdit } from "@/composables/useBulkEdit";
 import BulkEdit from "@/components/Block/BulkEdit.vue";
 import { useArrivalTable } from "./composables/useArrivalTable";
-import { useArrivalActions } from "./composables/useArrivalActions";
+import { tr } from "@/i18n";
 
 const { storeArrival, pagination } = useArrivalTable();
-const { clearTableArrival } = useArrivalActions();
 const edit = useBulkEdit(storeArrival, "arrival");
 const { search, found, selected, dirty } = edit;
 
@@ -23,10 +22,13 @@ const addFields = storeArrival.columns.filter((c) => !["accountNumber", "created
 
 // Кнопка показывает спиннер, пока идёт запрос
 const transferring = ref(false);
-const transfer = async () => {
-  transferring.value = true;
-  await storeArrival.transferDataToWarehouse().finally(() => (transferring.value = false));
-};
+// Действие — со всеми строками, даже если поиск показывает не все: поэтому в вопросе полное число
+const transfer = () =>
+  confirmDelete(tr("Внести на склад все строки прихода: {0}?", [storeArrival.rows.length]), async () => {
+    transferring.value = true;
+    await storeArrival.transferDataToWarehouse().finally(() => (transferring.value = false));
+  }, { title: tr("Внести в склад"), okLabel: tr("Внести") });
+const clear = () => confirmDelete(tr("Удалить все строки прихода: {0}?", [storeArrival.rows.length]), storeArrival.clearTableArrival);
 </script>
 
 <template>
@@ -74,7 +76,7 @@ const transfer = async () => {
     </BulkEdit>
 
     <div class="flex flex-wrap justify-end gap-2 border-t pt-4">
-      <Button variant="ghost" class="text-destructive hover:text-destructive" @click="clearTableArrival()"><Eraser />{{ $t("Очистить") }}</Button>
+      <Button variant="ghost" class="text-destructive hover:text-destructive" :disabled="!storeArrival.rows.length" @click="clear"><Eraser />{{ $t("Очистить") }}</Button>
       <Button :disabled="!!dirty.length || !found.length || transferring" @click="transfer">
         <Loader2 v-if="transferring" class="animate-spin" /><PackagePlus v-else />{{ $t("Внести в склад") }}
       </Button>

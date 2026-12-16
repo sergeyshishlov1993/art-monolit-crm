@@ -10,14 +10,12 @@ import SearchInput from "@/components/base/SearchInput.vue";
 import AddItemDialog from "@/components/Block/AddItemDialog.vue";
 import { useBulkEdit } from "@/composables/useBulkEdit";
 import BulkEdit from "@/components/Block/BulkEdit.vue";
-import { useMaterialsActions } from "./composables/useMaterialsActions";
 import { useMaterialsPDF } from "./composables/useMaterialsPDF";
 import { useMaterialsTable } from "./composables/useMaterialsTable";
 import { useMaterialsStoreInit } from "./composables/useMaterialsStoreInit";
 import type { MaterialTableRow } from "@/stores/Materials";
-import { dateLocale } from "@/i18n";
+import { dateLocale, tr } from "@/i18n";
 
-const { clearTableMaterials } = useMaterialsActions();
 const { storeMaterials, pagination } = useMaterialsTable();
 const edit = useBulkEdit(storeMaterials, "materials");
 const { search, found, selected, dirty } = edit;
@@ -30,10 +28,13 @@ const addFields = storeMaterials.columns.filter((c) => !["accountNumber", "creat
 
 // Кнопка показывает спиннер, пока идёт запрос
 const transferring = ref(false);
-const transfer = async () => {
-  transferring.value = true;
-  await storeMaterials.transferDataToArrival().finally(() => (transferring.value = false));
-};
+// Действие — со всеми строками, даже если поиск показывает не все: поэтому в вопросе полное число
+const transfer = () =>
+  confirmDelete(tr("Внести в приход все материалы: {0}?", [storeMaterials.rows.length]), async () => {
+    transferring.value = true;
+    await storeMaterials.transferDataToArrival().finally(() => (transferring.value = false));
+  }, { title: tr("Внести в приход"), okLabel: tr("Внести") });
+const clear = () => confirmDelete(tr("Удалить все строки материалов: {0}?", [storeMaterials.rows.length]), storeMaterials.clearTableMaterials);
 </script>
 
 <template>
@@ -98,7 +99,7 @@ const transfer = async () => {
         </span>
       </div>
       <div class="flex flex-wrap gap-2">
-        <Button variant="ghost" class="text-destructive hover:text-destructive" @click="clearTableMaterials()">
+        <Button variant="ghost" class="text-destructive hover:text-destructive" :disabled="!storeMaterials.rows.length" @click="clear">
           <Eraser />{{ $t("Очистить") }}
         </Button>
         <Button :disabled="!!dirty.length || !found.length || transferring" @click="transfer">

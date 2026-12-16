@@ -113,9 +113,9 @@ export const useMaterials = defineStore("materials", () => {
   }
   function calculateTotalWeight(list: MaterialTableRow[]) {
     return list.reduce((total, row) => {
-      // null и число тоже уходят в parseFloat/parseInt: NaN → 0, как и раньше
+      // null и число тоже уходят в parseFloat: NaN → 0, как и раньше
       const weight = parseFloat(row.weight as string) || 0;
-      const count = parseInt(String(row.quantity), 10) || 0;
+      const count = parseFloat(String(row.quantity)) || 0;
       return total + weight * count;
     }, 0);
   }
@@ -123,6 +123,7 @@ export const useMaterials = defineStore("materials", () => {
   async function clearTableMaterials() {
     try {
       await axios.delete<MaterialsClearResponse>(`${ApiUrl}/materials/clear`);
+      rows.value = [];
 
       toast.success(tr("Успешно очишена таблицы Материалы"));
     } catch (error) {
@@ -159,15 +160,8 @@ export const useMaterials = defineStore("materials", () => {
     rows.value = rows.value.filter((row) => row.id !== id);
   }
   async function handleDelete(row: MaterialTableRow) {
-    const index = rows.value.findIndex((item) => item.id === row.id);
-
-    if (index !== -1) {
-      rows.value.splice(index, 1);
-    }
     try {
-      await axios.delete<MaterialDeleteResponse>(
-        `${ApiUrl}/materials/delete/${row.id}`
-      );
+      await removeRow(row.id);
 
       toast.success(tr("Позиция {0} {1}X{2}X{3} удалена!", [row.name, row.length, row.width, row.thickness]));
     } catch (error) {

@@ -126,6 +126,8 @@ export const useDefective = defineStore("defective", () => {
       // Бэк не даёт взять в брак больше остатка — показываем фактическое значение.
       row.quantity = response.data.warehouseItem.defective;
       row.isChanged = false;
+      // Ноль — бэк удалил запись
+      if (!row.quantity) rows.value = rows.value.filter((item) => item.id !== row.id);
 
       toast.success(tr("Успешно изменено!"));
     } catch (error) {
@@ -133,15 +135,11 @@ export const useDefective = defineStore("defective", () => {
     }
   }
   async function handleDelete(row: DefectiveRow) {
-    const index = rows.value.findIndex((item) => item.id === row.id);
-
-    if (index !== -1) {
-      rows.value.splice(index, 1);
-    }
     try {
       await axios.delete<DefectiveDeleteResponse>(
         `${ApiUrl}/defective/delete/${row.id}`
       );
+      rows.value = rows.value.filter((item) => item.id !== row.id);
 
       toast.success(tr("Позиция {0} {1}X{2}X{3} удалена!", [row.name, row.length, row.width, row.thickness]));
     } catch (error) {

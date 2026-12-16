@@ -168,11 +168,7 @@ export const useArrival = defineStore("arrival", () => {
   async function handleDelete(row: ArrivalRow) {
     if (row.id && !row.isCreated) {
       try {
-        await axios.delete<ArrivalDeleteResponse>(
-          `${ApiUrl}/arrival/delete/${row.id}`
-        );
-        rows.value = rows.value.filter((r) => r !== row);
-
+        await removeRow(row.id);
         toast.success(tr("Позиция {0} {1}X{2}X{3} удалена!", [row.name, row.length, row.width, row.thickness]));
       } catch (error) {
         console.error("Ошибка удаления:", error);

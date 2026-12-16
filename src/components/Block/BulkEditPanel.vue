@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, useId, watch } from "vue";
+import { useId } from "vue";
 import { ChevronDown, Loader2, Save, X } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,13 +9,10 @@ import type { BulkEdit } from "@/composables/useBulkEdit";
 
 // Отмеченные позиции: добавляются закрытыми, по клику раскрываются все поля. Под изменённым полем — зелёное «Было: …» или красная ошибка.
 const props = defineProps<{ edit: BulkEdit }>();
-const { selected, selectedRows, busy, fields, dirty, savable, stateOf, isDirty, hasErrors, track, saveAll, cancel } = props.edit;
+const { selected, selectedRows, opened, busy, fields, dirty, savable, stateOf, isDirty, hasErrors, track, saveAll, cancel } = props.edit;
 
 const uid = useId();
-const opened = ref<string[]>([]);
 const toggle = (id: string) => (opened.value = opened.value.includes(id) ? opened.value.filter((x) => x !== id) : [...opened.value, id]);
-// Сняли отметку и поставили снова — карточка опять закрыта
-watch(selected, (ids) => (opened.value = opened.value.filter((id) => ids.includes(id))));
 </script>
 
 <template>

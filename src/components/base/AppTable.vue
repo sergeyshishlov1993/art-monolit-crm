@@ -122,10 +122,8 @@ const toggleSort = (col: TableColumn) => {
 
 const keyOf = (row: Row, i: number) => (typeof props.rowKey === "function" ? props.rowKey(row) : (row[props.rowKey] ?? i));
 const allChecked = computed(() => visible.value.length > 0 && visible.value.every((r, i) => selected.value?.includes(keyOf(r, i))));
-const toggle = (keys: (string | number)[], on: boolean) => {
-  const rest = (selected.value ?? []).filter((k) => !keys.includes(k));
-  selected.value = on ? [...rest, ...keys] : rest;
-};
+const toggle = (keys: (string | number)[], on: boolean) =>
+  (selected.value = on ? [...new Set([...selected.value!, ...keys])] : selected.value!.filter((k) => !keys.includes(k)));
 // «Действия» прилипают к правому краю (от 768px): таблица скроллится вбок, а кнопки видны всегда
 const stickyClass = (col: TableColumn) => col.name === "delete" && "app-table__sticky";
 const alignClass = (col: TableColumn) => (col.align === "right" ? "text-right" : col.align === "center" ? "text-center" : "");

@@ -140,9 +140,7 @@ export const useWarehouse = defineStore("warehouse", () => {
   }
   async function handleDelete(row: WarehouseRow) {
     try {
-      await axios.delete<WarehouseDeleteResponse>(`${ApiUrl}/warehouse/delete/${row.id}`);
-      rows.value = rows.value.filter((item) => item.id !== row.id);
-
+      await removeRow(row.id);
       toast.success(tr("Позиция {0} {1}X{2}X{3} удалена!", [row.name, row.length, row.width, row.thickness]));
     } catch (error) {
       console.error("Ошибка удаления:", error);

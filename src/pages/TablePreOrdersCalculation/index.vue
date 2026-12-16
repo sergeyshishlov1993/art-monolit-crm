@@ -61,11 +61,6 @@
           </FilterPopover>
         </div>
 
-        <BulkBar :count="checked.length" :busy="bulkBusy" @clear="checked = []">
-          <Button variant="outline" size="sm" :disabled="bulkBusy" @click="bulkReject"><CloseCircle />{{ $t("Отказ") }}</Button>
-          <Button variant="ghost" size="sm" class="text-destructive hover:text-destructive" :disabled="bulkBusy" @click="bulkRemove"><Trash2 />{{ $t("Удалить") }}</Button>
-        </BulkBar>
-
         <ListTable
           v-model:checked="checked"
           :columns="columns"
@@ -132,6 +127,11 @@
             <template v-else-if="col.name === 'storeAddress'">{{ row.storeAddress || "—" }}</template>
           </template>
         </ListTable>
+
+        <BulkBar class="sticky bottom-4 z-20" :count="checked.length" :busy="bulkBusy" @clear="checked = []">
+          <Button variant="outline" size="sm" :disabled="bulkBusy" @click="bulkReject"><CloseCircle />{{ $t("Отказ") }}</Button>
+          <Button variant="ghost" size="sm" class="text-destructive hover:text-destructive" :disabled="bulkBusy" @click="bulkRemove"><Trash2 />{{ $t("Удалить") }}</Button>
+        </BulkBar>
       </div>
 
       <!-- Широкий экран: панель просчёта рядом с таблицей; пока список не пришёл — заглушка -->
@@ -189,7 +189,6 @@ import { useUserStore } from "@/stores/User";
 import { useOwner } from "@/stores/Owner";
 import { pending } from "@/services/loading";
 import { useCheckedRows } from "@/composables/useCheckedRows";
-import { runBulk } from "@/utils/bulk";
 import { formatUAH } from "@/utils/money";
 import StatusTabs from "@/pages/TableOrders/components/StatusTabs.vue";
 import FilterPopover from "@/pages/TableOrders/components/FilterPopover.vue";
@@ -303,7 +302,7 @@ const onRejected = (row: PreOrder, fields: Partial<PreOrder>) => {
 };
 
 // Действия над отмеченными просчётами; отмеченными остаются те, с которыми не получилось
-const { checked, busy: bulkBusy, getChecked, uncheck } = useCheckedRows("calculations", () => store.rows, store.fetchPreOrder);
+const { checked, busy: bulkBusy, getChecked, run, uncheck } = useCheckedRows("calculations", () => store.rows, store.fetchPreOrder);
 const bulkReject = async () => {
   const checkedRows = await getChecked();
   const list = checkedRows.filter((r) => r.isDraft);
@@ -315,13 +314,8 @@ const bulkRemove = async () => {
   const list = await getChecked();
   if (!list.length) return;
   confirmDelete(tr("Удалить отмеченные просчёты: {0}?", [list.length]), async () => {
-    bulkBusy.value = true;
-    try {
-      checked.value = (await runBulk(list, (r) => store.removePreOrder(r.id))).map((r) => r.id);
-      await store.reloadPage();
-    } finally {
-      bulkBusy.value = false;
-    }
+    await run(list, (r) => store.removePreOrder(r.id));
+    await store.reloadPage();
   });
 };
 // «Перезвонить»: дата напоминания; просроченное — красным.

@@ -45,10 +45,8 @@ const checkableKeys = computed(() =>
   props.rows.flatMap((row, i) => (props.checkable?.(row) ?? true) ? [props.rowKey(row, i)] : [])
 );
 const allChecked = computed(() => checkableKeys.value.length > 0 && checkableKeys.value.every((k) => checked.value?.includes(k)));
-const toggle = (keys: (string | number)[], on: boolean) => {
-  const rest = (checked.value ?? []).filter((k) => !keys.includes(k));
-  checked.value = on ? [...rest, ...keys] : rest;
-};
+const toggle = (keys: (string | number)[], on: boolean) =>
+  (checked.value = on ? [...new Set([...checked.value!, ...keys])] : checked.value!.filter((k) => !keys.includes(k)));
 const skeletonWidths = ["w-28", "w-20", "w-24", "w-16"];
 // при любой загрузке (смена статуса, страницы, фильтра) — скелетон вместо строк, без мигания
 const showSkeleton = useSmoothLoading(() => props.loading);

@@ -34,9 +34,10 @@ const toSend = (name: string, value: unknown) => (isEmpty(value) ? null : name =
 // До сохранения правки только в этой вкладке (переживают перезагрузку и поиск); на сервер уходят лишь изменённые поля — чужой остаток не перезапишется.
 export function useBulkEdit(store: EditableStore, table: string) {
   const selected = useTableSession<string[]>(`checked:${table}`, []);
+  const opened = useTableSession<string[]>(`opened:${table}`, []); // раскрытые карточки в блоке справа
   const drafts = useTableSession<Record<string, Record<string, any>>>(`edits:${table}`, {});
   const busy = ref(false);
-  // Строка до правок. Ключ — сам объект: после перезапроса списка строки новые и правок у них нет
+  // Строка до правок. Ключ — сам объект: после перезапроса списка строки новые
   const originals = shallowReactive(new Map<Row, Row>());
 
   const fields = computed(() => store.columns.filter((c) => !READONLY.includes(c.name)));
@@ -46,21 +47,29 @@ export function useBulkEdit(store: EditableStore, table: string) {
   const track = (row: Row) => {
     if (!originals.has(toRaw(row))) originals.set(toRaw(row), { ...toRaw(row) });
   };
+  const originalOf = (row: Row) => originals.get(toRaw(row)) ?? row; // строку не трогали — сравниваем с ней самой
+  const isChanged = (row: Row, name: string) => !same(row[name], originalOf(row)[name]);
+  const isDirty = (row: Row) => fields.value.some((f) => isChanged(row, f.name));
   // Изменённые поля строки, как введены
-  const editsOf = (row: Row) => {
-    const original = originals.get(toRaw(row));
-    if (!original) return {};
-    return Object.fromEntries(fields.value.filter((f) => !same(row[f.name], original[f.name])).map((f) => [f.name, row[f.name]]));
-  };
-  const changesOf = (row: Row) => Object.fromEntries(Object.entries(editsOf(row)).map(([name, value]) => [name, toSend(name, value)]));
-  const isDirty = (row: Row) => Object.keys(editsOf(row)).length > 0;
+  const editsOf = (row: Row): Record<string, any> =>
+    Object.fromEntries(fields.value.filter((f) => isChanged(row, f.name)).map((f) => [f.name, row[f.name]]));
 
-  // Список загрузили заново — возвращаем несохранённые правки. sync: раньше, чем их перезапишет наблюдатель ниже
+  // Подпись под полем: null — не меняли, ok — новое верное значение, иначе ошибка
+  const stateOf = (row: Row, name: string) => {
+    if (!isChanged(row, name)) return null;
+    const error = fieldError(name, row[name]);
+    const was = originalOf(row)[name];
+    return error ? { ok: false, text: error } : { ok: true, text: tr("Было: {0}", [isEmpty(was) ? tr("пусто") : was]) };
+  };
+  const hasErrors = (row: Row) => fields.value.some((f) => stateOf(row, f.name)?.ok === false);
+  const dirty = computed(() => store.rows.filter(isDirty));
+  const savable = computed(() => dirty.value.filter((r) => !hasErrors(r)));
+
+  // Список загрузили заново — возвращаем несохранённые правки. sync: раньше, чем их сотрёт наблюдатель ниже
   watch(
     () => store.rows,
     (rows) => {
-      for (const row of rows) {
-        if (!drafts.value[row.id] || originals.has(toRaw(row))) continue;
+      for (const row of rows.filter((r) => drafts.value[r.id])) {
         track(row);
         Object.assign(row, drafts.value[row.id]);
       }
@@ -68,68 +77,45 @@ export function useBulkEdit(store: EditableStore, table: string) {
     { flush: "sync" }
   );
   watch(
-    () => store.rows.filter((r) => originals.has(toRaw(r))).map((r) => [r.id, editsOf(r)] as const),
-    (edits) => {
-      const next = { ...drafts.value };
-      for (const [id, fields] of edits) {
-        if (Object.keys(fields).length) next[id] = fields;
-        else delete next[id];
-      }
-      drafts.value = next;
+    () => store.rows.map((r) => [r.id, editsOf(r)] as const),
+    (rows) => {
+      const edited = rows.filter(([, edits]) => Object.keys(edits).length);
+      const loaded = new Set(rows.map(([id]) => id)); // правки строк, скрытых поиском, остаются
+      drafts.value = Object.fromEntries([...Object.entries(drafts.value).filter(([id]) => !loaded.has(id)), ...edited]);
     }
   );
-
-  // Подпись под полем: null — не меняли, ok — новое верное значение, иначе ошибка
-  const stateOf = (row: Row, name: string) => {
-    const original = originals.get(toRaw(row));
-    if (!original || same(row[name], original[name])) return null;
-    const error = fieldError(name, row[name]);
-    return error ? { ok: false, text: error } : { ok: true, text: tr("Было: {0}", [isEmpty(original[name]) ? tr("пусто") : original[name]]) };
-  };
-  const hasErrors = (row: Row) => fields.value.some((f) => stateOf(row, f.name)?.ok === false);
-  const dirty = computed(() => store.rows.filter(isDirty));
-  const savable = computed(() => dirty.value.filter((r) => !hasErrors(r)));
+  // Сняли отметку и поставили снова — карточка опять закрыта
+  watch(selected, (ids) => (opened.value = opened.value.filter((id) => ids.includes(id))));
 
   async function saveRow(row: Row) {
-    const changes = changesOf(row);
     const sent = { ...toRaw(row) };
+    const changes = Object.fromEntries(Object.entries(editsOf(row)).map(([name, value]) => [name, toSend(name, value)]));
     const saved = (await store.saveRow(row.id, changes)) as Row;
     // Сервер мог изменить и другие поля (брак меняет остаток). Введённое за время запроса не трогаем.
     for (const key of Object.keys(saved)) if (same(row[key], sent[key])) row[key] = saved[key];
     originals.set(toRaw(row), { ...sent, ...saved });
   }
-  async function save(rows: Row[]) {
+  // Возвращает строки, с которыми не получилось
+  async function run(rows: Row[], action: (row: Row) => Promise<void>, done?: string) {
     busy.value = true;
-    try {
-      return await runBulk(rows, saveRow, tr("Успешно изменено!"));
-    } finally {
-      busy.value = false;
-    }
+    const failed = await runBulk(rows, action, done);
+    busy.value = false;
+    return failed;
   }
+  const save = (rows: Row[]) => run(rows, saveRow, tr("Успешно изменено!"));
   // Отмеченными остаются строки, которые не сохранились: с ошибкой в поле или отказом сервера
   const saveAll = async () => {
     const invalid = dirty.value.filter(hasErrors);
     selected.value = [...invalid, ...(await save(savable.value))].map((r) => r.id);
   };
-  function cancel() {
-    for (const row of dirty.value) {
-      const original = originals.get(toRaw(row))!;
-      for (const f of fields.value) row[f.name] = original[f.name];
-    }
-  }
-
+  const cancel = () => dirty.value.forEach((row) => Object.assign(row, originalOf(row)));
   const removeSelected = () => {
     const rows = selectedRows.value;
     confirmDelete(tr("Удалить отмеченные строки: {0}?", [rows.length]), async () => {
-      busy.value = true;
-      try {
-        selected.value = (await runBulk(rows, (r) => store.removeRow(r.id))).map((r) => r.id);
-      } finally {
-        busy.value = false;
-      }
+      selected.value = (await run(rows, (r) => store.removeRow(r.id))).map((r) => r.id);
     });
   };
 
-  return { selected, selectedRows, busy, fields, dirty, savable, isDirty, hasErrors, stateOf, track, save, saveAll, cancel, removeSelected };
+  return { selected, selectedRows, opened, busy, fields, dirty, savable, isDirty, hasErrors, stateOf, track, save, saveAll, cancel, removeSelected };
 }
 export type BulkEdit = ReturnType<typeof useBulkEdit>;

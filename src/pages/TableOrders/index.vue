@@ -93,22 +93,6 @@
           </DropdownMenu>
         </div>
 
-        <BulkBar :count="checked?.length ?? 0" :busy="bulkBusy" @clear="checked = []">
-          <DropdownMenu v-if="!showArchive">
-            <DropdownMenuTrigger as-child>
-              <Button variant="outline" size="sm" :disabled="bulkBusy">{{ $t("Поставить статус") }}<ChevronDown /></Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" class="w-56">
-              <DropdownMenuItem v-for="opt in bulkStatusOptions" :key="opt.value" @select="bulkStatus(opt)">
-                <span class="status-dot size-2.5 rounded-full" :class="`status-${opt.value}`" />{{ opt.label }}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <Button v-if="canArchive" variant="outline" size="sm" :disabled="bulkBusy" @click="bulkArchive">
-            <RefreshCw v-if="showArchive" /><Package v-else />{{ showArchive ? $t("Восстановить") : $t("В архив") }}
-          </Button>
-        </BulkBar>
-
         <ListTable
           v-model:checked="checked"
           :checkable="(row) => !row.isDraft"
@@ -197,6 +181,22 @@
             <template v-else-if="col.name === 'storeAddress'">{{ row.storeAddress || "—" }}</template>
           </template>
         </ListTable>
+
+        <BulkBar class="sticky bottom-4 z-20" :count="checked?.length ?? 0" :busy="bulkBusy" @clear="checked = []">
+          <DropdownMenu v-if="!showArchive">
+            <DropdownMenuTrigger as-child>
+              <Button variant="outline" size="sm" :disabled="bulkBusy">{{ $t("Поставить статус") }}<ChevronDown /></Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" class="w-56">
+              <DropdownMenuItem v-for="opt in bulkStatusOptions" :key="opt.value" @select="bulkStatus(opt)">
+                <span class="status-dot size-2.5 rounded-full" :class="`status-${opt.value}`" />{{ opt.label }}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <Button v-if="canArchive" variant="outline" size="sm" :disabled="bulkBusy" @click="bulkArchive">
+            <RefreshCw v-if="showArchive" /><Package v-else />{{ showArchive ? $t("Восстановить") : $t("В архив") }}
+          </Button>
+        </BulkBar>
       </div>
 
       <!-- Широкий экран: панель заказа рядом с таблицей; пока список не пришёл — заглушка -->
@@ -266,7 +266,6 @@ import type { OrderStatusKey } from "@/types/api";
 import { pending } from "@/services/loading";
 import { confirmDelete } from "@/services/confirm";
 import { useCheckedRows } from "@/composables/useCheckedRows";
-import { runBulk } from "@/utils/bulk";
 import { formatUAH, toNumber } from "@/utils/money";
 import { useOrdersFilters } from "./composables/useOrdersFilters";
 import type { OrderStatusOption } from "./composables/useOrdersFilters";
@@ -375,7 +374,7 @@ const toggleStatus = (row: OrderListRow, value: OrderStatusKey) =>
     : applyStatus(row, value);
 
 // Действия над отмеченными заказами (на архивной странице без права архива делать нечего — галочек нет).
-const { checked: checkedKeys, busy: bulkBusy, getChecked, uncheck } = useCheckedRows(
+const { checked: checkedKeys, busy: bulkBusy, getChecked, run, uncheck } = useCheckedRows(
   "orders",
   () => rows.value,
   async (id) => {
@@ -388,15 +387,9 @@ const checked = computed({
   set: (keys) => (checkedKeys.value = keys ?? []),
 });
 
-// Отмечены остаются только заказы, с которыми не получилось
 const bulk = async (list: OrderListRow[], action: (row: OrderListRow) => Promise<unknown>) => {
-  bulkBusy.value = true;
-  try {
-    checkedKeys.value = (await runBulk(list, action)).map((r) => r.id);
-    await store.reloadPage();
-  } finally {
-    bulkBusy.value = false;
-  }
+  await run(list, action);
+  await store.reloadPage();
 };
 
 // Отмена — только по одному заказу: она окончательная
@@ -417,11 +410,13 @@ const bulkStatus = async ({ value, label }: OrderStatusOption) => {
 const bulkArchive = async () => {
   const list = await getChecked();
   if (!list.length) return;
-  const archived = !showArchive.value;
-  const run = () => bulk(list, (r) => store.putArchived(r.id, archived));
-  if (!archived) return run();
+  if (showArchive.value) return bulk(list, (r) => store.putArchived(r.id, false));
   const stock = list.some((r) => r.status !== "completed" && r.status !== "cancelled") ? tr(" Резерв материалов вернётся на склад.") : "";
-  confirmDelete(tr("Перенести в архив заказы: {0}?{1}", [list.length, stock]), run, { title: tr("Архивация заказа"), okLabel: tr("В архив") });
+  confirmDelete(
+    tr("Перенести в архив заказы: {0}?{1}", [list.length, stock]),
+    () => bulk(list, (r) => store.putArchived(r.id, true)),
+    { title: tr("Архивация заказа"), okLabel: tr("В архив") }
+  );
 };
 
 useOrdersStoreInit(filters.applyFilters);

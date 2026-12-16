@@ -31,7 +31,7 @@ export function useOrdersActions(canWrite: boolean, onMoved: (id: string) => voi
     if (row.isDraft) return confirmDelete(tr("Удалить черновик заказа?"), store.deleteDraft);
     if (row.archivedAt) return setArchived(row.id, false);
 
-    const stockMessage = row.status === "completed" || row.status === "cancelled" ? "" : tr(" Резерв материалов вернётся на склад.");
+    const stockMessage = row.status === "completed" || row.status === "cancelled" ? "" : tr(" Камень со склада вернётся на склад, приехавший под заказ — в «Приход».");
     return confirmDelete(
       tr("Перенести заказ «{0}» в архив?{1}", [row.name || row.order_number, stockMessage]),
       () => setArchived(row.id, true),

@@ -369,7 +369,7 @@ const editableStatusOptions = canArchive ? statusOptions : statusOptions.filter(
 const toggleStatus = (row: OrderListRow, value: OrderStatusKey) =>
   value === "cancelled"
     ? confirmDelete(
-        tr("Отменить заказ «{0}»? Камень вернётся на склад, изменить заказ после отмены будет нельзя.", [row.name]),
+        tr("Отменить заказ «{0}»? Камень со склада вернётся на склад, приехавший под заказ — в «Приход». Изменить заказ после отмены будет нельзя.", [row.name]),
         () => applyStatus(row, value),
         { title: tr("Отмена заказа"), okLabel: tr("Отменить заказ") }
       )
@@ -413,7 +413,7 @@ const bulkArchive = async () => {
   const list = await getChecked();
   if (!list.length) return;
   if (showArchive.value) return bulk(list, (r) => store.putArchived(r.id, false));
-  const stock = list.some((r) => r.status !== "completed" && r.status !== "cancelled") ? tr(" Резерв материалов вернётся на склад.") : "";
+  const stock = list.some((r) => r.status !== "completed" && r.status !== "cancelled") ? tr(" Камень со склада вернётся на склад, приехавший под заказ — в «Приход».") : "";
   confirmDelete(
     tr("Перенести в архив заказы: {0}?{1}", [list.length, stock]),
     () => bulk(list, (r) => store.putArchived(r.id, true)),

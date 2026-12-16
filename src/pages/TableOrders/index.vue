@@ -93,7 +93,7 @@
           </DropdownMenu>
         </div>
 
-        <BulkBar :count="checkedRows.length" :busy="bulkBusy" @clear="checked = []">
+        <BulkBar :count="checked?.length ?? 0" :busy="bulkBusy" @clear="checked = []">
           <DropdownMenu v-if="!showArchive">
             <DropdownMenuTrigger as-child>
               <Button variant="outline" size="sm" :disabled="bulkBusy">{{ $t("Поставить статус") }}<ChevronDown /></Button>
@@ -316,7 +316,10 @@ const {
 const router = useRouter();
 const toggleArchive = () => router.push(showArchive.value ? "/orders" : "/orders/archive");
 // Список и архив — один компонент: при переходе между ними он не пересоздаётся, поэтому сбрасываем фильтры и перезапрашиваем
-watch(showArchive, () => resetFilters());
+watch(showArchive, () => {
+  checkedKeys.value = [];
+  resetFilters();
+});
 
 // Фильтры в панели (без статуса): их число — на кнопке
 const filterCount = computed(
@@ -335,7 +338,7 @@ const onReset = () => {
   resetFilters();
 };
 
-const { addItem, openOrder, manageOrder } = useOrdersActions(canWrite);
+const { addItem, openOrder, manageOrder } = useOrdersActions(canWrite, (id) => uncheck(id));
 const { onRequest } = useOrdersPagination();
 const { getStatusClass, statusLabel, updateStatuses } = useOrdersStatus(statusOptions, store);
 const updatingStatuses = reactive(new Set<string>());
@@ -372,14 +375,18 @@ const toggleStatus = (row: OrderListRow, value: OrderStatusKey) =>
     : applyStatus(row, value);
 
 // Действия над отмеченными заказами (на архивной странице без права архива делать нечего — галочек нет).
-const checkedKeys = useCheckedRows("orders");
+const { checked: checkedKeys, busy: bulkBusy, getChecked, uncheck } = useCheckedRows(
+  "orders",
+  () => rows.value,
+  async (id) => {
+    const row = await store.fetchListRow(id);
+    return !!row.archivedAt === showArchive.value ? row : null;
+  }
+);
 const checked = computed({
   get: () => (canArchive || (canWrite && !showArchive.value) ? checkedKeys.value : undefined),
   set: (keys) => (checkedKeys.value = keys ?? []),
 });
-const checkedRows = computed(() => rows.value.filter((r) => checkedKeys.value.includes(r.id)));
-watch(rows, (list) => (checkedKeys.value = checkedKeys.value.filter((id) => list.some((r) => r.id === id))));
-const bulkBusy = ref(false);
 
 // Отмечены остаются только заказы, с которыми не получилось
 const bulk = async (list: OrderListRow[], action: (row: OrderListRow) => Promise<unknown>) => {
@@ -394,9 +401,11 @@ const bulk = async (list: OrderListRow[], action: (row: OrderListRow) => Promise
 
 // Отмена — только по одному заказу: она окончательная
 const bulkStatusOptions = statusOptions.filter((o) => o.value !== "cancelled");
-const bulkStatus = ({ value, label }: OrderStatusOption) => {
-  const list = checkedRows.value.filter((r) => r.status !== "cancelled" && r.status !== value);
-  const skipped = checkedRows.value.length - list.length;
+const bulkStatus = async ({ value, label }: OrderStatusOption) => {
+  const checkedRows = await getChecked();
+  if (!checkedRows.length) return;
+  const list = checkedRows.filter((r) => r.status !== "cancelled" && r.status !== value);
+  const skipped = checkedRows.length - list.length;
   if (!list.length) return toast.info(tr("Отмеченные заказы отменены или уже в этом статусе"));
   confirmDelete(
     tr("Статус «{0}» получат заказы: {1}. По каждому уйдут уведомления в Telegram.", [label, list.length]) +
@@ -405,8 +414,9 @@ const bulkStatus = ({ value, label }: OrderStatusOption) => {
     { title: tr("Смена статуса"), okLabel: tr("Поставить статус") }
   );
 };
-const bulkArchive = () => {
-  const list = checkedRows.value;
+const bulkArchive = async () => {
+  const list = await getChecked();
+  if (!list.length) return;
   const archived = !showArchive.value;
   const run = () => bulk(list, (r) => store.putArchived(r.id, archived));
   if (!archived) return run();

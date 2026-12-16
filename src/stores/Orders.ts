@@ -270,6 +270,12 @@ export const useOrders = defineStore("orders", () => {
   // Фильтры последнего запроса списка: перелистывание страниц идёт с ними же
   let lastFilters: OrdersCalcQuery = {};
   let latestListRequest = 0;
+  const toListRow = (order: OrderWithRelations): OrderListRow => ({
+    ...order,
+    activeStatuses: getActiveStatuses(order.OrderStatuses[0] || {}, order.status),
+  });
+  // Строка списка, которой нет на текущей странице
+  const fetchListRow = async (id: string) => toListRow((await axios.get<OrderResponse>(`${ApiUrl}/orders/${id}`)).data.order);
 
   async function getOrders({ page = 1, per_page = pagination.value.rowsPerPage, ...filters }: OrdersListQuery = {}) {
     lastFilters = filters;
@@ -280,10 +286,7 @@ export const useOrders = defineStore("orders", () => {
       });
       if (request !== latestListRequest) return;
 
-      rows.value = response.data.orders.map((order) => ({
-        ...order,
-        activeStatuses: getActiveStatuses(order.OrderStatuses[0] || {}, order.status),
-      }));
+      rows.value = response.data.orders.map(toListRow);
 
       pagination.value.page = response.data.currentPage;
       pagination.value.rowsPerPage = response.data.perPage;
@@ -411,6 +414,7 @@ export const useOrders = defineStore("orders", () => {
     putArchived,
     putStatuses,
     reloadPage,
+    fetchListRow,
     deleteDraft,
     setOrderArchived,
     rows,

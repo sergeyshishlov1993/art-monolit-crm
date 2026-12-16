@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { reactive } from "vue";
+import { nextTick, reactive } from "vue";
 import { runBulk } from "./bulk";
 import { fieldError, useBulkEdit } from "@/composables/useBulkEdit";
 
@@ -27,6 +27,25 @@ describe("useBulkEdit", () => {
     });
     return { store, saveRow, edit: useBulkEdit(store, "test") };
   };
+
+  it("список загрузили заново — несохранённые правки на месте, отменённые не возвращаются", async () => {
+    const { store, edit } = setup();
+    const fresh = () => ["a", "b", "c"].map((id) => ({ id, name: id, priceM2: "100", price: "70", quantity: 5 }));
+    edit.track(store.rows[0]);
+    store.rows[0].price = "55.5";
+    await nextTick();
+    store.rows = []; // поиск ничего не нашёл
+    await nextTick();
+    store.rows = fresh();
+    await nextTick();
+    expect(store.rows[0].price).toBe("55.5");
+    expect(edit.stateOf(store.rows[0], "price")).toMatchObject({ ok: true, text: "Было: 70" });
+    edit.cancel();
+    await nextTick();
+    store.rows = fresh();
+    await nextTick();
+    expect([store.rows[0].price, edit.dirty.value.length]).toEqual(["70", 0]);
+  });
 
   it("шлёт только изменённые поля, берёт остаток с сервера, неудачные оставляет отмеченными", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});

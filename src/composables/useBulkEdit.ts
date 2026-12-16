@@ -1,5 +1,5 @@
-import { computed, ref, shallowReactive, toRaw } from "vue";
-import { useCheckedRows } from "@/composables/useCheckedRows";
+import { computed, ref, shallowReactive, toRaw, watch } from "vue";
+import { useTableSession } from "@/composables/useCheckedRows";
 import { confirmDelete } from "@/services/confirm";
 import type { TableColumn } from "@/types/table";
 import { runBulk } from "@/utils/bulk";
@@ -31,9 +31,10 @@ export function fieldError(name: string, value: unknown) {
 const toSend = (name: string, value: unknown) => (isEmpty(value) ? null : name === "name" ? value : Number(value));
 
 // Правка строк в таблице и в блоке отмеченных: проверка, «сохранить все» и «отменить».
-// До сохранения правки только на экране; на сервер уходят лишь изменённые поля — чужой остаток не перезапишется.
+// До сохранения правки только в этой вкладке (переживают перезагрузку и поиск); на сервер уходят лишь изменённые поля — чужой остаток не перезапишется.
 export function useBulkEdit(store: EditableStore, table: string) {
-  const selected = useCheckedRows<string>(table);
+  const selected = useTableSession<string[]>(`checked:${table}`, []);
+  const drafts = useTableSession<Record<string, Record<string, any>>>(`edits:${table}`, {});
   const busy = ref(false);
   // Строка до правок. Ключ — сам объект: после перезапроса списка строки новые и правок у них нет
   const originals = shallowReactive(new Map<Row, Row>());
@@ -45,12 +46,39 @@ export function useBulkEdit(store: EditableStore, table: string) {
   const track = (row: Row) => {
     if (!originals.has(toRaw(row))) originals.set(toRaw(row), { ...toRaw(row) });
   };
-  const changesOf = (row: Row) => {
+  // Изменённые поля строки, как введены
+  const editsOf = (row: Row) => {
     const original = originals.get(toRaw(row));
     if (!original) return {};
-    return Object.fromEntries(fields.value.filter((f) => !same(row[f.name], original[f.name])).map((f) => [f.name, toSend(f.name, row[f.name])]));
+    return Object.fromEntries(fields.value.filter((f) => !same(row[f.name], original[f.name])).map((f) => [f.name, row[f.name]]));
   };
-  const isDirty = (row: Row) => Object.keys(changesOf(row)).length > 0;
+  const changesOf = (row: Row) => Object.fromEntries(Object.entries(editsOf(row)).map(([name, value]) => [name, toSend(name, value)]));
+  const isDirty = (row: Row) => Object.keys(editsOf(row)).length > 0;
+
+  // Список загрузили заново — возвращаем несохранённые правки. sync: раньше, чем их перезапишет наблюдатель ниже
+  watch(
+    () => store.rows,
+    (rows) => {
+      for (const row of rows) {
+        if (!drafts.value[row.id] || originals.has(toRaw(row))) continue;
+        track(row);
+        Object.assign(row, drafts.value[row.id]);
+      }
+    },
+    { flush: "sync" }
+  );
+  watch(
+    () => store.rows.filter((r) => originals.has(toRaw(r))).map((r) => [r.id, editsOf(r)] as const),
+    (edits) => {
+      const next = { ...drafts.value };
+      for (const [id, fields] of edits) {
+        if (Object.keys(fields).length) next[id] = fields;
+        else delete next[id];
+      }
+      drafts.value = next;
+    }
+  );
+
   // Подпись под полем: null — не меняли, ok — новое верное значение, иначе ошибка
   const stateOf = (row: Row, name: string) => {
     const original = originals.get(toRaw(row));

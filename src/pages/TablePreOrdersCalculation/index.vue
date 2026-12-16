@@ -61,7 +61,7 @@
           </FilterPopover>
         </div>
 
-        <BulkBar :count="checkedRows.length" :busy="bulkBusy" @clear="checked = []">
+        <BulkBar :count="checked.length" :busy="bulkBusy" @clear="checked = []">
           <Button variant="outline" size="sm" :disabled="bulkBusy" @click="bulkReject"><CloseCircle />{{ $t("Отказ") }}</Button>
           <Button variant="ghost" size="sm" class="text-destructive hover:text-destructive" :disabled="bulkBusy" @click="bulkRemove"><Trash2 />{{ $t("Удалить") }}</Button>
         </BulkBar>
@@ -279,6 +279,7 @@ watch(
 const onRemove = (row: PreOrderWithRelations) =>
   confirmDelete(tr("Удалить просчёт «{0}»?", [row.name || tr("без названия")]), () => {
     if (selected.value?.id === row.id) selected.value = null;
+    uncheck(row.id);
     removeItem(row.id);
   });
 const detailsProps = computed(() => {
@@ -298,25 +299,21 @@ const detailsProps = computed(() => {
 const rejecting = ref<PreOrderWithRelations[]>([]);
 const onRejected = (row: PreOrder, fields: Partial<PreOrder>) => {
   Object.assign(row, fields);
-  checked.value = checked.value.filter((id) => id !== row.id);
+  uncheck(row.id);
 };
 
 // Действия над отмеченными просчётами; отмеченными остаются те, с которыми не получилось
-const checked = useCheckedRows("calculations");
-const checkedRows = computed(() => store.rows.filter((r) => checked.value.includes(r.id)));
-watch(
-  () => store.rows,
-  (list) => (checked.value = checked.value.filter((id) => list.some((r) => r.id === id)))
-);
-const bulkBusy = ref(false);
-const bulkReject = () => {
-  const list = checkedRows.value.filter((r) => r.isDraft);
-  const skipped = checkedRows.value.length - list.length;
+const { checked, busy: bulkBusy, getChecked, uncheck } = useCheckedRows("calculations", () => store.rows, store.fetchPreOrder);
+const bulkReject = async () => {
+  const checkedRows = await getChecked();
+  const list = checkedRows.filter((r) => r.isDraft);
+  const skipped = checkedRows.length - list.length;
   if (skipped) toast.info(tr("Пропущены, уже стали заказами: {0}", [skipped]));
   rejecting.value = list;
 };
-const bulkRemove = () => {
-  const list = checkedRows.value;
+const bulkRemove = async () => {
+  const list = await getChecked();
+  if (!list.length) return;
   confirmDelete(tr("Удалить отмеченные просчёты: {0}?", [list.length]), async () => {
     bulkBusy.value = true;
     try {

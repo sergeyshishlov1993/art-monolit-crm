@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { useLocalStorage, useMediaQuery } from "@vueuse/core";
-import { ChevronLeft, ChevronRight, FilePen, Loader2, Save, Trash2 } from "@/lib/icons";
+import { ChevronLeft, FilePen, Loader2, Save, Trash2 } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import IconButton from "@/components/base/IconButton.vue";
@@ -17,19 +17,6 @@ const { selected, selectedRows, busy, dirty, savable, saveAll, cancel, removeSel
 const wide = useMediaQuery("(min-width: 1280px)");
 const inline = computed(() => wide.value && selectedRows.value.length > 0);
 const mini = useLocalStorage("bulkPanelMini", false); // выбор один на все таблицы, как у бокового меню
-// Свёрнутый блок раскрывается при наведении поверх таблицы и не закрывается, пока в нём правят поле
-const hovered = ref(false);
-const typing = ref(false);
-const onFocusIn = (e: FocusEvent) => (typing.value = e.target instanceof HTMLInputElement);
-const onFocusOut = (e: FocusEvent) => {
-  if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node | null)) typing.value = false;
-};
-const toggleMini = () => {
-  mini.value = !mini.value;
-  typing.value = false;
-};
-const expanded = computed(() => !mini.value || hovered.value || typing.value);
-watch(inline, () => (hovered.value = typing.value = false)); // исчез под курсором — mouseleave не придёт
 const sheet = ref(false);
 watch([wide, () => selectedRows.value.length], ([isWide, count]) => {
   if (isWide || !count) sheet.value = false;
@@ -43,23 +30,8 @@ watch([wide, () => selectedRows.value.length], ([isWide, count]) => {
   >
     <div class="min-w-0"><slot /></div>
     <transition name="panel">
-      <div
-        v-if="inline"
-        class="sticky top-6 z-30 self-start"
-        @mouseenter="hovered = true"
-        @mouseleave="hovered = false"
-        @focusin="onFocusIn"
-        @focusout="onFocusOut"
-      >
-        <BulkEditPanel
-          v-if="expanded"
-          :edit="edit"
-          :collapse-icon="mini ? ChevronLeft : ChevronRight"
-          :collapse-label="mini ? $t('Закрепить') : $t('Свернуть')"
-          class="max-h-[calc(100vh-290px)] min-h-[320px] w-[400px] rounded-2xl border"
-          :class="mini && 'appear bg-popover absolute top-0 right-0 shadow-2xl'"
-          @collapse="toggleMini"
-        />
+      <div v-if="inline" class="sticky top-6 self-start">
+        <BulkEditPanel v-if="!mini" :edit="edit" collapsible class="max-h-[calc(100vh-290px)] min-h-[320px] w-[400px] rounded-2xl border" @collapse="mini = true" />
         <section v-else class="flex w-12 flex-col items-center gap-2 rounded-2xl border py-2" :aria-label="$t('Правка позиций')">
           <IconButton :icon="ChevronLeft" :label="$t('Развернуть')" class="bg-secondary border-border border" @click="mini = false" />
           <b class="text-sm font-semibold tabular-nums">{{ selectedRows.length }}</b>

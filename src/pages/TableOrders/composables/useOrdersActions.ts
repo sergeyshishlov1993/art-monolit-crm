@@ -10,16 +10,14 @@ export function useOrdersActions(canWrite: boolean, onMoved: (id: string) => voi
   const store = useOrders();
 
   const addItem = () => {
-    router.push(
-      `/create?id=id&accountNumber=${store.rows.length + 1}&isCreated=true`
-    );
+    router.push("/create?id=id&isCreated=true");
     store.clearDraft();
   };
 
   const openOrder = ({ id, isDraft, preOrderId, archivedAt }: OrderListRow) => {
     router.push(
       canWrite && !archivedAt
-        ? { name: "orders-create", query: { id, accountNumber: store.rows.length, isCreated: String(!!isDraft), preOrderId: isDraft ? preOrderId : undefined } }
+        ? { name: "orders-create", query: { id, isCreated: String(!!isDraft), preOrderId: isDraft ? preOrderId : undefined } }
         : `/read-order?id=${id}`
     );
   };

@@ -2,7 +2,6 @@
 import { ref, computed, reactive } from "vue";
 import { downloadPdf } from "@/utils/pdf";
 import type { Ref } from "vue";
-import type { LocationQueryValue } from "vue-router";
 import type { OrderFormWork } from "@/stores/Orders";
 import type { CreateOrderDataTable } from "./useOrderManagement";
 
@@ -12,7 +11,6 @@ type PdfWorkRow = OrderFormWork & { header?: string };
 type PdfCell = string | number | { text?: string; colSpan?: number; bold?: boolean; alignment?: string };
 
 export function usePDFGenerator(
-  accountNumber: Ref<LocationQueryValue | LocationQueryValue[]>,
   dataTable: CreateOrderDataTable,
   totalPrice: Ref<number>,
   prepayment: Ref<number>,
@@ -21,6 +19,8 @@ export function usePDFGenerator(
   orderNumber: Ref<string | undefined>
 ) {
   const generatePDF = () => {
+    // До первого сохранения номера ещё нет
+    const title = orderNumber.value ? `Замовлення ${orderNumber.value.toUpperCase()}` : "Нове замовлення";
     const rowsMaterials = ref<PdfWorkRow[]>([
       { id: crypto.randomUUID(), header: "На стелі" },
       { id: crypto.randomUUID(), header: "На плиті" },
@@ -62,7 +62,7 @@ export function usePDFGenerator(
           width: "auto",
         },
         {
-          text: `Замовлення ${String(orderNumber.value).toUpperCase()}`,
+          text: title,
           style: "header",
           alignment: "center",
         },
@@ -271,7 +271,7 @@ export function usePDFGenerator(
       },
     };
 
-    downloadPdf(docDefinition, `${String(orderNumber.value).toUpperCase()}.pdf`);
+    downloadPdf(docDefinition, `${orderNumber.value?.toUpperCase() ?? title}.pdf`);
   };
 
   return { generatePDF };

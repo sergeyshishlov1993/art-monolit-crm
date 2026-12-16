@@ -1,14 +1,12 @@
 import { ref } from "vue";
 import { useRouter } from "vue-router";
 import { usePreOrders } from "@/stores/PreOrders";
-import { useOrders } from "@/stores/Orders";
 import type { PreOrderWithRelations } from "@/types/api";
 import { variantsOf } from "@/utils/variants";
 
 export function usePreOrderActions() {
   const router = useRouter();
   const store = usePreOrders();
-  const storeOrders = useOrders();
   const isCreated = ref(false);
   const isProcessing = ref(false);
 
@@ -26,9 +24,7 @@ export function usePreOrderActions() {
   const moveItem = (item: PreOrderWithRelations, variants?: number[]) => {
     if (!variants && variantsOf(item).length > 1) return void (moving.value = item);
     router.push(
-      `/create?id=id&accountNumber=${
-        storeOrders.rows.length + 1
-      }&isCreated=true&isMoved=true&preOrderId=${item.id}${variants ? `&variants=${variants}` : ""}`
+      `/create?id=id&isCreated=true&isMoved=true&preOrderId=${item.id}${variants ? `&variants=${variants}` : ""}`
     );
   };
 

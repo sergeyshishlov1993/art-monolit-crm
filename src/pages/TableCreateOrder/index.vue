@@ -54,7 +54,6 @@ const store = useOrders();
 const storePreOrder = usePreOrders();
 const userStore = useUserStore();
 
-const accountNumber = ref(route.query.accountNumber);
 const currentTab = ref("Умерший");
 
 const dataTable = reactive<CreateOrderDataTable>({
@@ -170,7 +169,6 @@ watch(preOrderOf, async (id) => (hasPreliminary.value = await hasPreliminaryMock
 const tabs = computed(() => [...baseTabs, ...(hasPreliminary.value ? [{ name: "Предварительный макет" }] : [])]);
 
 const { generatePDF } = usePDFGenerator(
-  accountNumber,
   dataTable,
   totalPrice,
   prepayment,
@@ -376,9 +374,7 @@ onUnmounted(() => {
         <h2 class="text-xl font-semibold tracking-tight">
           {{ orderNumber ? $t("Заказ №") + String(orderNumber).toUpperCase() : $t("Новый заказ") }}
         </h2>
-        <p class="text-muted-foreground truncate text-sm">
-          {{ $t("Заказ") }} {{ accountNumber }}<template v-if="dataTable.customer.name"> · {{ dataTable.customer.name }}</template>
-        </p>
+        <p v-if="dataTable.customer.name" class="text-muted-foreground truncate text-sm">{{ dataTable.customer.name }}</p>
       </div>
     </div>
 

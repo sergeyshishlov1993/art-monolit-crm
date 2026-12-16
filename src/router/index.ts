@@ -158,6 +158,13 @@ const router = createRouter({
           component: () => import("../pages/TableMaterials/index.vue"),
           meta: { title: tr("Материалы"), requiresPermission: "materials" },
         },
+
+        {
+          path: "/:pathMatch(.*)*",
+          name: "notFound",
+          component: () => import("../pages/NotFound/index.vue"),
+          meta: { title: tr("Страница не найдена") },
+        },
       ],
     },
 

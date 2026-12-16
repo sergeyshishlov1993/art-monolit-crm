@@ -1,7 +1,7 @@
 <template>
   <div class="page">
     <div class="page-header">
-      <Tabs v-model="currentTab">
+      <Tabs v-model="currentTab" class="max-w-full">
         <TabsList class="h-10 max-w-full justify-start overflow-x-auto">
           <TabsTrigger v-for="tab in tabs" :key="tab.name" :value="tab.name" class="px-3"
             ><component :is="tab.icon" />{{ $td(tab.name) }}</TabsTrigger

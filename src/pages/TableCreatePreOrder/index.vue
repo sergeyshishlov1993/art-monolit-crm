@@ -198,7 +198,7 @@ onMounted(loadCurrentRoute);
   <div class="page">
     <div class="page-header">
       <div class="min-w-0">
-        <h2 class="text-xl font-semibold tracking-tight">{{ accountNumber ? $t("Заказ №{0}", [accountNumber]) : isOrderCreated ? $t("Просчёт") : $t("Новый просчёт") }}</h2>
+        <h2 class="text-xl font-semibold tracking-tight">{{ accountNumber ? $t("Просчёт №{0}", [accountNumber]) : isOrderCreated ? $t("Просчёт") : $t("Новый просчёт") }}</h2>
         <p class="text-muted-foreground truncate text-sm">
           {{ $t("Просчет") }} {{ accountNumber || $t("новый")
           }}<template v-if="dataTable.customer.name"> · {{ dataTable.customer.name }}</template>

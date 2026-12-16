@@ -1452,7 +1452,7 @@ const chip = (active: boolean, small = false) => [
 
     <!-- Справа: свойства выбранного -->
     <aside
-      class="glass flex min-h-0 flex-col gap-3 overflow-y-auto rounded-2xl p-3 text-sm"
+      class="glass flex min-h-0 flex-col gap-3 overflow-y-auto rounded-2xl p-3 text-sm before:inset-0"
     >
       <template v-if="selectedText">
         <h2 class="font-medium">{{ $t("Надпись") }}</h2>
@@ -1544,7 +1544,7 @@ const chip = (active: boolean, small = false) => [
             type="button"
             role="tab"
             :aria-selected="selectedText.align === key"
-            :class="chip(selectedText.align === key)"
+            :class="chip(selectedText.align === key, true)"
             @click="selectedText.align = key"
           >
             {{ $td(label) }}

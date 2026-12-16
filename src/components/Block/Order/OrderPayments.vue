@@ -97,7 +97,7 @@ const remove = (p: OrderPayment) =>
         </SelectContent>
       </Select>
       <Input v-model="date" type="date" :max="today()" :aria-label="$t('Дата оплаты')" class="dark:[color-scheme:dark]" />
-      <div class="col-span-2 flex gap-2">
+      <div class="col-span-2 flex flex-wrap gap-2">
         <Button type="button" variant="outline" class="flex-1" :disabled="busy" @click="amount = String(left)">{{ $t("Весь остаток") }}</Button>
         <Button type="submit" class="flex-1" :disabled="busy"><Loader2 v-if="busy" class="animate-spin" />{{ $t("Добавить оплату") }}</Button>
       </div>

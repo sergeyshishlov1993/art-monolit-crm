@@ -374,7 +374,7 @@ onUnmounted(() => {
     <div class="page-header">
       <div class="min-w-0">
         <h2 class="text-xl font-semibold tracking-tight">
-          {{ $t("Заказ №") }}{{ orderNumber ? String(orderNumber).toUpperCase() : $t("Новый") }}
+          {{ orderNumber ? $t("Заказ №") + String(orderNumber).toUpperCase() : $t("Новый заказ") }}
         </h2>
         <p class="text-muted-foreground truncate text-sm">
           {{ $t("Заказ") }} {{ accountNumber }}<template v-if="dataTable.customer.name"> · {{ dataTable.customer.name }}</template>

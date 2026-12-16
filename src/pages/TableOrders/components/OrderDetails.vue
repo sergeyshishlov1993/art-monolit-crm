@@ -1,17 +1,19 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import { ExternalLink, Package, RefreshCw, Trash2, X } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import type { OrderListRow } from "@/stores/Orders";
-import { formatUAH } from "@/utils/money";
+import { formatUAH, toNumber } from "@/utils/money";
 import OrderDates from "@/components/Block/Order/OrderDates.vue";
 import { avatarStyle, initial } from "../avatar";
 import { dateLocale } from "@/i18n";
 
 // Панель заказа по структуре референса: шапка, клиент, детали, итог, кнопки.
 // Только поля, которые уже есть в строке списка.
-defineProps<{ row: OrderListRow; statusLabel: string; statusClass: string; canManage: boolean }>();
+const props = defineProps<{ row: OrderListRow; statusLabel: string; statusClass: string; canManage: boolean }>();
 const emit = defineEmits<{ close: []; open: []; manage: [] }>();
 
+const clientName = computed(() => [props.row.first_name, props.row.second_name].filter(Boolean).join(" "));
 const formatDate = (value: string) =>
   new Date(value).toLocaleString(dateLocale, { year: "numeric", month: "long", day: "numeric" });
 </script>
@@ -34,9 +36,9 @@ const formatDate = (value: string) =>
       <section class="border-b p-5">
         <div class="text-muted-foreground mb-3 text-sm">{{ $t("Клиент") }}</div>
         <div class="flex gap-3">
-          <span class="grid size-11 shrink-0 place-items-center rounded-full text-base font-semibold text-white" :style="avatarStyle(row.first_name)">{{ initial(row.first_name) }}</span>
+          <span class="grid size-11 shrink-0 place-items-center rounded-full text-base font-semibold text-white" :style="avatarStyle(clientName)">{{ initial(clientName) }}</span>
           <div class="min-w-0 text-sm leading-6">
-            <div class="text-base font-semibold">{{ [row.first_name, row.second_name].filter(Boolean).join(" ") || "—" }}</div>
+            <div class="text-base font-semibold">{{ clientName || "—" }}</div>
             <div class="text-muted-foreground">{{ row.phone || "—" }}</div>
             <div class="text-muted-foreground">{{ row.address || "—" }}</div>
           </div>
@@ -57,6 +59,9 @@ const formatDate = (value: string) =>
 
       <section class="p-5">
         <dl class="grid grid-cols-[1fr_auto] gap-y-2.5 text-sm">
+          <template v-if="toNumber(row.sale) > 0">
+            <dt class="text-muted-foreground">{{ $t("Скидка") }}</dt><dd class="text-right tabular-nums">−{{ formatUAH(row.sale) }}</dd>
+          </template>
           <dt class="text-muted-foreground">{{ $t("Предоплата") }}</dt><dd class="text-right tabular-nums">{{ formatUAH(row.prepayment) }}</dd>
           <dt class="text-muted-foreground">{{ $t("Остаток") }}</dt><dd class="text-right tabular-nums">{{ formatUAH(row.pay) }}</dd>
         </dl>

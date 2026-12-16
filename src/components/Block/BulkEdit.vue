@@ -25,14 +25,26 @@ watch([wide, () => selectedRows.value.length], ([isWide, count]) => {
 
 <template>
   <div
-    class="grid transition-[grid-template-columns,column-gap] duration-300 ease-out"
+    class="-mx-1 grid overflow-x-clip px-1 transition-[grid-template-columns,column-gap] duration-300 ease-out"
     :class="!wide ? 'grid-cols-1' : !inline ? 'grid-cols-[minmax(0,1fr)_0px] gap-x-0' : mini ? 'grid-cols-[minmax(0,1fr)_48px] gap-x-4' : 'grid-cols-[minmax(0,1fr)_400px] gap-x-6'"
   >
     <div class="min-w-0"><slot /></div>
     <transition name="panel">
-      <div v-if="inline" class="sticky top-6 self-start">
-        <BulkEditPanel v-if="!mini" :edit="edit" collapsible class="max-h-[calc(100vh-290px)] min-h-[320px] w-[400px] rounded-2xl border" @collapse="mini = true" />
-        <section v-else class="flex w-12 flex-col items-center gap-2 rounded-2xl border py-2" :aria-label="$t('Правка позиций')">
+      <!-- Рамка растёт вместе с колонкой, блок внутри постоянной ширины: сворачивается в полоску без перескока -->
+      <div
+        v-if="inline"
+        class="sticky top-6 grid min-h-20 min-w-0 self-start overflow-hidden rounded-2xl border transition-[grid-template-rows] duration-300 ease-out"
+        :class="mini ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]'"
+      >
+        <div class="min-h-0 min-w-0 overflow-hidden transition-opacity duration-300" :class="mini && 'opacity-0'" :inert="mini">
+          <BulkEditPanel :edit="edit" collapsible class="max-h-[calc(100vh-290px)] min-h-[320px] w-[398px]" @collapse="mini = true" />
+        </div>
+        <section
+          class="absolute top-0 left-0 flex w-[46px] flex-col items-center gap-2 py-2 transition-opacity duration-300"
+          :class="!mini && 'opacity-0'"
+          :inert="!mini"
+          :aria-label="$t('Правка позиций')"
+        >
           <IconButton :icon="ChevronLeft" :label="$t('Развернуть')" class="bg-secondary border-border border" @click="mini = false" />
           <b class="text-sm font-semibold tabular-nums">{{ selectedRows.length }}</b>
         </section>

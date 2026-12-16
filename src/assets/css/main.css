@@ -88,6 +88,26 @@ html:not(.dark) body::before {
   transform: translateX(24px);
 }
 
+/* Раскрытие блока по высоте: <transition name="fold"><div class="grid"><div>…</div></div></transition>.
+   Обрезка только на время движения, иначе срежет рамку фокуса у полей */
+.fold-enter-active,
+.fold-leave-active {
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.25s ease;
+}
+.fold-enter-active > *,
+.fold-leave-active > * {
+  min-height: 0;
+  overflow: hidden;
+}
+.fold-enter-from,
+.fold-leave-to {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
 /* Страница: панель действий сверху, ниже содержимое */
 .page {
   display: flex;

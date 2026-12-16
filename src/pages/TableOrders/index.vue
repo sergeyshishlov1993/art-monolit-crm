@@ -14,9 +14,9 @@
       </div>
     </div>
 
-    <!-- колонка панели плавно раскрывается/сворачивается вместе с панелью -->
+    <!-- колонка панели плавно раскрывается/сворачивается вместе с панелью; лишнее обрезается, иначе страница на миг шире экрана -->
     <div
-      class="grid gap-y-6 transition-[grid-template-columns,column-gap] duration-300 ease-out"
+      class="-mx-1 grid gap-y-6 overflow-x-clip px-1 transition-[grid-template-columns,column-gap] duration-300 ease-out"
       :class="
         !inlinePanel
           ? 'grid-cols-1'

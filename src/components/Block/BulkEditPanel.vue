@@ -44,27 +44,31 @@ const toggle = (id: string) => (opened.value = opened.value.includes(id) ? opene
           <IconButton :icon="X" :label="$t('Убрать из блока')" :disabled="busy" @click="selected = selected.filter((id) => id !== row.id)" />
         </div>
 
-        <div v-if="opened.includes(row.id)" :id="`${uid}-${row.id}`" class="mt-2 grid grid-cols-2 gap-x-3 gap-y-2.5">
-          <div v-for="f in fields" :key="f.name" class="flex min-w-0 flex-col gap-1" :class="f.name === 'name' && 'col-span-2'">
-            <Label :for="`${uid}-${row.id}-${f.name}`" class="text-muted-foreground text-xs">{{ f.label }}</Label>
-            <Input
-              :id="`${uid}-${row.id}-${f.name}`"
-              v-model="row[f.name]"
-              v-numeric="f.name !== 'name'"
-              :inputmode="f.name === 'name' ? 'text' : 'decimal'"
-              :class="stateOf(row, f.name)?.ok && 'border-success'"
-              :aria-invalid="stateOf(row, f.name)?.ok === false || undefined"
-              :aria-describedby="`${uid}-${row.id}-${f.name}-msg`"
-              @focus="track(row)"
-            />
-            <p
-              :id="`${uid}-${row.id}-${f.name}-msg`"
-              class="text-xs break-words empty:hidden"
-              :class="stateOf(row, f.name)?.ok ? 'text-success' : 'text-destructive'"
-              aria-live="polite"
-            >{{ stateOf(row, f.name)?.text }}</p>
+        <transition name="fold">
+          <div v-if="opened.includes(row.id)" :id="`${uid}-${row.id}`" class="grid">
+            <div class="grid grid-cols-2 gap-x-3 gap-y-2.5 pt-2">
+              <div v-for="f in fields" :key="f.name" class="flex min-w-0 flex-col gap-1" :class="f.name === 'name' && 'col-span-2'">
+                <Label :for="`${uid}-${row.id}-${f.name}`" class="text-muted-foreground text-xs">{{ f.label }}</Label>
+                <Input
+                  :id="`${uid}-${row.id}-${f.name}`"
+                  v-model="row[f.name]"
+                  v-numeric="f.name !== 'name'"
+                  :inputmode="f.name === 'name' ? 'text' : 'decimal'"
+                  :class="stateOf(row, f.name)?.ok && 'border-success'"
+                  :aria-invalid="stateOf(row, f.name)?.ok === false || undefined"
+                  :aria-describedby="`${uid}-${row.id}-${f.name}-msg`"
+                  @focus="track(row)"
+                />
+                <p
+                  :id="`${uid}-${row.id}-${f.name}-msg`"
+                  class="text-xs break-words empty:hidden"
+                  :class="stateOf(row, f.name)?.ok ? 'text-success' : 'text-destructive'"
+                  aria-live="polite"
+                >{{ stateOf(row, f.name)?.text }}</p>
+              </div>
+            </div>
           </div>
-        </div>
+        </transition>
       </article>
     </div>
 

@@ -7,6 +7,9 @@ type PricedRow = Pick<CreateOrderDataTable["rowsMaterials"][number], "name" | "p
 // Событие input поля скидки/предоплаты; без аргументов зовут из useTableManagement
 type ValueEvent = { target?: { value?: string | null } | null };
 
+// Незаполненная строка («Выбрать») не идёт ни в сумму, ни в PDF
+export const isFilledRow = (row: PricedRow) => row.name !== "Выбрать" || !!row.warehouseId || !!row.isCreatedMenedger;
+
 export function useCalcTotalPrice(dataTable: Pick<CreateOrderDataTable, "rowsMaterials" | "rowsServices" | "rowsWorks">) {
   const totalPrice = ref(0);
   const finalPrice = ref(0);
@@ -19,7 +22,7 @@ export function useCalcTotalPrice(dataTable: Pick<CreateOrderDataTable, "rowsMat
   const formatTotalPrice = computed(() => formatMoney(totalPrice.value));
 
   const sum = (rows: PricedRow[], withQuantity?: boolean) => rows
-    .filter((row) => row.name !== "Выбрать" || row.warehouseId || row.isCreatedMenedger)
+    .filter(isFilledRow)
     .reduce((acc, row) => acc + toMoney(row.price) * (withQuantity ? Math.max(0, quantity(row.quantity)) : 1), 0);
 
   // Итог не уходит в минус: скидка — не больше суммы, предоплата — не больше суммы за вычетом скидки

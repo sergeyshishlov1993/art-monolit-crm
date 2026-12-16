@@ -1,12 +1,14 @@
 // src/composables/usePDFGenerator.js
 import { ref, computed, reactive } from "vue";
 import { downloadPdf } from "@/utils/pdf";
+import { dateLocale, tr } from "@/i18n";
+import { isFilledRow } from "./useCalcTotalPrice";
 import type { Ref } from "vue";
 import type { OrderFormWork } from "@/stores/Orders";
 import type { CreateOrderDataTable } from "./useOrderManagement";
 
 // Строка работ для PDF: заголовок группы ("На стелі"/"На плиті") или работа с parentTitle
-type PdfWorkRow = OrderFormWork & { header?: string };
+type PdfWorkRow = OrderFormWork & { header?: string; label?: string };
 // Ячейка таблицы pdfmake: текст/число или объект с colSpan (пустой {} — занятая colSpan ячейка)
 type PdfCell = string | number | { text?: string; colSpan?: number; bold?: boolean; alignment?: string };
 
@@ -20,11 +22,13 @@ export function usePDFGenerator(
 ) {
   const generatePDF = () => {
     // До первого сохранения номера ещё нет
-    const title = orderNumber.value ? `Замовлення ${orderNumber.value.toUpperCase()}` : "Нове замовлення";
+    const title = orderNumber.value ? tr("Заказ {0}", [orderNumber.value.toUpperCase()]) : tr("Новый заказ");
+    const nameOf = (name?: string | null) => (name && name !== "Выбрать" ? name : tr("Не указано"));
+    const money = (value: number) => `${(Number(value) || 0).toLocaleString(dateLocale)} ${tr("грн")}`;
     const rowsMaterials = ref<PdfWorkRow[]>([
-      { id: crypto.randomUUID(), header: "На стелі" },
-      { id: crypto.randomUUID(), header: "На плиті" },
-      ...dataTable.rowsWorks,
+      { id: crypto.randomUUID(), header: "На стелі", label: tr("На стеле") },
+      { id: crypto.randomUUID(), header: "На плиті", label: tr("На плите") },
+      ...dataTable.rowsWorks.filter(isFilledRow),
     ]);
 
     const sortedRows = computed(() => {
@@ -46,13 +50,13 @@ export function usePDFGenerator(
         {
           stack: [
             {
-              text: "Запоріжжя",
+              text: tr("Запорожье"),
               alignment: "left",
               fontSize: 10,
               margin: [0, 0, 0, 5],
             },
             {
-              text: "вул Космічна 63",
+              text: tr("ул. Космическая 63"),
               alignment: "left",
               fontSize: 10,
               margin: [0, 0, 0, 5],
@@ -68,52 +72,50 @@ export function usePDFGenerator(
         },
 
         {
-          text: `${dataTable.customer.name || "Без назви"}`,
+          text: dataTable.customer.name || tr("Без названия"),
           style: "header",
           alignment: "center",
         },
 
         {
           columns: [
-            { text: "Замовник", style: "subheader", margin: [0, 0, 0, 5] },
+            { text: tr("Заказчик"), style: "subheader", margin: [0, 0, 0, 5] },
           ],
         },
         {
-          text: `Прізвище: ${dataTable.customer.second_name || "Не указано"}`,
+          text: `${tr("Фамилия")}: ${dataTable.customer.second_name || tr("Не указано")}`,
           margin: [0, 0, 0, 5],
         },
         {
-          text: `Імʼя: ${dataTable.customer.first_name || "Не указано"}`,
+          text: `${tr("Имя")}: ${dataTable.customer.first_name || tr("Не указано")}`,
           margin: [0, 0, 0, 5],
         },
         {
-          text: `Телефон: ${dataTable.customer.phone || "Не указано"}`,
+          text: `${tr("Телефон")}: ${dataTable.customer.phone || tr("Не указано")}`,
           margin: [0, 0, 0, 5],
         },
         {
-          text: `Адреса доставки: ${
-            dataTable.customer.address || "Не указано"
-          }`,
+          text: `${tr("Адрес доставки")}: ${dataTable.customer.address || tr("Не указано")}`,
           margin: [0, 0, 0, 5],
         },
         {
-          text: `Коментар: ${dataTable.customer.comment || "Нет"}`,
+          text: `${tr("Комментарий")}: ${dataTable.customer.comment || tr("Нет")}`,
           margin: [0, 0, 0, 5],
         },
 
-        { text: "Померлий", style: "subheader" },
+        { text: tr("Умерший"), style: "subheader" },
         {
           table: {
             headerRows: 1,
             widths: ["*", "*", "*", "*", "*", "*"],
             body: [
               [
-                "Номер",
-                "Імʼя",
-                "Прізвище",
-                "По-батькові",
-                "Дата народження",
-                "Дата смерті",
+                tr("Номер"),
+                tr("Имя"),
+                tr("Фамилия"),
+                tr("Отчество"),
+                tr("Дата рождения"),
+                tr("Дата смерти"),
               ],
               ...dataTable.rowsDead.map((row, index) => [
                 index + 1,
@@ -128,16 +130,16 @@ export function usePDFGenerator(
           layout: "grid",
         },
 
-        { text: "Матеріали", style: "subheader" },
+        { text: tr("Материалы"), style: "subheader" },
         {
           table: {
             headerRows: 1,
             widths: ["auto", "*", "auto", "auto"],
             body: [
-              ["Номер", "Назва", "Кількість", "Ціна(шт)"],
-              ...dataTable.rowsMaterials.map((row, index) => [
+              [tr("Номер"), tr("Название"), tr("Количество"), tr("Цена (шт)")],
+              ...dataTable.rowsMaterials.filter(isFilledRow).map((row, index) => [
                 index + 1,
-                row.name || "Не вказано",
+                nameOf(row.name),
                 row.quantity || "0",
                 row.price || "0",
               ]),
@@ -146,16 +148,16 @@ export function usePDFGenerator(
           layout: "grid",
         },
 
-        { text: "Послуги", style: "subheader" },
+        { text: tr("Услуги"), style: "subheader" },
         {
           table: {
             headerRows: 1,
             widths: ["auto", "*", "auto"],
             body: [
-              ["Номер", "Назва", "Ціна"],
-              ...dataTable.rowsServices.map((row, index) => [
+              [tr("Номер"), tr("Название"), tr("Цена")],
+              ...dataTable.rowsServices.filter(isFilledRow).map((row, index) => [
                 index + 1,
-                row.name || "Не вказано",
+                nameOf(row.name),
                 row.price || "0",
               ]),
             ],
@@ -163,19 +165,19 @@ export function usePDFGenerator(
           layout: "grid",
         },
 
-        { text: "Види робіт", style: "subheader" },
+        { text: tr("Виды работ"), style: "subheader" },
         {
           table: {
             headerRows: 1,
             widths: ["auto", "*", "auto"],
             body: [
-              ["Номер", "Назва", "Ціна"],
+              [tr("Номер"), tr("Название"), tr("Цена")],
               ...sortedRows.value.flatMap<PdfCell[]>((row, index, array) => {
                 if (row.header) {
                   return [
                     [
                       {
-                        text: row.header,
+                        text: row.label,
                         colSpan: 3,
                         bold: true,
                         alignment: "left",
@@ -189,7 +191,7 @@ export function usePDFGenerator(
                     .slice(0, index)
                     .filter((item) => !item.header).length;
                   return [
-                    [rowIndex + 1, row.name || "Не вказано", row.price || "0"],
+                    [rowIndex + 1, nameOf(row.name), row.price || "0"],
                   ];
                 
               }),
@@ -198,51 +200,42 @@ export function usePDFGenerator(
           layout: "grid",
         },
 
-        { text: "Фінансова інформація", style: "subheader" },
+        { text: tr("Финансовая информация"), style: "subheader" },
         {
           table: {
             headerRows: 0,
             widths: ["*", "*"],
             body: [
               [
-                { text: "Загальна сума", alignment: "left" },
+                { text: tr("Общая сумма"), alignment: "left" },
                 {
-                  text:
-                    (Number(totalPrice.value) || 0).toLocaleString("ru-RU") +
-                    " грн",
+                  text: money(totalPrice.value),
                   alignment: "right",
                 },
               ],
               [
-                { text: "Знижка", alignment: "left" },
+                { text: tr("Скидка"), alignment: "left" },
                 {
-                  text:
-                    "-" +
-                    (Number(sale.value) || 0).toLocaleString("ru-RU") +
-                    " грн",
+                  text: `-${money(sale.value)}`,
                   alignment: "right",
                 },
               ],
               [
-                { text: "Передплата", alignment: "left" },
+                { text: tr("Предоплата"), alignment: "left" },
                 {
-                  text:
-                    (Number(prepayment.value) || 0).toLocaleString("ru-RU") +
-                    " грн",
+                  text: money(prepayment.value),
                   alignment: "right",
                 },
               ],
               [
                 {
-                  text: "Підсумкова сума",
+                  text: tr("Итоговая сумма"),
                   alignment: "left",
                   bold: true,
                   fontSize: 12,
                 },
                 {
-                  text:
-                    (Number(finalPrice.value) || 0).toLocaleString("ru-RU") +
-                    " грн",
+                  text: money(finalPrice.value),
                   alignment: "right",
                   bold: true,
                   fontSize: 14,

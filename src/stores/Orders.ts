@@ -212,15 +212,26 @@ export const useOrders = defineStore("orders", () => {
     rows.value = rows.value.filter((row) => !row.isDraft);
   }
 
+  // Запросы без тостов и перезапроса списка — для действий над несколькими заказами
+  const putArchived = async (id: string, archived: boolean) =>
+    (await axios.put<OrderRemoveResponse>(`${ApiUrl}/orders/${archived ? "archive" : "restore"}/${id}`)).data;
+  const putStatuses = (id: string, statuses: OrderStatusKey[], name: string | null) =>
+    axios.put<OrderChangeStatusResponse>(`${ApiUrl}/orders/change-status-order`, { orderId: id, statuses, name });
+
+  // Та же страница списка; если она опустела — последняя
+  async function reloadPage() {
+    const { page, rowsPerPage } = pagination.value;
+    await getOrdersPage(page, rowsPerPage);
+    const lastPage = Math.max(1, Math.ceil(pagination.value.rowsNumber / rowsPerPage));
+    if (page > lastPage && page === pagination.value.page) {
+      await getOrdersPage(lastPage, rowsPerPage);
+    }
+  }
+
   async function setOrderArchived(id: string, archived: boolean) {
     try {
-      const { data } = await axios.put<OrderRemoveResponse>(`${ApiUrl}/orders/${archived ? "archive" : "restore"}/${id}`);
-      const { page, rowsPerPage } = pagination.value;
-      await getOrdersPage(page, rowsPerPage);
-      const lastPage = Math.max(1, Math.ceil(pagination.value.rowsNumber / rowsPerPage));
-      if (page > lastPage && page === pagination.value.page) {
-        await getOrdersPage(lastPage, rowsPerPage);
-      }
+      const data = await putArchived(id, archived);
+      await reloadPage();
       toast.success(data.message);
     } catch (error) {
       console.error(error);
@@ -245,11 +256,7 @@ export const useOrders = defineStore("orders", () => {
 
   async function changeStatusOrder(id: string, statuses: OrderStatusKey[], name: string | null) {
     try {
-      await axios.put<OrderChangeStatusResponse>(`${ApiUrl}/orders/change-status-order`, {
-        orderId: id,
-        statuses,
-        name: name,
-      });
+      await putStatuses(id, statuses, name);
 
       toast.success(tr("Статусы для заказа {0} изменены", [name]));
       return true;
@@ -401,6 +408,9 @@ export const useOrders = defineStore("orders", () => {
     columns,
     createOrder,
     changeStatusOrder,
+    putArchived,
+    putStatuses,
+    reloadPage,
     deleteDraft,
     setOrderArchived,
     rows,

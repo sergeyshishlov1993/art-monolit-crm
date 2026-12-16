@@ -61,7 +61,13 @@
           </FilterPopover>
         </div>
 
+        <BulkBar :count="checkedRows.length" :busy="bulkBusy" @clear="checked = []">
+          <Button variant="outline" size="sm" :disabled="bulkBusy" @click="bulkReject"><CloseCircle />{{ $t("Отказ") }}</Button>
+          <Button variant="ghost" size="sm" class="text-destructive hover:text-destructive" :disabled="bulkBusy" @click="bulkRemove"><Trash2 />{{ $t("Удалить") }}</Button>
+        </BulkBar>
+
         <ListTable
+          v-model:checked="checked"
           :columns="columns"
           :rows="store.rows"
           :row-key="(row) => row.id"
@@ -111,7 +117,7 @@
                     <ArrowLeftRight />{{ row.isDraft ? $t("Внести в заказы") : $t("В заказах") }}
                   </DropdownMenuItem>
                   <DropdownMenuItem :disabled="!row.isDraft" @select="calling = row"><PhoneCalling />{{ $t("Перезвонить") }}</DropdownMenuItem>
-                  <DropdownMenuItem :disabled="!row.isDraft" @select="rejecting = row"><CloseCircle />{{ row.rejectedAt ? $t("Изменить отказ") : $t("Отказ") }}</DropdownMenuItem>
+                  <DropdownMenuItem :disabled="!row.isDraft" @select="rejecting = [row]"><CloseCircle />{{ row.rejectedAt ? $t("Изменить отказ") : $t("Отказ") }}</DropdownMenuItem>
                   <DropdownMenuItem variant="destructive" @select="onRemove(row)"><Trash2 />{{ $t("Удалить") }}</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -150,7 +156,7 @@
     </Sheet>
 
     <!-- Окна после панели: на узком экране они открываются поверх неё -->
-    <RejectDialog :row="rejecting" @close="rejecting = null" @saved="(fields) => rejecting && Object.assign(rejecting, fields)" />
+    <RejectDialog :rows="rejecting" @close="rejecting = []" @saved="onRejected" />
     <MoveDialog :row="moving" @close="moving = null" @move="moveItem" />
     <CallbackDialog :row="calling" @close="calling = null" @saved="(at) => calling && (calling.callbackAt = at)" />
   </div>
@@ -161,6 +167,7 @@ import SiteThumb, { siteLinkIn } from "@/components/base/SiteThumb.vue";
 import { computed, ref, shallowRef, watch } from "vue";
 import type { DateRange } from "reka-ui";
 import { useIntervalFn, useMediaQuery, useNow } from "@vueuse/core";
+import { toast } from "vue-sonner";
 import { countdown } from "@/utils/countdown";
 import { ArrowLeftRight, ChevronDown, CloseCircle, Ellipsis, ExternalLink, PhoneCalling, Plus, Trash2 } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
@@ -175,11 +182,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import SearchInput from "@/components/base/SearchInput.vue";
-import type { PreOrderWithRelations } from "@/types/api";
+import BulkBar from "@/components/base/BulkBar.vue";
+import type { PreOrder, PreOrderWithRelations } from "@/types/api";
 import { usePreOrders } from "@/stores/PreOrders";
 import { useUserStore } from "@/stores/User";
 import { useOwner } from "@/stores/Owner";
 import { pending } from "@/services/loading";
+import { runBulk } from "@/utils/bulk";
 import { formatUAH } from "@/utils/money";
 import StatusTabs from "@/pages/TableOrders/components/StatusTabs.vue";
 import FilterPopover from "@/pages/TableOrders/components/FilterPopover.vue";
@@ -279,13 +288,44 @@ const detailsProps = computed(() => {
     onOpen: () => openOrder(row),
     onMove: () => moveItem(row),
     onRemove: () => onRemove(row),
-    onReject: () => (rejecting.value = row),
+    onReject: () => (rejecting.value = [row]),
     onCallback: () => (calling.value = row),
   };
 });
 
 // «Отказ» (клиент не купил) — у просчёта, который не стал заказом.
-const rejecting = ref<PreOrderWithRelations | null>(null);
+const rejecting = ref<PreOrderWithRelations[]>([]);
+const onRejected = (row: PreOrder, fields: Partial<PreOrder>) => {
+  Object.assign(row, fields);
+  checked.value = checked.value.filter((id) => id !== row.id);
+};
+
+// Действия над отмеченными просчётами; отмеченными остаются те, с которыми не получилось
+const checked = ref<(string | number)[]>([]);
+const checkedRows = computed(() => store.rows.filter((r) => checked.value.includes(r.id)));
+watch(
+  () => store.rows,
+  (list) => (checked.value = checked.value.filter((id) => list.some((r) => r.id === id)))
+);
+const bulkBusy = ref(false);
+const bulkReject = () => {
+  const list = checkedRows.value.filter((r) => r.isDraft);
+  const skipped = checkedRows.value.length - list.length;
+  if (skipped) toast.info(tr("Пропущены, уже стали заказами: {0}", [skipped]));
+  rejecting.value = list;
+};
+const bulkRemove = () => {
+  const list = checkedRows.value;
+  confirmDelete(tr("Удалить отмеченные просчёты: {0}?", [list.length]), async () => {
+    bulkBusy.value = true;
+    try {
+      checked.value = (await runBulk(list, (r) => store.removePreOrder(r.id))).map((r) => r.id);
+      await store.reloadPage();
+    } finally {
+      bulkBusy.value = false;
+    }
+  });
+};
 // «Перезвонить»: дата напоминания; просроченное — красным.
 const calling = ref<PreOrderWithRelations | null>(null);
 const now = useNow({ scheduler: (cb) => useIntervalFn(cb, 30_000) }); // обратный отсчёт обновляется сам

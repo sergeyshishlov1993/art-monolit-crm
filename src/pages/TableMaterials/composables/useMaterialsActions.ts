@@ -1,19 +1,9 @@
 import { ref } from "vue";
 import { useMaterials } from "@/stores/Materials";
-import type { MaterialTableRow } from "@/stores/Materials";
 
 export function useMaterialsActions() {
   const storeMaterials = useMaterials();
   const isProcessing = ref(false);
-
-  async function handleUpdate(row: MaterialTableRow) {
-    try {
-      await storeMaterials.handleUpdate(row);
-      row.isChanged = false;
-    } catch (error) {
-      console.error("Ошибка при обновлении количества:", error);
-    }
-  }
 
   function allowOnlyNumbers(event: KeyboardEvent, column: string) {
     if (column === "name") return;
@@ -28,19 +18,13 @@ export function useMaterialsActions() {
     }
   }
 
-  function handlerFocusInput(row: MaterialTableRow) {
-    row.isChanged = true;
-  }
-
   async function clearTableMaterials() {
     await storeMaterials.clearTableMaterials();
     storeMaterials.rows = [];
   }
 
   return {
-    handleUpdate,
     allowOnlyNumbers,
-    handlerFocusInput,
     clearTableMaterials,
     isProcessing,
   };

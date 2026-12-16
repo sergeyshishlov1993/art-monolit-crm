@@ -93,7 +93,25 @@
           </DropdownMenu>
         </div>
 
+        <BulkBar :count="checkedRows.length" :busy="bulkBusy" @clear="checked = []">
+          <DropdownMenu v-if="!showArchive">
+            <DropdownMenuTrigger as-child>
+              <Button variant="outline" size="sm" :disabled="bulkBusy">{{ $t("Поставить статус") }}<ChevronDown /></Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" class="w-56">
+              <DropdownMenuItem v-for="opt in bulkStatusOptions" :key="opt.value" @select="bulkStatus(opt)">
+                <span class="status-dot size-2.5 rounded-full" :class="`status-${opt.value}`" />{{ opt.label }}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <Button v-if="canArchive" variant="outline" size="sm" :disabled="bulkBusy" @click="bulkArchive">
+            <RefreshCw v-if="showArchive" /><Package v-else />{{ showArchive ? $t("Восстановить") : $t("В архив") }}
+          </Button>
+        </BulkBar>
+
         <ListTable
+          v-model:checked="checked"
+          :checkable="(row) => !row.isDraft"
           :columns="columns"
           :rows="rows"
           :row-key="(row) => row.id ?? 'draft'"
@@ -221,6 +239,7 @@ import { computed, reactive, ref, watch } from "vue";
 import type { DateRange } from "reka-ui";
 import { useMediaQuery } from "@vueuse/core";
 import { useRouter } from "vue-router";
+import { toast } from "vue-sonner";
 import { Check, ChevronDown, Clock, Ellipsis, ExternalLink, FilePen, Package, Plus, RefreshCw, SlidersHorizontal, Trash2, X } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import { RangeCalendar } from "@/components/ui/range-calendar";
@@ -237,6 +256,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import OrderDates from "@/components/Block/Order/OrderDates.vue";
 import SearchInput from "@/components/base/SearchInput.vue";
+import BulkBar from "@/components/base/BulkBar.vue";
 import { useUserStore } from "@/stores/User";
 import { usePermissionStore } from "@/stores/PermissionStore";
 import { useOrders } from "@/stores/Orders";
@@ -245,8 +265,10 @@ import { useOwner } from "@/stores/Owner";
 import type { OrderStatusKey } from "@/types/api";
 import { pending } from "@/services/loading";
 import { confirmDelete } from "@/services/confirm";
+import { runBulk } from "@/utils/bulk";
 import { formatUAH, toNumber } from "@/utils/money";
 import { useOrdersFilters } from "./composables/useOrdersFilters";
+import type { OrderStatusOption } from "./composables/useOrdersFilters";
 import { useOrdersActions } from "./composables/useOrdersActions";
 import { useOrdersPagination } from "./composables/useOrdersPagination";
 import { useOrdersStoreInit } from "./composables/useOrdersStoreInit";
@@ -347,6 +369,49 @@ const toggleStatus = (row: OrderListRow, value: OrderStatusKey) =>
         { title: tr("Отмена заказа"), okLabel: tr("Отменить заказ") }
       )
     : applyStatus(row, value);
+
+// Действия над отмеченными заказами (на архивной странице без права архива делать нечего — галочек нет).
+const checkedKeys = ref<(string | number)[]>([]);
+const checked = computed({
+  get: () => (canArchive || (canWrite && !showArchive.value) ? checkedKeys.value : undefined),
+  set: (keys) => (checkedKeys.value = keys ?? []),
+});
+const checkedRows = computed(() => rows.value.filter((r) => checkedKeys.value.includes(r.id)));
+watch(rows, (list) => (checkedKeys.value = checkedKeys.value.filter((id) => list.some((r) => r.id === id))));
+const bulkBusy = ref(false);
+
+// Отмечены остаются только заказы, с которыми не получилось
+const bulk = async (list: OrderListRow[], action: (row: OrderListRow) => Promise<unknown>) => {
+  bulkBusy.value = true;
+  try {
+    checkedKeys.value = (await runBulk(list, action)).map((r) => r.id);
+    await store.reloadPage();
+  } finally {
+    bulkBusy.value = false;
+  }
+};
+
+// Отмена — только по одному заказу: она окончательная
+const bulkStatusOptions = statusOptions.filter((o) => o.value !== "cancelled");
+const bulkStatus = ({ value, label }: OrderStatusOption) => {
+  const list = checkedRows.value.filter((r) => r.status !== "cancelled" && r.status !== value);
+  const skipped = checkedRows.value.length - list.length;
+  if (!list.length) return toast.info(tr("Отмеченные заказы отменены или уже в этом статусе"));
+  confirmDelete(
+    tr("Статус «{0}» получат заказы: {1}. По каждому уйдут уведомления в Telegram.", [label, list.length]) +
+      (skipped ? " " + tr("Пропущены отменённые и те, что уже в этом статусе: {0}.", [skipped]) : ""),
+    () => bulk(list, (r) => store.putStatuses(r.id, [...r.activeStatuses.filter((s) => s !== value), value], r.name)),
+    { title: tr("Смена статуса"), okLabel: tr("Поставить статус") }
+  );
+};
+const bulkArchive = () => {
+  const list = checkedRows.value;
+  const archived = !showArchive.value;
+  const run = () => bulk(list, (r) => store.putArchived(r.id, archived));
+  if (!archived) return run();
+  const stock = list.some((r) => r.status !== "completed" && r.status !== "cancelled") ? tr(" Резерв материалов вернётся на склад.") : "";
+  confirmDelete(tr("Перенести в архив заказы: {0}?{1}", [list.length, stock]), run, { title: tr("Архивация заказа"), okLabel: tr("В архив") });
+};
 
 useOrdersStoreInit(filters.applyFilters);
 

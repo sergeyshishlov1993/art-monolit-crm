@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import { ChevronDown, ChevronLeft, ChevronRight, Inbox } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSmoothLoading } from "@/composables/useSmoothLoading";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -26,8 +27,12 @@ const props = defineProps<{
   loading: boolean;
   emptyText: string;
   pagination: Pagination;
+  /** какие строки можно отметить (по умолчанию все) */
+  checkable?: (row: T) => boolean;
 }>();
 const emit = defineEmits<{ select: [row: T]; page: [page: number, perPage: number] }>();
+// Ключи отмеченных строк. Передан — слева появляются галочки
+const checked = defineModel<(string | number)[]>("checked");
 defineSlots<{ cell: (p: { row: T; col: ListColumn; index: number }) => unknown }>();
 
 const pageCount = computed(() => Math.max(1, Math.ceil(props.pagination.rowsNumber / props.pagination.rowsPerPage)));
@@ -36,6 +41,14 @@ const rangeLabel = computed(() => {
   return tr("{0}–{1} из {2}", [(page - 1) * per + 1, Math.min(page * per, total), total]);
 });
 const goTo = (page: number, perPage = props.pagination.rowsPerPage) => emit("page", page, perPage);
+const checkableKeys = computed(() =>
+  props.rows.flatMap((row, i) => (props.checkable?.(row) ?? true) ? [props.rowKey(row, i)] : [])
+);
+const allChecked = computed(() => checkableKeys.value.length > 0 && checkableKeys.value.every((k) => checked.value?.includes(k)));
+const toggle = (keys: (string | number)[], on: boolean) => {
+  const rest = (checked.value ?? []).filter((k) => !keys.includes(k));
+  checked.value = on ? [...rest, ...keys] : rest;
+};
 const skeletonWidths = ["w-28", "w-20", "w-24", "w-16"];
 // при любой загрузке (смена статуса, страницы, фильтра) — скелетон вместо строк, без мигания
 const showSkeleton = useSmoothLoading(() => props.loading);
@@ -48,6 +61,11 @@ const showSkeleton = useSmoothLoading(() => props.loading);
       <Table class="list-table border-separate border-spacing-0">
         <TableHeader>
           <TableRow class="border-0 hover:bg-transparent">
+            <TableHead v-if="checked" class="w-10">
+              <label class="-m-2 inline-flex cursor-pointer p-2 align-middle">
+                <Checkbox :model-value="allChecked" :disabled="!checkableKeys.length" :aria-label="$t('Отметить все на странице')" @update:model-value="(on) => toggle(checkableKeys, on === true)" />
+              </label>
+            </TableHead>
             <TableHead v-for="col in columns" :key="col.name" :class="col.class">{{ col.label }}</TableHead>
           </TableRow>
         </TableHeader>
@@ -55,6 +73,7 @@ const showSkeleton = useSmoothLoading(() => props.loading);
           <!-- Скелетон: форма как у настоящих ячеек -->
           <template v-if="showSkeleton">
             <TableRow v-for="i in 6" :key="i" class="appear hover:bg-transparent" aria-hidden="true">
+              <TableCell v-if="checked"><Skeleton class="size-4 rounded-[4px]" /></TableCell>
               <TableCell v-for="(col, c) in columns" :key="col.name" :class="col.class">
                 <div v-if="col.skeleton === 'order'" class="grid gap-1.5">
                   <Skeleton class="h-4 w-16" />
@@ -76,7 +95,7 @@ const showSkeleton = useSmoothLoading(() => props.loading);
           </template>
 
           <TableRow v-else-if="!rows.length" class="hover:bg-transparent">
-            <TableCell :colspan="columns.length" class="h-48 text-center">
+            <TableCell :colspan="columns.length + (checked ? 1 : 0)" class="h-48 text-center">
               <div class="text-muted-foreground flex flex-col items-center gap-2">
                 <Inbox class="size-8 opacity-60" />
                 {{ emptyText }}
@@ -94,6 +113,12 @@ const showSkeleton = useSmoothLoading(() => props.loading);
             @click="emit('select', row)"
             @keydown.enter.self="emit('select', row)"
           >
+            <!-- клик по галочке не открывает строку -->
+            <TableCell v-if="checked" class="cursor-default" @click.stop @keydown.enter.stop>
+              <label v-if="checkable?.(row) ?? true" class="-m-2 inline-flex cursor-pointer p-2 align-middle">
+                <Checkbox :model-value="checked.includes(rowKey(row, index))" :aria-label="$t('Отметить строку')" @update:model-value="(on) => toggle([rowKey(row, index)], on === true)" />
+              </label>
+            </TableCell>
             <TableCell v-for="col in columns" :key="col.name" :class="col.class">
               <slot name="cell" :row="row" :col="col" :index="index" />
             </TableCell>

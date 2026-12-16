@@ -193,18 +193,30 @@ export const usePreOrders = defineStore("preOrders", () => {
     toast.success(tr("Просчет {0} добавлен", [order.name]));
     return data.preOrder;
   }
+  async function removePreOrder(id: string) {
+    await axios.delete<PreOrderRemoveResponse>(`${ApiUrl}/pre-orders/remove-order/${id}`);
+    rows.value = rows.value.filter((el) => el.id !== id);
+  }
   async function deletePreOrder(id: string) {
     try {
-      await axios.delete<PreOrderRemoveResponse>(
-        `${ApiUrl}/pre-orders/remove-order/${id}`
-      );
-
-      rows.value = rows.value.filter((el) => el.id !== id);
+      await removePreOrder(id);
 
       toast.success(tr("Удалено!"));
     } catch (error) {
       console.error(error);
     }
+  }
+
+  // Запрос последнего списка — чтобы обновить ту же страницу с теми же фильтрами
+  let lastQuery: PreOrdersListQuery = {};
+  async function reloadPage() {
+    const load = (page: number) => {
+      const { status, startDate, endDate, search, per_page, storeAddress } = lastQuery;
+      return getPreOrders(status, startDate, endDate, search, page, per_page, storeAddress);
+    };
+    await load(pagination.value.page);
+    const lastPage = Math.max(1, Math.ceil(pagination.value.rowsNumber / pagination.value.rowsPerPage));
+    if (pagination.value.page > lastPage) await load(lastPage);
   }
 
   async function getPreOrders(
@@ -226,6 +238,7 @@ export const usePreOrders = defineStore("preOrders", () => {
         per_page: per_page || 10,
         storeAddress: storeAddress || undefined,
       };
+      lastQuery = params;
 
       const response = await axios.get<PreOrdersListResponse>(`${ApiUrl}/pre-orders`, {
         params,
@@ -264,6 +277,8 @@ export const usePreOrders = defineStore("preOrders", () => {
     columns,
     createPreOrder,
     deletePreOrder,
+    removePreOrder,
+    reloadPage,
     updatePreOrder,
     rows,
     getPreOrders,

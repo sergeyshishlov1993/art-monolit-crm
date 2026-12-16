@@ -38,7 +38,9 @@ axios.interceptors.response.use((response) => {
   if (!isApi(config) || config.url!.includes("/auth/")) throw error;
   if (response?.status !== 401 || config._retried) {
     // Единый тост для любой ошибки API — в компонентах свои тосты ошибок не нужны.
-    toast.error(trData(response?.data?.message || response?.data?.error) || tr("Сервер недоступен"));
+    // id — текст: одинаковые ошибки массового действия сливаются в один тост
+    const message = trData(response?.data?.message || response?.data?.error) || tr("Сервер недоступен");
+    toast.error(message, { id: message });
     throw error;
   }
 

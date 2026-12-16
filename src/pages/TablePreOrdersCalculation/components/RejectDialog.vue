@@ -10,12 +10,14 @@ import DialogHead from "@/components/base/DialogHead.vue";
 import { CloseCircle, Loader2 } from "@/lib/icons";
 import { ApiUrl } from "@/services/api";
 import type { PreOrder } from "@/types/api";
+import { runBulk } from "@/utils/bulk";
 import { tr } from "@/i18n";
 
 // «Отказ» по просчёту: причина из списка (правится в «Настройках») + комментарий. Можно снять.
 type RejectFields = Pick<PreOrder, "rejectedAt" | "rejectReason" | "rejectComment">;
-const props = defineProps<{ row: PreOrder | null }>();
-const emit = defineEmits<{ close: []; saved: [fields: RejectFields] }>();
+// Просчётов может быть несколько — причина одна на все.
+const props = defineProps<{ rows: PreOrder[] }>();
+const emit = defineEmits<{ close: []; saved: [row: PreOrder, fields: RejectFields] }>();
 
 const reasons = ref<string[]>([]);
 const reason = ref("");
@@ -24,11 +26,11 @@ const busy = ref(false);
 const loading = ref(false);
 
 watch(
-  () => props.row,
-  async (row) => {
-    if (!row) return;
-    reason.value = row.rejectReason ?? "";
-    comment.value = row.rejectComment ?? "";
+  () => props.rows,
+  async (rows) => {
+    if (!rows.length) return;
+    reason.value = (rows.length === 1 && rows[0].rejectReason) || "";
+    comment.value = (rows.length === 1 && rows[0].rejectComment) || "";
     if (reasons.value.length) return;
     loading.value = true;
     try {
@@ -47,12 +49,12 @@ async function save(clear = false) {
   busy.value = true;
   try {
     const body = clear ? { reason: "" } : { reason: reason.value, comment: comment.value };
-    const { data } = await axios.put<RejectFields>(`${ApiUrl}/pre-orders/reject/${props.row!.id}`, body);
-    emit("saved", data);
-    toast.success(clear ? tr("Отказ снят") : tr("Отказ записан"));
-    emit("close");
-  } catch {
-    // текст ошибки показывает общий перехватчик axios
+    const failed = await runBulk(
+      props.rows,
+      async (row) => emit("saved", row, (await axios.put<RejectFields>(`${ApiUrl}/pre-orders/reject/${row.id}`, body)).data),
+      clear ? tr("Отказ снят") : tr("Отказ записан")
+    );
+    if (!failed.length || props.rows.length > 1) emit("close");
   } finally {
     busy.value = false;
   }
@@ -60,9 +62,9 @@ async function save(clear = false) {
 </script>
 
 <template>
-  <Dialog :open="!!row" @update:open="(open) => !open && emit('close')">
+  <Dialog :open="!!rows.length" @update:open="(open) => !open && !busy && emit('close')">
     <DialogContent class="top-[10vh] translate-y-0 sm:max-w-md">
-      <DialogHead :icon="CloseCircle" :title="$t('Отказ по просчёту')" :description="row?.name || $t('Просчёт')" danger />
+      <DialogHead :icon="CloseCircle" :title="$t('Отказ по просчёту')" :description="rows.length > 1 ? $t('Отмечено просчётов: {0}', [rows.length]) : rows[0]?.name || $t('Просчёт')" danger />
       <fieldset class="flex flex-wrap gap-2">
         <legend class="text-muted-foreground mb-2 text-sm">{{ $t("Почему не купил") }}</legend>
         <template v-if="loading"><Skeleton v-for="i in 6" :key="i" class="h-8 w-28 rounded-lg" /></template>
@@ -80,7 +82,7 @@ async function save(clear = false) {
       </fieldset>
       <Textarea v-model="comment" maxlength="500" :placeholder="$t('Комментарий (необязательно)')" :aria-label="$t('Комментарий к отказу')" />
       <DialogFooter class="gap-2">
-        <Button v-if="row?.rejectedAt" variant="ghost" :disabled="busy" @click="save(true)">{{ $t("Снять отказ") }}</Button>
+        <Button v-if="rows.length === 1 && rows[0].rejectedAt" variant="ghost" :disabled="busy" @click="save(true)">{{ $t("Снять отказ") }}</Button>
         <Button variant="destructive" :disabled="busy" @click="save()"><Loader2 v-if="busy" class="animate-spin" />{{ $t("Записать отказ") }}</Button>
       </DialogFooter>
     </DialogContent>

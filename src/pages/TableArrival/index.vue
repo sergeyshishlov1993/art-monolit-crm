@@ -8,13 +8,17 @@ import SaveButton from "@/components/base/SaveButton.vue";
 import { confirmDelete } from "@/services/confirm";
 import SearchInput from "@/components/base/SearchInput.vue";
 import AddItemDialog from "@/components/Block/AddItemDialog.vue";
+import { useBulkEdit } from "@/composables/useBulkEdit";
+import BulkEditBar from "@/components/Block/BulkEditBar.vue";
 import { useArrivalTable } from "./composables/useArrivalTable";
 import { useArrivalActions } from "./composables/useArrivalActions";
 import { useArrivalFilters } from "./composables/useArrivalFilters";
 
 const { storeArrival, pagination } = useArrivalTable();
-const { handlerFocusInput, allowOnlyNumbers, clearTableArrival } = useArrivalActions();
+const { allowOnlyNumbers, clearTableArrival } = useArrivalActions();
 const { searchQuery } = useArrivalFilters();
+const edit = useBulkEdit(storeArrival);
+const { selected, dirty } = edit;
 
 const showAdd = ref(false);
 const addFields = storeArrival.columns.filter((c) => !["accountNumber", "createdAt", "delete"].includes(c.name));
@@ -34,7 +38,10 @@ const transfer = async () => {
       <Button @click="showAdd = true"><Plus />{{ $t("Добавить") }}</Button>
     </div>
 
+    <BulkEditBar :edit="edit" />
+
     <app-table
+      v-model:selected="selected"
       :key="storeArrival.rows.length"
       v-model:pagination="pagination"
       :rows="storeArrival.rows"
@@ -53,13 +60,13 @@ const transfer = async () => {
           class="cell-input min-w-20"
           :aria-label="col.label"
           @keypress="allowOnlyNumbers($event, col.name)"
-          @focus="handlerFocusInput(row)"
+          @focus="edit.track(row)"
         />
       </template>
 
       <template #body-cell-delete="{ row }">
         <div class="flex items-center gap-1">
-          <SaveButton :changed="row.isChanged" @click="storeArrival.handleUpdate(row)" />
+          <SaveButton :changed="edit.isDirty(row) && !edit.busy.value" @click="edit.save([row])" />
           <IconButton :icon="Trash2" :label="$t('Удалить')" danger @click="confirmDelete($t('Удалить «{0}»?', [row.name || $t('строку')]), () => storeArrival.handleDelete(row))" />
         </div>
       </template>
@@ -67,7 +74,7 @@ const transfer = async () => {
 
     <div class="flex flex-wrap justify-end gap-2 border-t pt-4">
       <Button variant="ghost" class="text-destructive hover:text-destructive" @click="clearTableArrival()"><Eraser />{{ $t("Очистить") }}</Button>
-      <Button :disabled="storeArrival.hasUnsavedChanges || !storeArrival.rows.length || transferring" @click="transfer">
+      <Button :disabled="!!dirty.length || !storeArrival.rows.length || transferring" @click="transfer">
         <Loader2 v-if="transferring" class="animate-spin" /><PackagePlus v-else />{{ $t("Внести в склад") }}
       </Button>
     </div>

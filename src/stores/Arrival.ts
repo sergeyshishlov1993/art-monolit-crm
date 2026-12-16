@@ -1,5 +1,5 @@
 import { defineStore } from "pinia";
-import { ref, computed } from "vue";
+import { ref } from "vue";
 import { toast } from "vue-sonner";
 import axios from "axios";
 import { ApiUrl } from "@/services/api";
@@ -12,13 +12,12 @@ import type {
   ArrivalListQuery,
   ArrivalListResponse,
   ArrivalTransferResponse,
-  ArrivalUpdateRequest,
   ArrivalUpdateResponse,
 } from "@/types/api";
 import { tr } from "@/i18n";
 
 // Строка таблицы прихода: запись с бэка + пометки из UI
-export type ArrivalRow = Arrival & { isChanged?: boolean; isCreated?: boolean };
+export type ArrivalRow = Arrival & { isCreated?: boolean };
 // Поля окна StockItemDialog (q-input без .number): значения — строки, пустые не передаются
 // расхождение с бэком: quantity/defective в модели — числа, а уходят строкой
 type ArrivalForm = Partial<Record<keyof Arrival, string>>;
@@ -103,10 +102,6 @@ export const useArrival = defineStore("arrival", () => {
   ]);
 
   const rows = ref<ArrivalRow[]>([]);
-  const hasUnsavedChanges = computed(() => {
-    return rows.value.some(row => row.isCreated || row.isChanged);
-  });
-
   function getCurrentDate() {
     const date = new Date();
 
@@ -161,17 +156,14 @@ export const useArrival = defineStore("arrival", () => {
       return false;
     }
   }
-  async function handleUpdate(row: ArrivalRow) {
-    try {
-      await axios.put<ArrivalUpdateResponse>(`${ApiUrl}/arrival/update/${row.id}`, {
-        arrivalData: row,
-      } satisfies ArrivalUpdateRequest);
-      row.isChanged = false;
-
-      toast.success(tr("Успешно изменено!"));
-    } catch (error) {
-      console.error("Ошибка обновления строки:", error);
-    }
+  // Запросы массовой правки (useBulkEdit): ошибку обрабатывает вызывающий
+  async function saveRow(id: string, changes: Partial<Arrival>) {
+    const { data } = await axios.put<ArrivalUpdateResponse>(`${ApiUrl}/arrival/update/${id}`, { arrivalData: changes });
+    return data.arrival;
+  }
+  async function removeRow(id: string) {
+    await axios.delete<ArrivalDeleteResponse>(`${ApiUrl}/arrival/delete/${id}`);
+    rows.value = rows.value.filter((row) => row.id !== id);
   }
   async function handleDelete(row: ArrivalRow) {
     if (row.id && !row.isCreated) {
@@ -205,12 +197,12 @@ export const useArrival = defineStore("arrival", () => {
   return {
     columns,
     rows,
-    hasUnsavedChanges,
     formatDate,
     getCurrentDate,
     fetchMaterialsData,
     createItem,
-    handleUpdate,
+    saveRow,
+    removeRow,
     handleDelete,
     transferDataToWarehouse,
     clearTableArrival,

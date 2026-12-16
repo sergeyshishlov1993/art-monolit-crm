@@ -3,6 +3,7 @@
 import { computed, ref } from "vue";
 import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, Inbox } from "@/lib/icons";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -38,6 +39,8 @@ const props = withDefaults(
 );
 const emit = defineEmits<{ request: [{ pagination: TablePagination }] }>();
 const model = defineModel<TablePagination>("pagination");
+// Ключи отмеченных строк. Передан — слева появляются галочки (кроме таблиц со своим слотом body)
+const selected = defineModel<(string | number)[]>("selected");
 
 defineSlots<
   {
@@ -118,6 +121,11 @@ const toggleSort = (col: TableColumn) => {
 };
 
 const keyOf = (row: Row, i: number) => (typeof props.rowKey === "function" ? props.rowKey(row) : (row[props.rowKey] ?? i));
+const allChecked = computed(() => visible.value.length > 0 && visible.value.every((r, i) => selected.value?.includes(keyOf(r, i))));
+const toggle = (keys: (string | number)[], on: boolean) => {
+  const rest = (selected.value ?? []).filter((k) => !keys.includes(k));
+  selected.value = on ? [...rest, ...keys] : rest;
+};
 // «Действия» прилипают к правому краю (от 768px): таблица скроллится вбок, а кнопки видны всегда
 const stickyClass = (col: TableColumn) => col.name === "delete" && "app-table__sticky";
 const alignClass = (col: TableColumn) => (col.align === "right" ? "text-right" : col.align === "center" ? "text-center" : "");
@@ -134,6 +142,11 @@ const skeletonKind = (col: TableColumn, c: number) =>
       <Table class="border-separate border-spacing-0">
         <TableHeader class="app-table__head">
           <TableRow class="border-0 hover:bg-transparent">
+            <TableHead v-if="selected" class="w-10">
+              <label class="-m-2 inline-flex cursor-pointer p-2 align-middle">
+                <Checkbox :model-value="allChecked" :disabled="!visible.length" :aria-label="$t('Отметить все на странице')" @update:model-value="(on) => toggle(visible.map(keyOf), on === true)" />
+              </label>
+            </TableHead>
             <TableHead
               v-for="col in columns"
               :key="col.name"
@@ -154,6 +167,7 @@ const skeletonKind = (col: TableColumn, c: number) =>
           <!-- Первая загрузка: скелетон -->
           <template v-if="showSkeleton">
             <TableRow v-for="i in 6" :key="i" class="appear hover:bg-transparent">
+              <TableCell v-if="selected"><Skeleton class="size-4 rounded-[4px]" /></TableCell>
               <TableCell v-for="(col, c) in columns" :key="col.name">
                 <Skeleton v-if="skeletonKind(col, c) === 'index'" class="h-4 w-6 rounded-full" />
                 <div v-else-if="skeletonKind(col, c) === 'title'" class="flex flex-col gap-2">
@@ -170,7 +184,7 @@ const skeletonKind = (col: TableColumn, c: number) =>
           </template>
 
           <TableRow v-else-if="!rows.length" class="hover:bg-transparent">
-            <TableCell :colspan="columns.length" class="h-48 text-center">
+            <TableCell :colspan="columns.length + (selected ? 1 : 0)" class="h-48 text-center">
               <div class="text-muted-foreground flex flex-col items-center gap-3">
                 <span class="bg-secondary grid size-12 place-items-center rounded-2xl"><Inbox class="size-6" /></span>
                 <slot name="no-data">{{ noDataLabel }}</slot>
@@ -181,6 +195,11 @@ const skeletonKind = (col: TableColumn, c: number) =>
           <template v-for="(row, i) in visible" v-else :key="keyOf(row, i)">
             <slot name="body" :row="row" :cols="columns" :page-index="i" :row-index="firstIndex + i">
               <TableRow class="appear" :class="rowClass?.(row)">
+                <TableCell v-if="selected">
+                  <label class="-m-2 inline-flex cursor-pointer p-2 align-middle">
+                    <Checkbox :model-value="selected.includes(keyOf(row, i))" :aria-label="$t('Отметить строку')" @update:model-value="(on) => toggle([keyOf(row, i)], on === true)" />
+                  </label>
+                </TableCell>
                 <TableCell v-for="col in columns" :key="col.name" :class="[alignClass(col), stickyClass(col), col.classes]" :style="col.style">
                   <slot
                     :name="`body-cell-${col.name}`"

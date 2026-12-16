@@ -10,13 +10,12 @@ import type {
   WarehouseDeleteResponse,
   WarehouseListQuery,
   WarehouseListResponse,
-  WarehouseUpdateRequest,
   WarehouseUpdateResponse,
 } from "@/types/api";
 import { tr } from "@/i18n";
 
-// Строка таблицы склада: запись с бэка + пометка правки из UI
-export type WarehouseRow = Warehouse & { isChanged?: boolean };
+// Строка таблицы склада: запись с бэка
+export type WarehouseRow = Warehouse;
 // Поля окна StockItemDialog (q-input без .number): значения — строки, пустые не передаются
 // расхождение с бэком: earnings/quantity/defective в модели — числа, а уходят строкой
 type WarehouseForm = Partial<Record<keyof Warehouse, string>>;
@@ -130,19 +129,14 @@ export const useWarehouse = defineStore("warehouse", () => {
       return false;
     }
   }
-  async function handleUpdate(row: WarehouseRow) {
-    try {
-      const { data } = await axios.put<WarehouseUpdateResponse>(`${ApiUrl}/warehouse/update/${row.id}`, {
-        item: row,
-      } satisfies WarehouseUpdateRequest);
-
-      // Брак меняет остаток на сервере — берём актуальные значения, иначе следующее сохранение запишет старое количество.
-      Object.assign(row, data.item, { isChanged: false });
-
-      toast.success(tr("Успешно изменено!"));
-    } catch (error) {
-      console.error("Ошибка обновления строки:", error);
-    }
+  // Запросы массовой правки (useBulkEdit): ошибку обрабатывает вызывающий
+  async function saveRow(id: string, changes: Partial<Warehouse>) {
+    const { data } = await axios.put<WarehouseUpdateResponse>(`${ApiUrl}/warehouse/update/${id}`, { item: changes });
+    return data.item;
+  }
+  async function removeRow(id: string) {
+    await axios.delete<WarehouseDeleteResponse>(`${ApiUrl}/warehouse/delete/${id}`);
+    rows.value = rows.value.filter((row) => row.id !== id);
   }
   async function handleDelete(row: WarehouseRow) {
     try {
@@ -175,7 +169,8 @@ export const useWarehouse = defineStore("warehouse", () => {
     getWarehouseData,
     formatDate,
     createItem,
-    handleUpdate,
+    saveRow,
+    removeRow,
     handleDelete,
   };
 });

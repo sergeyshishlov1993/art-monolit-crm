@@ -16,8 +16,8 @@ import type {
 } from "@/types/api";
 import { tr } from "@/i18n";
 
-// Строка таблицы с бэка + пометки из UI
-export type MaterialTableRow = Material & { isChanged?: boolean };
+// Строка таблицы с бэка
+export type MaterialTableRow = Material;
 // Поля окна добавления: значения — строки (пустые не передаются)
 type MaterialForm = Partial<Record<keyof Material, string>>;
 
@@ -155,18 +155,14 @@ export const useMaterials = defineStore("materials", () => {
       return false;
     }
   }
-  async function handleUpdate(row: MaterialTableRow) {
-    try {
-      await axios.put<MaterialUpdateResponse>(`${ApiUrl}/materials/update/${row.id}`, {
-        materialsData: row,
-      });
-
-      row.isChanged = false;
-
-      toast.success(tr("Успешно изменено!"));
-    } catch (error) {
-      console.error("Ошибка обновления строки:", error);
-    }
+  // Запросы массовой правки (useBulkEdit): ошибку обрабатывает вызывающий
+  async function saveRow(id: string, changes: Partial<Material>) {
+    const { data } = await axios.put<MaterialUpdateResponse>(`${ApiUrl}/materials/update/${id}`, { materialsData: changes });
+    return data.material;
+  }
+  async function removeRow(id: string) {
+    await axios.delete<MaterialDeleteResponse>(`${ApiUrl}/materials/delete/${id}`);
+    rows.value = rows.value.filter((row) => row.id !== id);
   }
   async function handleDelete(row: MaterialTableRow) {
     const index = rows.value.findIndex((item) => item.id === row.id);
@@ -205,7 +201,8 @@ export const useMaterials = defineStore("materials", () => {
     getCurrentDate,
     fetchMaterialsData,
     createItem,
-    handleUpdate,
+    saveRow,
+    removeRow,
     handleDelete,
     transferDataToArrival,
   };

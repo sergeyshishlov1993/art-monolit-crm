@@ -1,29 +1,7 @@
-import { useDebounceFn } from "@vueuse/core";
 import { useArrival } from "@/stores/Arrival";
-import type { ArrivalRow } from "@/stores/Arrival";
 
 export function useArrivalActions() {
   const storeArrival = useArrival();
-
-  const debouncedUpdate = useDebounceFn(async (row: ArrivalRow) => {
-    await handleUpdate(row);
-  }, 3000);
-
-  async function handleUpdate(row: ArrivalRow) {
-    try {
-      await storeArrival.handleUpdate(row);
-      row.isChanged = false;
-    } catch (error) {
-      console.error("Ошибка при обновлении количества:", error);
-    }
-  }
-
-  function handlerFocusInput(row: ArrivalRow) {
-    row.isChanged = true;
-    if (!row.isCreated) {
-      debouncedUpdate(row);
-    }
-  }
 
   function allowOnlyNumbers(event: KeyboardEvent, column: string) {
     if (column === "name") return;
@@ -45,8 +23,6 @@ export function useArrivalActions() {
   }
 
   return {
-    handleUpdate,
-    handlerFocusInput,
     allowOnlyNumbers,
     clearTableArrival,
   };

@@ -8,6 +8,8 @@ import SaveButton from "@/components/base/SaveButton.vue";
 import { confirmDelete } from "@/services/confirm";
 import SearchInput from "@/components/base/SearchInput.vue";
 import AddItemDialog from "@/components/Block/AddItemDialog.vue";
+import { useBulkEdit } from "@/composables/useBulkEdit";
+import BulkEditBar from "@/components/Block/BulkEditBar.vue";
 import { useMaterialsFilters } from "./composables/useMaterialsFilters";
 import { useMaterialsActions } from "./composables/useMaterialsActions";
 import { useMaterialsPDF } from "./composables/useMaterialsPDF";
@@ -17,9 +19,11 @@ import type { MaterialTableRow } from "@/stores/Materials";
 import { dateLocale } from "@/i18n";
 
 const { searchQuery } = useMaterialsFilters();
-const { allowOnlyNumbers, handlerFocusInput, handleUpdate, clearTableMaterials } = useMaterialsActions();
+const { allowOnlyNumbers, clearTableMaterials } = useMaterialsActions();
 const { generatePDF } = useMaterialsPDF();
 const { storeMaterials, pagination } = useMaterialsTable();
+const edit = useBulkEdit(storeMaterials);
+const { selected, dirty } = edit;
 
 useMaterialsStoreInit();
 
@@ -44,7 +48,10 @@ const transfer = async () => {
       </div>
     </div>
 
+    <BulkEditBar :edit="edit" />
+
     <app-table
+      v-model:selected="selected"
       v-model:pagination="pagination"
       :rows="storeMaterials.rows"
       :columns="storeMaterials.columns"
@@ -68,7 +75,7 @@ const transfer = async () => {
           class="cell-input min-w-20"
           :aria-label="col.label"
           @keypress="allowOnlyNumbers($event, col.name)"
-          @focus="handlerFocusInput(row)"
+          @focus="edit.track(row)"
         />
       </template>
 
@@ -76,7 +83,7 @@ const transfer = async () => {
 
       <template #body-cell-delete="{ row }">
         <div class="flex items-center gap-1">
-          <SaveButton :changed="row.isChanged" @click="handleUpdate(row)" />
+          <SaveButton :changed="edit.isDirty(row) && !edit.busy.value" @click="edit.save([row])" />
           <IconButton :icon="Trash2" :label="$t('Удалить')" danger @click="confirmDelete($t('Удалить материал «{0}»?', [row.name || $t('без названия')]), () => storeMaterials.handleDelete(row))" />
         </div>
       </template>
@@ -93,7 +100,7 @@ const transfer = async () => {
         <Button variant="ghost" class="text-destructive hover:text-destructive" @click="clearTableMaterials()">
           <Eraser />{{ $t("Очистить") }}
         </Button>
-        <Button :disabled="!storeMaterials.rows.length || transferring" @click="transfer">
+        <Button :disabled="!!dirty.length || !storeMaterials.rows.length || transferring" @click="transfer">
           <Loader2 v-if="transferring" class="animate-spin" /><Truck v-else />{{ $t("Внести в приход") }}
         </Button>
       </div>

@@ -8,12 +8,16 @@ import SaveButton from "@/components/base/SaveButton.vue";
 import { confirmDelete } from "@/services/confirm";
 import SearchInput from "@/components/base/SearchInput.vue";
 import AddItemDialog from "@/components/Block/AddItemDialog.vue";
+import { useBulkEdit } from "@/composables/useBulkEdit";
+import BulkEditBar from "@/components/Block/BulkEditBar.vue";
 import { useWarehouseLogic } from "./composables/useWarehouseLogic";
 import { useWarehouseSearch } from "./composables/useWarehouseSearch";
-import { allowOnlyNumbers, handlerFocusInput } from "./composables/useWarehouseInputs";
+import { allowOnlyNumbers } from "./composables/useWarehouseInputs";
 
 const { storeWarehouse } = useWarehouseLogic();
 const { searchQuery, pagination } = useWarehouseSearch();
+const edit = useBulkEdit(storeWarehouse);
+const { selected } = edit;
 
 const showAdd = ref(false);
 const addFields = storeWarehouse.columns.filter((c) => !["accountNumber", "createdAt", "delete", "defective"].includes(c.name));
@@ -26,7 +30,10 @@ const addFields = storeWarehouse.columns.filter((c) => !["accountNumber", "creat
       <Button @click="showAdd = true"><Plus />{{ $t("Добавить") }}</Button>
     </div>
 
+    <BulkEditBar :edit="edit" />
+
     <app-table
+      v-model:selected="selected"
       v-model:pagination="pagination"
       :rows="storeWarehouse.rows"
       :columns="storeWarehouse.columns"
@@ -43,14 +50,14 @@ const addFields = storeWarehouse.columns.filter((c) => !["accountNumber", "creat
           v-numeric="col.name !== 'name'"
           class="cell-input min-w-20"
           :aria-label="col.label"
-          @focus="handlerFocusInput(row)"
+          @focus="edit.track(row)"
           @keypress="allowOnlyNumbers($event, col.name)"
         />
       </template>
 
       <template #body-cell-delete="{ row }">
         <div class="flex items-center gap-1">
-          <SaveButton :changed="row.isChanged" @click="storeWarehouse.handleUpdate(row)" />
+          <SaveButton :changed="edit.isDirty(row) && !edit.busy.value" @click="edit.save([row])" />
           <IconButton :icon="Trash2" :label="$t('Удалить')" danger @click="confirmDelete($t('Удалить «{0}»?', [row.name || $t('строку')]), () => storeWarehouse.handleDelete(row))" />
         </div>
       </template>

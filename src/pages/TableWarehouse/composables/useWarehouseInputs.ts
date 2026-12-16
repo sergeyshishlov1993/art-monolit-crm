@@ -1,5 +1,3 @@
-import type { WarehouseRow } from "@/stores/Warehouse";
-
 export function allowOnlyNumbers(event: KeyboardEvent, column: string) {
   if (column === "name") return;
   const charCode = event.which ? event.which : event.keyCode;
@@ -11,8 +9,4 @@ export function allowOnlyNumbers(event: KeyboardEvent, column: string) {
   ) {
     event.preventDefault();
   }
-}
-
-export function handlerFocusInput(row: WarehouseRow) {
-  row.isChanged = true;
 }

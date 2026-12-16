@@ -81,7 +81,7 @@ const columns = ref<TableColumn[]>([
 const pagination = ref({
   sortBy: "desc",
   descending: false,
-  rowsPerPage: 20,
+  rowsPerPage: 0,
 });
 function addItem() {
   emit("addItem", "rowsDead");

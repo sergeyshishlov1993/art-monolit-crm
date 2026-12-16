@@ -35,7 +35,7 @@ const props = defineProps<{
 const pagination = ref({
   sortBy: "desc",
   descending: false,
-  rowsPerPage: 20,
+  rowsPerPage: 0,
 });
 
 const parentsData = ref([...props.rows!]);

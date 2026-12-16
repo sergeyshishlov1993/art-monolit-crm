@@ -67,7 +67,7 @@ const columns = ref<TableColumn[]>([
 const data = ref<TabRow[]>([...props.rows!]);
 // id строки для окна; до первого openWindol — 0
 const idItems = ref<string | undefined>();
-const pagination = ref({ sortBy: "desc", descending: false, rowsPerPage: 20 });
+const pagination = ref({ sortBy: "desc", descending: false, rowsPerPage: 0 });
 const selected = ref("Выбрать");
 const showModal = ref(false);
 const storeWarehouse = useWarehouse();

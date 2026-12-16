@@ -73,7 +73,7 @@ const options = [
 const pagination = ref({
   sortBy: "desc",
   descending: false,
-  rowsPerPage: 20,
+  rowsPerPage: 0,
 });
 const selected = ref("Выбрать");
 const showModal = ref(false);

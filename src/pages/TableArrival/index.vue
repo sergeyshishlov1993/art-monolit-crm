@@ -15,7 +15,7 @@ import { useArrivalActions } from "./composables/useArrivalActions";
 import { useArrivalFilters } from "./composables/useArrivalFilters";
 
 const { storeArrival, pagination } = useArrivalTable();
-const { allowOnlyNumbers, clearTableArrival } = useArrivalActions();
+const { clearTableArrival } = useArrivalActions();
 const { searchQuery } = useArrivalFilters();
 const edit = useBulkEdit(storeArrival);
 const { selected, dirty } = edit;
@@ -60,7 +60,6 @@ const transfer = async () => {
             :aria-label="col.label"
             :aria-invalid="edit.stateOf(row, col.name)?.ok === false || undefined"
             :title="edit.stateOf(row, col.name)?.text"
-            @keypress="allowOnlyNumbers($event, col.name)"
             @focus="edit.track(row)"
           />
         </template>

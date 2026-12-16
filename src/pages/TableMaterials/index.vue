@@ -19,7 +19,7 @@ import type { MaterialTableRow } from "@/stores/Materials";
 import { dateLocale } from "@/i18n";
 
 const { searchQuery } = useMaterialsFilters();
-const { allowOnlyNumbers, clearTableMaterials } = useMaterialsActions();
+const { clearTableMaterials } = useMaterialsActions();
 const { generatePDF } = useMaterialsPDF();
 const { storeMaterials, pagination } = useMaterialsTable();
 const edit = useBulkEdit(storeMaterials);
@@ -75,7 +75,6 @@ const transfer = async () => {
             :aria-label="col.label"
             :aria-invalid="edit.stateOf(row, col.name)?.ok === false || undefined"
             :title="edit.stateOf(row, col.name)?.text"
-            @keypress="allowOnlyNumbers($event, col.name)"
             @focus="edit.track(row)"
           />
         </template>

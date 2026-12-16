@@ -12,7 +12,6 @@ import { useBulkEdit } from "@/composables/useBulkEdit";
 import BulkEdit from "@/components/Block/BulkEdit.vue";
 import { useWarehouseLogic } from "./composables/useWarehouseLogic";
 import { useWarehouseSearch } from "./composables/useWarehouseSearch";
-import { allowOnlyNumbers } from "./composables/useWarehouseInputs";
 
 const { storeWarehouse } = useWarehouseLogic();
 const { searchQuery, pagination } = useWarehouseSearch();
@@ -52,7 +51,6 @@ const addFields = storeWarehouse.columns.filter((c) => !["accountNumber", "creat
             :aria-invalid="edit.stateOf(row, col.name)?.ok === false || undefined"
             :title="edit.stateOf(row, col.name)?.text"
             @focus="edit.track(row)"
-            @keypress="allowOnlyNumbers($event, col.name)"
           />
         </template>
 

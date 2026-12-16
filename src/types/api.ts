@@ -46,6 +46,7 @@ export interface Arrival {
   weight: string | null;
   quantity: number | null;
   defective: number | null;
+  note: string | null; // откуда строка: камень из отменённого, архивного или изменённого заказа
   createdAt: string;
   updatedAt: string;
 }
@@ -126,6 +127,7 @@ export interface OrderMaterial {
   id: string;
   parentId: string;
   warehouseId: string | null;
+  materialId: string | null;
   name: string | null;
   price: string | null;
   length: number | null;

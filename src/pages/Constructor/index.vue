@@ -867,7 +867,7 @@ const chip = (active: boolean, small = false) => [
 
 <template>
   <div
-    class="grid gap-4 xl:h-[calc(100dvh-8rem)] xl:grid-cols-[320px_minmax(0,1fr)_280px]"
+    class="grid grid-cols-1 gap-4 xl:h-[calc(100dvh-8rem)] xl:grid-cols-[320px_minmax(0,1fr)_280px]"
   >
     <!-- Слева: памятники с сайта и фото -->
     <aside class="glass flex min-h-0 flex-col gap-3 rounded-2xl p-3">

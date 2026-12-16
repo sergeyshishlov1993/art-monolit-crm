@@ -13,18 +13,12 @@ export function usePreOrderActions() {
   const isProcessing = ref(false);
 
   const addItem = () => {
-    router.push(
-      `/order-estimation?id=id&accountNumber=${
-        store.rows.length + 1
-      }&isCreated=true`
-    );
+    router.push("/order-estimation?id=id&isCreated=true");
     isCreated.value = true;
   };
 
   const openOrder = (order: PreOrderWithRelations) => {
-    router.push(
-      `/order-estimation?id=${order.id}&accountNumber=${store.rows.length}&isCreated=${isCreated.value}`
-    );
+    router.push(`/order-estimation?id=${order.id}&isCreated=${isCreated.value}`);
   };
 
   // Вариантов несколько — сначала спрашиваем, какие переносить (окно MoveDialog).

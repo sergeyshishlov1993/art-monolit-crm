@@ -47,7 +47,9 @@ const dataTable = reactive<CreatePreOrderDataTable>({
   ...emptyRows(),
 });
 
-const { getOrder, order, accountNumber, selectedSource, source, isOrderCreated } = useOrderData(dataTable);
+const { getOrder, order, selectedSource, source, isOrderCreated } = useOrderData(dataTable);
+// Постоянный номер просчёта, тот же, что в списке
+const number = computed(() => (isOrderCreated.value ? order.value.number : undefined));
 
 // Открыт существующий просчёт — до загрузки вместо формы скелетон
 const isLoading = ref(isOrderCreated.value);
@@ -132,7 +134,6 @@ const loadCurrentRoute = async () => {
   leadError.value = "";
   isLeadLoading.value = false;
   siteLeadId.value = "";
-  accountNumber.value = route.query.accountNumber;
   isOrderCreated.value = route.query.isCreated === "false";
   isLoading.value = isOrderCreated.value || typeof route.query.siteLeadId === "string";
   const leadId = route.query.siteLeadId;
@@ -198,9 +199,9 @@ onMounted(loadCurrentRoute);
   <div class="page">
     <div class="page-header">
       <div class="min-w-0">
-        <h2 class="text-xl font-semibold tracking-tight">{{ accountNumber ? $t("Просчёт №{0}", [accountNumber]) : isOrderCreated ? $t("Просчёт") : $t("Новый просчёт") }}</h2>
+        <h2 class="text-xl font-semibold tracking-tight">{{ number ? $t("Просчёт №{0}", [number]) : isOrderCreated ? $t("Просчёт") : $t("Новый просчёт") }}</h2>
         <p class="text-muted-foreground truncate text-sm">
-          {{ $t("Просчет") }} {{ accountNumber || $t("новый")
+          {{ $t("Просчет") }} {{ number || (isOrderCreated ? "" : $t("новый"))
           }}<template v-if="dataTable.customer.name"> · {{ dataTable.customer.name }}</template>
         </p>
       </div>

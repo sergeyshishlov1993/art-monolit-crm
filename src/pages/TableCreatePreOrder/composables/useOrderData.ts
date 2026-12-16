@@ -26,7 +26,6 @@ export function useOrderData(dataTable: CreatePreOrderDataTable, totalPrice?: un
   const order = ref<PreOrderWithRelations | Record<string, never>>({});
   const selectedSource = ref("Магазин");
   const source = ["Google", "Facebook", "Instagram", "Рекомендация", "Магазин", "Сайт"];
-  const accountNumber = ref(route.query.accountNumber);
 
   async function getOrder() {
     order.value = await store.fetchPreOrder(route.query.id as string);
@@ -57,7 +56,6 @@ export function useOrderData(dataTable: CreatePreOrderDataTable, totalPrice?: un
     order,
     selectedSource,
     source,
-    accountNumber,
     dataTable,
     getOrder,
   };

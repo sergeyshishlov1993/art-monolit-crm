@@ -1,4 +1,5 @@
 import { computed, ref, shallowReactive, toRaw } from "vue";
+import { useCheckedRows } from "@/composables/useCheckedRows";
 import { confirmDelete } from "@/services/confirm";
 import type { TableColumn } from "@/types/table";
 import { runBulk } from "@/utils/bulk";
@@ -31,8 +32,8 @@ const toSend = (name: string, value: unknown) => (isEmpty(value) ? null : name =
 
 // Правка строк в таблице и в блоке отмеченных: проверка, «сохранить все» и «отменить».
 // До сохранения правки только на экране; на сервер уходят лишь изменённые поля — чужой остаток не перезапишется.
-export function useBulkEdit(store: EditableStore) {
-  const selected = ref<string[]>([]);
+export function useBulkEdit(store: EditableStore, table: string) {
+  const selected = useCheckedRows<string>(table);
   const busy = ref(false);
   // Строка до правок. Ключ — сам объект: после перезапроса списка строки новые и правок у них нет
   const originals = shallowReactive(new Map<Row, Row>());

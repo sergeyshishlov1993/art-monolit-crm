@@ -25,7 +25,7 @@ describe("useBulkEdit", () => {
       saveRow,
       removeRow: async () => {},
     });
-    return { store, saveRow, edit: useBulkEdit(store) };
+    return { store, saveRow, edit: useBulkEdit(store, "test") };
   };
 
   it("шлёт только изменённые поля, берёт остаток с сервера, неудачные оставляет отмеченными", async () => {

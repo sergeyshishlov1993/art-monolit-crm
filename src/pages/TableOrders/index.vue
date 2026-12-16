@@ -265,6 +265,7 @@ import { useOwner } from "@/stores/Owner";
 import type { OrderStatusKey } from "@/types/api";
 import { pending } from "@/services/loading";
 import { confirmDelete } from "@/services/confirm";
+import { useCheckedRows } from "@/composables/useCheckedRows";
 import { runBulk } from "@/utils/bulk";
 import { formatUAH, toNumber } from "@/utils/money";
 import { useOrdersFilters } from "./composables/useOrdersFilters";
@@ -371,7 +372,7 @@ const toggleStatus = (row: OrderListRow, value: OrderStatusKey) =>
     : applyStatus(row, value);
 
 // Действия над отмеченными заказами (на архивной странице без права архива делать нечего — галочек нет).
-const checkedKeys = ref<(string | number)[]>([]);
+const checkedKeys = useCheckedRows("orders");
 const checked = computed({
   get: () => (canArchive || (canWrite && !showArchive.value) ? checkedKeys.value : undefined),
   set: (keys) => (checkedKeys.value = keys ?? []),

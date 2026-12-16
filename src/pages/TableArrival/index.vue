@@ -17,7 +17,7 @@ import { useArrivalFilters } from "./composables/useArrivalFilters";
 const { storeArrival, pagination } = useArrivalTable();
 const { clearTableArrival } = useArrivalActions();
 const { searchQuery } = useArrivalFilters();
-const edit = useBulkEdit(storeArrival);
+const edit = useBulkEdit(storeArrival, "arrival");
 const { selected, dirty } = edit;
 
 const showAdd = ref(false);

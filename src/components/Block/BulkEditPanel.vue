@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, useId } from "vue";
+import { ref, useId, watch } from "vue";
 import { ChevronDown, Loader2, Save, X } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,14 +7,15 @@ import { Label } from "@/components/ui/label";
 import IconButton from "@/components/base/IconButton.vue";
 import type { BulkEdit } from "@/composables/useBulkEdit";
 
-// Отмеченные позиции: у каждой все её поля. Под изменённым полем — зелёное «Было: …» или красная ошибка.
+// Отмеченные позиции: добавляются закрытыми, по клику раскрываются все поля. Под изменённым полем — зелёное «Было: …» или красная ошибка.
 const props = defineProps<{ edit: BulkEdit }>();
 const { selected, selectedRows, busy, fields, dirty, savable, stateOf, isDirty, hasErrors, track, saveAll, cancel } = props.edit;
 
 const uid = useId();
-const collapsed = ref<string[]>([]);
-const toggle = (id: string) =>
-  (collapsed.value = collapsed.value.includes(id) ? collapsed.value.filter((x) => x !== id) : [...collapsed.value, id]);
+const opened = ref<string[]>([]);
+const toggle = (id: string) => (opened.value = opened.value.includes(id) ? opened.value.filter((x) => x !== id) : [...opened.value, id]);
+// Сняли отметку и поставили снова — карточка опять закрыта
+watch(selected, (ids) => (opened.value = opened.value.filter((id) => ids.includes(id))));
 </script>
 
 <template>
@@ -25,11 +26,11 @@ const toggle = (id: string) =>
           <button
             type="button"
             class="focus-visible:ring-ring/50 flex min-w-0 flex-1 items-center gap-2 rounded-lg py-1 text-left outline-none focus-visible:ring-3"
-            :aria-expanded="!collapsed.includes(row.id)"
+            :aria-expanded="opened.includes(row.id)"
             :aria-controls="`${uid}-${row.id}`"
             @click="toggle(row.id)"
           >
-            <ChevronDown class="size-4 shrink-0 transition-transform" :class="collapsed.includes(row.id) && '-rotate-90'" />
+            <ChevronDown class="size-4 shrink-0 transition-transform" :class="!opened.includes(row.id) && '-rotate-90'" />
             <span class="min-w-0">
               <span class="block truncate font-medium">{{ row.name || $t("без названия") }}</span>
               <span class="text-muted-foreground block text-xs tabular-nums">{{ row.length }}×{{ row.width }}×{{ row.thickness }}</span>
@@ -40,7 +41,7 @@ const toggle = (id: string) =>
           <IconButton :icon="X" :label="$t('Убрать из блока')" :disabled="busy" @click="selected = selected.filter((id) => id !== row.id)" />
         </div>
 
-        <div v-if="!collapsed.includes(row.id)" :id="`${uid}-${row.id}`" class="mt-2 grid grid-cols-2 gap-x-3 gap-y-2.5">
+        <div v-if="opened.includes(row.id)" :id="`${uid}-${row.id}`" class="mt-2 grid grid-cols-2 gap-x-3 gap-y-2.5">
           <div v-for="f in fields" :key="f.name" class="flex min-w-0 flex-col gap-1" :class="f.name === 'name' && 'col-span-2'">
             <Label :for="`${uid}-${row.id}-${f.name}`" class="text-muted-foreground text-xs">{{ f.label }}</Label>
             <Input

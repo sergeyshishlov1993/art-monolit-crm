@@ -188,6 +188,7 @@ import { usePreOrders } from "@/stores/PreOrders";
 import { useUserStore } from "@/stores/User";
 import { useOwner } from "@/stores/Owner";
 import { pending } from "@/services/loading";
+import { useCheckedRows } from "@/composables/useCheckedRows";
 import { runBulk } from "@/utils/bulk";
 import { formatUAH } from "@/utils/money";
 import StatusTabs from "@/pages/TableOrders/components/StatusTabs.vue";
@@ -301,7 +302,7 @@ const onRejected = (row: PreOrder, fields: Partial<PreOrder>) => {
 };
 
 // Действия над отмеченными просчётами; отмеченными остаются те, с которыми не получилось
-const checked = ref<(string | number)[]>([]);
+const checked = useCheckedRows("calculations");
 const checkedRows = computed(() => store.rows.filter((r) => checked.value.includes(r.id)));
 watch(
   () => store.rows,

@@ -15,7 +15,7 @@ import { useWarehouseSearch } from "./composables/useWarehouseSearch";
 
 const { storeWarehouse } = useWarehouseLogic();
 const { searchQuery, pagination } = useWarehouseSearch();
-const edit = useBulkEdit(storeWarehouse);
+const edit = useBulkEdit(storeWarehouse, "warehouse");
 const { selected } = edit;
 
 const showAdd = ref(false);

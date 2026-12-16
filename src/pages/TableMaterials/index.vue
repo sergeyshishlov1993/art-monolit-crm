@@ -22,7 +22,7 @@ const { searchQuery } = useMaterialsFilters();
 const { clearTableMaterials } = useMaterialsActions();
 const { generatePDF } = useMaterialsPDF();
 const { storeMaterials, pagination } = useMaterialsTable();
-const edit = useBulkEdit(storeMaterials);
+const edit = useBulkEdit(storeMaterials, "materials");
 const { selected, dirty } = edit;
 
 useMaterialsStoreInit();

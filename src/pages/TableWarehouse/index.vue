@@ -39,7 +39,7 @@ const addFields = storeWarehouse.columns.filter((c) => !["accountNumber", "creat
         :filtered="!!search"
         @reset="search = ''"
       >
-        <template #body-cell-accountNumber="{ pageIndex }">{{ pageIndex + 1 }}</template>
+        <template #body-cell-accountNumber="{ rowIndex }">{{ rowIndex + 1 }}</template>
 
         <template #body-cell-createdAt="{ row }">{{ storeWarehouse.formatDate(row.createdAt) }}</template>
 

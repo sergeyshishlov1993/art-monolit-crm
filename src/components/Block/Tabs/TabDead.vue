@@ -122,7 +122,7 @@ function onDateInput(row: OrderFormDead, fieldName: "deadDateBirth" | "deadDateD
         <Button variant="outline" @click.stop="addItem"><Plus />{{ $t("Добавить строку") }}</Button>
       </template>
 
-      <template #body-cell-accountNumber="{ pageIndex }">{{ pageIndex + 1 }}</template>
+      <template #body-cell-accountNumber="{ rowIndex }">{{ rowIndex + 1 }}</template>
 
       <template #body-cell="{ row, col }">
         <!-- обычный input: маска сразу переписывает введённое, лишние символы не остаются на экране -->

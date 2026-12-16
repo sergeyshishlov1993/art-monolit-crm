@@ -10,7 +10,7 @@
       <Input v-else v-model="row[col.name]" class="cell-input min-w-32" :aria-label="col.label" @focus="touchInput(row)" />
     </template>
 
-    <template #body-cell-accountNumber="{ pageIndex }">{{ pageIndex + 1 }}</template>
+    <template #body-cell-accountNumber="{ rowIndex }">{{ rowIndex + 1 }}</template>
 
     <template #body-cell-createdAt="{ row }">{{ storeOwner.formatDate(row.createdAt) }}</template>
 

@@ -184,7 +184,7 @@ onMounted(() => {
         <Button variant="outline" @click.stop="addItem"><Plus />{{ $t("Добавить строку") }}</Button>
       </template>
 
-      <template #body-cell-accountNumber="{ pageIndex }">{{ pageIndex + 1 }}</template>
+      <template #body-cell-accountNumber="{ rowIndex }">{{ rowIndex + 1 }}</template>
 
       <template #body-cell="{ row, col }">
         <Input

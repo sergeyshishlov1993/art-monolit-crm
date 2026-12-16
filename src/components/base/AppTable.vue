@@ -47,10 +47,10 @@ const selected = defineModel<(string | number)[]>("selected");
 
 defineSlots<
   {
-    body?: (p: { row: Row; cols: TableColumn[]; pageIndex: number; rowIndex: number }) => any;
+    body?: (p: { row: Row; cols: TableColumn[]; rowIndex: number }) => any;
     "no-data"?: () => any;
-    "body-cell"?: (p: { row: Row; col: TableColumn; value: any; pageIndex: number; rowIndex: number }) => any;
-  } & Record<`body-cell-${string}`, (p: { row: Row; col: TableColumn; value: any; pageIndex: number; rowIndex: number }) => any>
+    "body-cell"?: (p: { row: Row; col: TableColumn; value: any; rowIndex: number }) => any;
+  } & Record<`body-cell-${string}`, (p: { row: Row; col: TableColumn; value: any; rowIndex: number }) => any>
 >();
 
 const local = ref<TablePagination>({});
@@ -101,7 +101,7 @@ const visible = computed(() => {
   const start = (page.value - 1) * perPage.value;
   return sorted.value.slice(start, start + perPage.value);
 });
-const firstIndex = computed(() => (isServer.value || !pg.value.rowsPerPage ? 0 : (page.value - 1) * perPage.value));
+const firstIndex = computed(() => (page.value - 1) * perPage.value); // номер строки сквозной по страницам
 
 const rangeLabel = computed(() => {
   const from = (page.value - 1) * perPage.value + 1;
@@ -196,7 +196,7 @@ const skeletonKind = (col: TableColumn, c: number) =>
           </TableRow>
 
           <template v-for="(row, i) in visible" v-else :key="keyOf(row, i)">
-            <slot name="body" :row="row" :cols="columns" :page-index="i" :row-index="firstIndex + i">
+            <slot name="body" :row="row" :cols="columns" :row-index="firstIndex + i">
               <TableRow class="appear" :class="rowClass?.(row)">
                 <TableCell v-if="selected">
                   <label class="-m-2 inline-flex cursor-pointer p-2 align-middle">
@@ -209,10 +209,9 @@ const skeletonKind = (col: TableColumn, c: number) =>
                     :row="row"
                     :col="col"
                     :value="display(row, col)"
-                    :page-index="i"
                     :row-index="firstIndex + i"
                   >
-                    <slot name="body-cell" :row="row" :col="col" :value="display(row, col)" :page-index="i" :row-index="firstIndex + i">
+                    <slot name="body-cell" :row="row" :col="col" :value="display(row, col)" :row-index="firstIndex + i">
                       {{ display(row, col) }}
                     </slot>
                   </slot>

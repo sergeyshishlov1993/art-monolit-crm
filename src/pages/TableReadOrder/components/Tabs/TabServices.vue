@@ -1,7 +1,7 @@
 <template>
   <div>
     <app-table :rows="data" :columns="columns" row-key="id" hide-bottom :pagination="{ rowsPerPage: 0 }">
-      <template #body-cell-accountNumber="{ pageIndex }">{{ pageIndex + 1 }}</template>
+      <template #body-cell-accountNumber="{ rowIndex }">{{ rowIndex + 1 }}</template>
     </app-table>
   </div>
 </template>

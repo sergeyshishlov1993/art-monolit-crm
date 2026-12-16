@@ -28,7 +28,7 @@ const { searchQuery, reset } = useDefectiveFilters();
       :filtered="!!searchQuery"
       @reset="reset"
     >
-      <template #body-cell-accountNumber="{ pageIndex }">{{ pageIndex + 1 }}</template>
+      <template #body-cell-accountNumber="{ rowIndex }">{{ rowIndex + 1 }}</template>
 
       <template #body-cell-createdAt="{ row }">{{ storeDefective.formatDate(row.createdAt) }}</template>
 

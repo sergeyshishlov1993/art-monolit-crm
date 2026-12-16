@@ -6,7 +6,7 @@
     row-key="id"
     :loading="loading"
   >
-    <template #body-cell-accountNumber="{ pageIndex }">{{ pageIndex + 1 }}</template>
+    <template #body-cell-accountNumber="{ rowIndex }">{{ rowIndex + 1 }}</template>
 
     <template #body-cell-role="{ row }">
       <Select

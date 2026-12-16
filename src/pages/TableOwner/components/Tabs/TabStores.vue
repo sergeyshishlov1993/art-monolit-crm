@@ -1,6 +1,6 @@
 <template>
   <app-table v-model:pagination="pagination" :rows="storeOwner.rowsStores" :columns="storeOwner.columnStores" row-key="id">
-    <template #body-cell-accountNumber="{ pageIndex }">{{ pageIndex + 1 }}</template>
+    <template #body-cell-accountNumber="{ rowIndex }">{{ rowIndex + 1 }}</template>
 
     <template #body-cell-createdAt="{ row }">{{ storeOwner.formatDate(row.createdAt) }}</template>
 

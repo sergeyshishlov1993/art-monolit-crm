@@ -2,6 +2,17 @@
 <html lang="">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // Файлы новой версии ещё не разошлись по серверам: вместо пустой страницы перезагружаемся, не чаще раза в 30 секунд.
+      // Только до конца загрузки, чтобы не стереть введённое. Переходы между разделами — router.onError.
+      function onAssetError({ target }) {
+        if (!/\/assets\/.+\.(js|css)$/.test(target.src || target.href) || Date.now() - sessionStorage.reloadedAt < 30000) return;
+        sessionStorage.reloadedAt = Date.now();
+        setTimeout(() => location.reload(), 1500);
+      }
+      addEventListener("error", onAssetError, true);
+      addEventListener("load", () => removeEventListener("error", onAssetError, true));
+    </script>
     <link rel="icon" href="/src/assets/icons/АМ.webp" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />

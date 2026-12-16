@@ -207,4 +207,11 @@ router.beforeEach((to) => {
   return true;
 });
 
+// После выкладки в открытой вкладке уже нет файлов старой версии — открываем раздел заново, не чаще раза в 30 секунд
+router.onError((_, to) => {
+  if (Date.now() - Number(sessionStorage.getItem("reloadedAt")) < 30000) return;
+  sessionStorage.setItem("reloadedAt", String(Date.now()));
+  location.assign(to.fullPath);
+});
+
 export default router;

@@ -6,6 +6,6 @@
       "missing": [{ "type": "query", "key": "v" }],
       "destination": "https://server.art-monolit-crm.vn.ua/public/offers/:token/preview"
     },
-    { "source": "/(.*)", "destination": "/index.html" }
+    { "source": "/((?!assets/).*)", "destination": "/index.html" }
   ]
 }

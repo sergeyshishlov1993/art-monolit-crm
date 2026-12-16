@@ -9,14 +9,7 @@ export function usePreOrderPagination() {
   const onRequest = async (params: TableRequest) => {
     try {
       const { page, rowsPerPage } = params.pagination;
-      await store.getPreOrders(
-        null,
-        null,
-        null,
-        null,
-        page || 1,
-        rowsPerPage || 10
-      );
+      await store.getPage(page || 1, rowsPerPage || 10);
     } catch (error) {
       console.error("❌ Ошибка загрузки предзаказов:", error);
     }

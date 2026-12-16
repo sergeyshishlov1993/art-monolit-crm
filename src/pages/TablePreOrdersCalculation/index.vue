@@ -56,7 +56,7 @@
               <span>
                 {{ $t("Период") }}<template v-if="formattedDateRange">: <b class="text-foreground font-medium">{{ formattedDateRange }}</b></template>
               </span>
-              <RangeCalendar v-model="period" class="-mx-1 p-0" locale="ru" :week-starts-on="1" @update:model-value="onPeriod" />
+              <RangeCalendar v-model="period" class="-mx-1 p-0" :locale="dateLocale" :week-starts-on="1" @update:model-value="onPeriod" />
             </div>
           </FilterPopover>
         </div>
@@ -248,7 +248,7 @@ const onStatusFilter = (value: string | null) => {
 };
 const onStoreFilter = (value: unknown) => {
   selectedStores.value = value ? String(value) : null;
-  handleStoreChange(selectedStores.value);
+  handleStoreChange();
 };
 
 // Период: календарь отдаёт даты, фильтр ждёт строки YYYY-MM-DD

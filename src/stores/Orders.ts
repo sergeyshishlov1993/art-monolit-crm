@@ -232,7 +232,7 @@ export const useOrders = defineStore("orders", () => {
     try {
       const data = await putArchived(id, archived);
       await reloadPage();
-      toast.success(data.message);
+      toast.success(trData(data.message));
     } catch (error) {
       console.error(error);
     }
@@ -261,8 +261,7 @@ export const useOrders = defineStore("orders", () => {
       toast.success(tr("Статусы для заказа {0} изменены", [name]));
       return true;
     } catch (error) {
-      console.error("ERROR", error);
-      toast.error(trData((error as AxiosError<{ message?: string }>).response?.data?.message) || tr("Статус не изменён"));
+      console.error("ERROR", error); // причину показывает общий перехватчик axios
       return false;
     }
   }

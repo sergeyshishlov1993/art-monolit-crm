@@ -29,16 +29,24 @@ export function usePreOrderFilters() {
     return `${day}.${month}.${year}`;
   };
 
+  // Список с первой страницы по всем выбранным фильтрам сразу
+  const load = () =>
+    store.getPreOrders(
+      typeof selectedStatus.value === "string" ? null : selectedStatus.value.value,
+      selectedDateRange.value.from,
+      selectedDateRange.value.to,
+      searchQuery.value,
+      1,
+      undefined,
+      selectedStores.value && storeOwner.storeOptions.find((s) => s.id === selectedStores.value)?.name
+    );
+
   const updateFormattedDateRange = async (range: DateRange | null) => {
     if (range?.from && range?.to) {
       formattedDateRange.value = `${formatDate(range.from)} - ${formatDate(
         range.to
       )}`;
-      await store.getPreOrders(
-        null,
-        selectedDateRange.value.from,
-        selectedDateRange.value.to
-      );
+      await load();
     } else {
       formattedDateRange.value = "";
     }
@@ -46,33 +54,20 @@ export function usePreOrderFilters() {
     showCalendar.value = false;
   };
 
-  const handleStoreChange = async (storeId: string | null) => {
-    const storeAddress = storeOwner.storeOptions.find((s) => s.id === storeId);
-    await store.getPreOrders(
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      storeAddress ? storeAddress.name : null
-    );
-  };
+  const handleStoreChange = load;
 
   const filterStatus = async (status: PreOrderStatusOption) => {
     selectedStatus.value = status;
-    await store.getPreOrders(status.value);
+    await load();
   };
 
   // «Все» в полосе статусов: запрос без статуса
   const clearStatus = async () => {
     selectedStatus.value = "Просчет";
-    await store.getPreOrders();
+    await load();
   };
 
-  const handlerSearch = useDebounceFn(async () => {
-    await store.getPreOrders(null, null, null, searchQuery.value);
-  }, 500);
+  const handlerSearch = useDebounceFn(load, 500);
 
   async function resetFilters() {
     selectedDateRange.value = { from: "", to: "" };
@@ -80,7 +75,7 @@ export function usePreOrderFilters() {
     selectedStatus.value = "Просчет";
     searchQuery.value = "";
 
-    await store.getPreOrders();
+    await load();
   }
 
   return {

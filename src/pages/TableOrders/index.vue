@@ -74,7 +74,7 @@
               <span>
                 {{ $t("Период") }}<template v-if="formattedDateRange">: <b class="text-foreground font-medium">{{ formattedDateRange }}</b></template>
               </span>
-              <RangeCalendar v-model="period" class="-mx-1 p-0" locale="ru" :week-starts-on="1" @update:model-value="onPeriod" />
+              <RangeCalendar v-model="period" class="-mx-1 p-0" :locale="dateLocale" :week-starts-on="1" @update:model-value="onPeriod" />
             </div>
           </FilterPopover>
 
@@ -347,6 +347,7 @@ const updatingStatuses = reactive(new Set<string>());
 // Как было в старом множественном выборе: снятая отметка убирается, новая — в конец (последняя = текущий статус)
 const applyStatus = async (row: OrderListRow, value: OrderStatusKey) => {
   if (updatingStatuses.has(row.id)) return;
+  if (row.activeStatuses.length === 1 && row.activeStatuses[0] === value) return toast.info(tr("У заказа должен остаться хотя бы один статус"));
   updatingStatuses.add(row.id);
   const previous = row.activeStatuses;
   const previousStatus = row.status;

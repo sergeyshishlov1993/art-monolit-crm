@@ -207,16 +207,16 @@ export const usePreOrders = defineStore("preOrders", () => {
     }
   }
 
-  // Запрос последнего списка — чтобы обновить ту же страницу с теми же фильтрами
+  // Запрос последнего списка — чтобы листать и обновлять страницы с теми же фильтрами
   let lastQuery: PreOrdersListQuery = {};
+  const getPage = (page: number, perPage = lastQuery.per_page) => {
+    const { status, startDate, endDate, search, storeAddress } = lastQuery;
+    return getPreOrders(status, startDate, endDate, search, page, perPage, storeAddress);
+  };
   async function reloadPage() {
-    const load = (page: number) => {
-      const { status, startDate, endDate, search, per_page, storeAddress } = lastQuery;
-      return getPreOrders(status, startDate, endDate, search, page, per_page, storeAddress);
-    };
-    await load(pagination.value.page);
+    await getPage(pagination.value.page);
     const lastPage = Math.max(1, Math.ceil(pagination.value.rowsNumber / pagination.value.rowsPerPage));
-    if (pagination.value.page > lastPage) await load(lastPage);
+    if (pagination.value.page > lastPage) await getPage(lastPage);
   }
 
   async function getPreOrders(
@@ -279,6 +279,7 @@ export const usePreOrders = defineStore("preOrders", () => {
     deletePreOrder,
     removePreOrder,
     reloadPage,
+    getPage,
     updatePreOrder,
     rows,
     getPreOrders,

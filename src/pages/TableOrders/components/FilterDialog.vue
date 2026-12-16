@@ -15,7 +15,7 @@
               </Button>
             </PopoverTrigger>
             <PopoverContent class="w-auto p-0" align="start">
-              <RangeCalendar v-model="period" locale="ru" :week-starts-on="1" @update:model-value="onPeriod" />
+              <RangeCalendar v-model="period" :locale="dateLocale" :week-starts-on="1" @update:model-value="onPeriod" />
             </PopoverContent>
           </Popover>
         </label>
@@ -91,6 +91,7 @@
 </template>
 
 <script setup lang="ts">
+import { dateLocale } from "@/i18n";
 import { ref, watch } from "vue";
 import type { DateRange } from "reka-ui";
 import { CalendarDays, Calculator, ChevronDown, SlidersHorizontal, X } from "@/lib/icons";

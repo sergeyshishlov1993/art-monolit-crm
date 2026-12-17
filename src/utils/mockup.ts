@@ -194,7 +194,8 @@ export const loadImage = (url: string) =>
     img.crossOrigin = "anonymous"; // без CORS у хранилища холст «испачкается» и toBlob упадёт
     img.onload = () => resolve(img);
     img.onerror = () => reject(new Error(tr("Не удалось загрузить картинку")));
-    img.src = url;
+    // Свой адрес для холста: ту же картинку, показанную обычным <img>, браузер держит в кэше без CORS и холсту не отдаёт
+    img.src = url.startsWith("http") ? `${url}${url.includes("?") ? "&" : "?"}canvas=1` : url;
   });
 
 // Фото на холсте: картинка с тоном рисуется отдельно, обрезается по рамке (у гравировки — с мягким краем)

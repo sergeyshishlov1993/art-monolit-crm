@@ -12,8 +12,9 @@ import {
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 import MockupVisualize from "@/components/Block/Mockup/MockupVisualize.vue";
 import { toast } from "vue-sonner";
-import { useDebounceFn, useInfiniteScroll } from "@vueuse/core";
+import { useDebounceFn, useInfiniteScroll, useMediaQuery } from "@vueuse/core";
 import {
+  ChevronDown,
   Compare,
   FileDown,
   Gallery,
@@ -139,6 +140,9 @@ useInfiniteScroll(catalogList, loadMore, {
 });
 
 const section = ref<"variants" | "photo" | "drafts" | "visual">("variants");
+// На телефоне блоки идут столбиком: выбрали памятник или черновик — список сворачивается, дальше сразу макет.
+const wide = useMediaQuery("(min-width: 1280px)");
+const listOpen = ref(true);
 const m = ref<Mockup | null>(null);
 const product = ref<SiteProduct | null>(null);
 
@@ -159,6 +163,7 @@ async function loadProduct(p: SiteProduct, fresh = false) {
     m.value = next;
     product.value = p;
     selected.value = null;
+    listOpen.value = false;
     resetZoom();
   } catch (error) {
     console.error("Ошибка загрузки фото памятника:", error);
@@ -792,6 +797,7 @@ async function openDraft(d: { id: string }) {
       imageUrl: data.product.url,
     };
     selected.value = null;
+    listOpen.value = false;
     resetZoom();
     resetHistory();
     markClean();
@@ -888,15 +894,30 @@ const chip = (active: boolean, small = false) => [
           role="tab"
           :aria-selected="section === key"
           :class="[chip(section === key, true), 'flex-auto whitespace-nowrap']"
-          @click="section = key"
+          @click="((section = key), (listOpen = true))"
         >
           {{ $td(label) }}
         </button>
       </div>
 
+      <button
+        type="button"
+        class="text-muted-foreground flex items-center gap-2 px-1 text-left text-sm xl:hidden"
+        :aria-expanded="listOpen"
+        @click="listOpen = !listOpen"
+      >
+        <span class="text-foreground min-w-0 flex-1 truncate">{{ m?.product.name }}</span>
+        {{ listOpen ? $t("Свернуть") : $t("Развернуть") }}
+        <ChevronDown class="size-4 shrink-0 transition-transform duration-300" :class="listOpen && 'rotate-180'" />
+      </button>
+
+      <transition name="fold">
+      <div v-show="wide || listOpen" class="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)]">
+      <!-- Список памятников на телефоне прокручивается внутри себя: без высоты он грузил бы сразу весь каталог -->
       <div
         ref="catalogList"
-        class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto"
+        class="flex min-h-0 flex-col gap-3 overflow-y-auto"
+        :class="section === 'variants' && 'max-xl:max-h-[60dvh]'"
       >
         <template v-if="section === 'variants'">
           <div
@@ -941,7 +962,6 @@ const chip = (active: boolean, small = false) => [
                   :src="p.imageUrl"
                   :alt="p.name"
                   loading="lazy"
-                  crossorigin="anonymous"
                   class="max-h-full max-w-full object-contain" /><Loader2
                   v-if="loadingProduct === p.id"
                   class="absolute size-6"
@@ -1096,6 +1116,8 @@ const chip = (active: boolean, small = false) => [
           </div>
         </template>
       </div>
+      </div>
+      </transition>
     </aside>
 
     <!-- Центр: макет -->
@@ -1251,7 +1273,7 @@ const chip = (active: boolean, small = false) => [
           v-if="!m"
           class="text-muted-foreground absolute inset-0 flex items-center justify-center p-6 text-center text-sm"
         >
-          {{ $t("Выберите памятник слева — его фото станет основой макета.") }}
+          {{ $t("Выберите памятник — его фото станет основой макета.") }}
         </div>
         <svg
           v-else
@@ -1443,7 +1465,7 @@ const chip = (active: boolean, small = false) => [
         />
         <p
           v-if="m"
-          class="text-muted-foreground pointer-events-none absolute bottom-2 left-3 text-xs"
+          class="text-muted-foreground pointer-events-none absolute bottom-2 left-3 text-xs pointer-coarse:hidden"
         >
           {{ $t("Двойной клик — новая надпись, по надписи — правка. Колесо мыши — приближение. Фото можно перетащить на макет. Delete — убрать выбранное, Ctrl+Z — шаг назад.") }}
         </p>

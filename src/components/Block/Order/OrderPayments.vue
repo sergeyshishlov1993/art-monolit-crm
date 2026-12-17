@@ -77,7 +77,7 @@ const remove = (p: OrderPayment) =>
         <button
           v-if="!readonly"
           type="button"
-          class="text-muted-foreground hover:text-destructive -mr-1 p-1"
+          class="text-muted-foreground hover:text-destructive -mr-1 grid place-items-center p-1 pointer-coarse:size-11"
           :aria-label="$t('Удалить оплату {0} ₴', [money(p.amount)])"
           :disabled="busy"
           @click="remove(p)"

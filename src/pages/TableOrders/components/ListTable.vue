@@ -175,7 +175,7 @@ const showSkeleton = useSmoothLoading(() => props.loading);
   padding-inline: 14px;
   background: var(--secondary);
   color: var(--muted-foreground);
-  font-size: 13px;
+  font-size: var(--text-13);
   font-weight: 500;
 }
 .list-table :deep(th:first-child) {

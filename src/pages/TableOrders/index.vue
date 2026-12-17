@@ -113,14 +113,14 @@
               <div class="flex items-center gap-1.5 font-semibold">
                 <FilePen v-if="row.isDraft" class="text-warning size-4" :aria-label="$t('Черновик')" />#{{ row.order_number || "—" }}
               </div>
-              <div class="text-muted-foreground text-[13px]">{{ new Date(row.createdAt).toLocaleDateString(dateLocale) }}</div>
+              <div class="text-muted-foreground text-[length:var(--text-13)]">{{ new Date(row.createdAt).toLocaleDateString(dateLocale) }}</div>
             </template>
 
             <div v-else-if="col.name === 'client'" class="flex items-center gap-3">
               <span :class="avatarClass" :style="avatarStyle(clientName(row))">{{ initial(clientName(row)) }}</span>
               <div class="min-w-0">
                 <div class="truncate font-medium">{{ clientName(row) || "—" }}</div>
-                <div class="text-muted-foreground text-[13px]">{{ row.phone }}</div>
+                <div class="text-muted-foreground text-[length:var(--text-13)]">{{ row.phone }}</div>
               </div>
             </div>
 
@@ -178,7 +178,7 @@
               <SiteThumb :url="row.siteUrl" />
               {{ row.name || "—" }}
             </div>
-            <OrderDates v-else-if="col.name === 'dates'" :order="row" empty="—" class="text-[13px] whitespace-nowrap" />
+            <OrderDates v-else-if="col.name === 'dates'" :order="row" empty="—" class="text-[length:var(--text-13)] whitespace-nowrap" />
             <template v-else-if="col.name === 'source'">{{ $td(row.source) || "—" }}</template>
             <template v-else-if="col.name === 'storeAddress'">{{ row.storeAddress || "—" }}</template>
           </template>
@@ -486,7 +486,7 @@ const columns = computed<ListColumn[]>(() => {
 .field {
   display: grid;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--text-13);
   color: var(--muted-foreground);
 }
 .field__control {
@@ -494,7 +494,7 @@ const columns = computed<ListColumn[]>(() => {
   justify-content: flex-start;
   border-radius: 10px;
   color: var(--foreground);
-  font-size: 14px;
+  font-size: var(--text-sm);
   font-weight: 400;
 }
 </style>

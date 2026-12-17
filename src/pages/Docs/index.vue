@@ -133,12 +133,12 @@ const textClass = "text-foreground/90 max-w-3xl text-[15px] leading-7 sm:text-ba
                     <th
                       v-for="c in MATRIX_COLUMNS"
                       :key="c.key"
-                      class="w-[84px] px-2 py-3 text-center text-[13px] leading-4 font-medium"
+                      class="w-[84px] px-2 py-3 text-center text-[length:var(--text-13)] leading-4 font-medium"
                       :class="mine(c.key) && 'bg-primary/15'"
                     >
                       {{ c.label }}
                     </th>
-                    <th class="w-[84px] px-2 py-3 text-center text-[13px] font-medium" :class="permissionStore.isOwner && 'bg-primary/15'">{{ $t("Владелец") }}</th>
+                    <th class="w-[84px] px-2 py-3 text-center text-[length:var(--text-13)] font-medium" :class="permissionStore.isOwner && 'bg-primary/15'">{{ $t("Владелец") }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -202,16 +202,16 @@ const textClass = "text-foreground/90 max-w-3xl text-[15px] leading-7 sm:text-ba
               <h2 :class="[headingClass, 'mb-3']">{{ group }}</h2>
               <div v-for="e in endpoints" :key="e.method + e.path" class="bg-secondary/60 mb-3 flex flex-col gap-2 rounded-xl border p-4 last:mb-0">
                 <div class="flex flex-wrap items-center gap-2">
-                  <Badge :variant="METHOD_VARIANT[e.method as keyof typeof METHOD_VARIANT]" class="font-mono text-[13px]">{{ e.method }}</Badge>
+                  <Badge :variant="METHOD_VARIANT[e.method as keyof typeof METHOD_VARIANT]" class="font-mono text-[length:var(--text-13)]">{{ e.method }}</Badge>
                   <code class="font-mono text-[15px] font-medium break-all">{{ e.path }}</code>
-                  <Badge variant="outline" class="text-[13px]">{{ accessText(e.access) }}</Badge>
+                  <Badge variant="outline" class="text-[length:var(--text-13)]">{{ accessText(e.access) }}</Badge>
                 </div>
                 <p :class="textClass">{{ e.about }}</p>
                 <dl class="grid gap-x-4 gap-y-1.5 text-sm sm:grid-cols-[100px_1fr]">
                   <template v-for="[name, value] in [['Параметры', e.params], ['Query', e.query], ['Тело', e.body], ['Ответ', e.returns]]" :key="name">
                     <template v-if="value">
                       <dt class="text-muted-foreground">{{ $td(name) }}</dt>
-                      <dd class="font-mono text-[13px] leading-6 break-words">{{ value }}</dd>
+                      <dd class="font-mono text-[length:var(--text-13)] leading-6 break-words">{{ value }}</dd>
                     </template>
                   </template>
                 </dl>

@@ -281,7 +281,7 @@ const skeletonKind = (col: TableColumn, c: number) =>
   padding-inline: 14px;
   background: var(--secondary);
   color: var(--muted-foreground);
-  font-size: 13px;
+  font-size: var(--text-13);
   font-weight: 500;
 }
 .app-table :deep(thead th:first-child) {

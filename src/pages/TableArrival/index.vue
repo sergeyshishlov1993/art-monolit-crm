@@ -53,7 +53,7 @@ const clear = () => confirmDelete(tr("Удалить все строки при�
         <template #body-cell-accountNumber="{ row, rowIndex }">
           <span class="flex items-center gap-2 whitespace-nowrap">
             {{ rowIndex + 1 }}
-            <span v-if="row.note" class="bg-secondary text-muted-foreground rounded-full border px-2 py-0.5 text-[11px] font-medium">
+            <span v-if="row.note" class="bg-secondary text-muted-foreground rounded-full border px-2 py-0.5 text-[11px] pointer-coarse:text-xs font-medium">
               {{ $td(row.note) }}
             </span>
           </span>

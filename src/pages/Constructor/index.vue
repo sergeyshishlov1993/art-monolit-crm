@@ -454,7 +454,8 @@ let pinch: { at: Point; dist: number; zoom: number } | null = null;
 let before: Selection = null; // что было выбрано до касания: щипок выбор не меняет
 let tap: (Point & { time: number; moved: boolean }) | null = null;
 let lastTap: (Point & { time: number }) | null = null;
-let byFinger = false; // dblclick после касаний не нужен: двойное касание ловим сами
+// Касание: dblclick не нужен (двойное ловим сами), а mousedown после него увёл бы фокус из поля надписи
+let byFinger = false;
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 const middle = (a: Point, b: Point) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 
@@ -513,13 +514,13 @@ function onFingerUp(event: PointerEvent) {
   }
   endDrag();
   if (event.type !== "pointerup" || !tap || tap.moved || event.timeStamp - tap.time > 300) return void (lastTap = null);
+  if (selectedText.value) return editText(selectedText.value);
   if (!lastTap || event.timeStamp - lastTap.time > 350 || distance(lastTap, tap) > 30) {
     lastTap = { x: tap.x, y: tap.y, time: event.timeStamp };
     return;
   }
   lastTap = null;
-  if (selectedText.value) openEditor(selectedText.value);
-  else if (zoom.value > 1) resetZoom();
+  if (zoom.value > 1) resetZoom();
   else zoomBy(2.5, toMm(event));
 }
 
@@ -602,16 +603,32 @@ function openEditor(t: MockupText) {
 function closeEditor() {
   const t = editingText.value;
   editing.value = null;
+  dropIfEmpty(t);
+}
+function dropIfEmpty(t: MockupText | null | undefined) {
   if (t && !t.text.trim() && m.value) {
     m.value.texts = m.value.texts.filter((x) => x.id !== t.id);
-    selected.value = null;
+    if (selected.value?.id === t.id) selected.value = null;
   }
+}
+
+// На телефоне буквы на макете мелкие: пишем в крупном поле прямо над ним, надпись меняется сразу.
+const field = ref<{ $el: HTMLTextAreaElement } | null>(null);
+let typing: MockupText | null = null;
+function editText(t: MockupText) {
+  if (!coarse.value || wide.value) return openEditor(t);
+  selected.value = { kind: "text", id: t.id };
+  nextTick(() => {
+    typing = t;
+    field.value?.$el.focus();
+    field.value?.$el.select(); // печать сразу заменяет заготовку «Фамилия»
+  });
 }
 
 function addTextAt(p: Point) {
   const t = newText(p);
   m.value!.texts.push(t);
-  nextTick(() => openEditor(t));
+  nextTick(() => editText(t));
 }
 const onStageDblclick = (event: MouseEvent) => !byFinger && addTextAt(toMm(event));
 const onTextDblclick = (t: MockupText) => !byFinger && openEditor(t);
@@ -1386,6 +1403,7 @@ const chip = (active: boolean, small = false) => [
           @pointercancel="onFingerUp"
           @pointerdown.capture="onFingerDown"
           @pointerdown="onStagePointerDown"
+          @mousedown="byFinger && $event.preventDefault()"
           @dblclick="onStageDblclick"
         >
           <defs>
@@ -1573,6 +1591,19 @@ const chip = (active: boolean, small = false) => [
           @blur="closeEditor"
           @pointerdown.stop
         />
+        <div v-if="coarse && selectedText" class="absolute inset-x-2 top-2 flex items-start gap-2 xl:hidden">
+          <Textarea
+            ref="field"
+            v-model="selectedText.text"
+            rows="1"
+            class="bg-popover dark:bg-popover min-h-11 flex-1 resize-none shadow-md"
+            :aria-label="$t('Текст надписи')"
+            @blur="dropIfEmpty(typing)"
+          />
+          <Button variant="secondary" size="icon" class="bg-popover hover:bg-popover text-destructive shadow-md" :aria-label="$t('Убрать с макета')" @click="removeSelected"
+            ><Trash2
+          /></Button>
+        </div>
         <!-- На телефоне свойства фото ниже макета, поэтому замена и удаление — прямо на нём -->
         <div v-if="selectedPhoto" class="absolute inset-x-2 top-2 flex justify-center gap-2 xl:hidden">
           <Button variant="secondary" size="sm" class="bg-popover hover:bg-popover shadow-md" as-child>
@@ -1806,7 +1837,7 @@ const chip = (active: boolean, small = false) => [
           type="button"
           class="hover:bg-secondary truncate rounded-lg px-2 py-1.5 text-left"
           :style="{ fontFamily: FONTS[t.font].family }"
-          @click="selected = { kind: 'text', id: t.id }"
+          @click="coarse ? editText(t) : (selected = { kind: 'text', id: t.id })"
         >
           {{ t.text || $t("Пустая надпись") }}
         </button>

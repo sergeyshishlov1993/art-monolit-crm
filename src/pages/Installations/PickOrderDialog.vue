@@ -87,11 +87,11 @@ async function pick(o: Installation) {
             v-for="o in orders"
             :key="o.id"
             type="button"
-            class="bg-secondary hover:bg-accent flex items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-sm transition-colors disabled:opacity-50"
+            class="bg-secondary hover:bg-accent flex items-center justify-between gap-3 max-sm:flex-col max-sm:items-start max-sm:gap-0.5 rounded-xl px-3 py-2 text-left text-sm transition-colors disabled:opacity-50"
             :disabled="saving || !date || !time || (o.installDate === date && o.installTime === time)"
             @click="pick(o)"
           >
-            <span class="min-w-0">
+            <span class="max-w-full min-w-0">
               <span class="block truncate font-medium">№{{ o.order_number.toUpperCase() }} {{ o.first_name }} {{ o.second_name }}</span>
               <span class="text-muted-foreground block truncate">{{ o.address || o.name }}</span>
             </span>

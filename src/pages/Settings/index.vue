@@ -87,7 +87,7 @@ async function save() {
       </section>
 
       <section class="bg-card flex flex-col gap-3 rounded-2xl border p-4">
-        <div class="flex items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <h3 class="font-medium">{{ $t("Мастер-промт ИИ-фото") }}</h3>
           <Button type="button" variant="ghost" size="sm" :disabled="prompt === settings.defaultMasterPrompt" @click="prompt = settings.defaultMasterPrompt">
             {{ $t("Сбросить к стандартному") }}

@@ -155,7 +155,7 @@ const onPeriod = (range: DateRange) => {
 .field {
   display: grid;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--text-13);
   color: var(--muted-foreground);
 }
 .field__control {
@@ -163,7 +163,7 @@ const onPeriod = (range: DateRange) => {
   justify-content: flex-start;
   border-radius: 12px;
   color: var(--foreground);
-  font-size: 14px;
+  font-size: var(--text-sm);
   font-weight: 400;
 }
 </style>

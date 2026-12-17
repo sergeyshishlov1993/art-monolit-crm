@@ -78,14 +78,14 @@
           <template #cell="{ row, col }">
             <template v-if="col.name === 'number'">
               <div class="font-semibold">№{{ row.number }}</div>
-              <div class="text-muted-foreground text-[13px]">{{ new Date(row.createdAt).toLocaleDateString(dateLocale) }}</div>
+              <div class="text-muted-foreground text-[length:var(--text-13)]">{{ new Date(row.createdAt).toLocaleDateString(dateLocale) }}</div>
             </template>
 
             <div v-else-if="col.name === 'client'" class="flex items-center gap-3">
               <span :class="avatarClass" :style="avatarStyle(clientName(row))">{{ initial(clientName(row)) }}</span>
               <div class="min-w-0">
                 <div class="truncate font-medium">{{ clientName(row) || "—" }}</div>
-                <div class="text-muted-foreground text-[13px]">{{ row.phone }}</div>
+                <div class="text-muted-foreground text-[length:var(--text-13)]">{{ row.phone }}</div>
               </div>
             </div>
 
@@ -367,7 +367,7 @@ const columns = computed<ListColumn[]>(() => {
 .field {
   display: grid;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--text-13);
   color: var(--muted-foreground);
 }
 .field__control {
@@ -375,7 +375,7 @@ const columns = computed<ListColumn[]>(() => {
   justify-content: flex-start;
   border-radius: 10px;
   color: var(--foreground);
-  font-size: 14px;
+  font-size: var(--text-sm);
   font-weight: 400;
 }
 </style>

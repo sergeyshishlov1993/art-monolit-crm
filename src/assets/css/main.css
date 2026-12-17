@@ -195,15 +195,71 @@ html:not(.dark) body::before {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
-/* Под палец: на сенсорных экранах кнопки не ниже 44px, мелкий текст крупнее */
+/* Под палец: на сенсорных экранах весь текст крупнее, кнопки и поля не ниже 44px */
+:root {
+  --text-13: 13px; /* плотный текст таблиц */
+}
 @media (pointer: coarse) {
-  .touch-ui :is(button, label[data-slot="button"], a[data-slot="button"]) {
+  :root {
+    --text-xs: 14px;
+    --text-13: 15px;
+    --text-sm: 16px;
+  }
+  body {
+    font-size: 16px;
+  }
+  .touch-ui button,
+  [data-slot="button"] {
     min-width: 44px;
     min-height: 44px;
   }
-  .touch-ui .text-xs {
+  [data-slot="tabs-list"] {
+    height: auto;
+  }
+  [data-slot="tabs-trigger"],
+  [data-slot="select-trigger"],
+  [data-slot="select-item"],
+  [data-slot="native-select"],
+  [data-slot="dropdown-menu-trigger"],
+  [data-slot="dropdown-menu-item"],
+  [data-slot="dropdown-menu-checkbox-item"],
+  [data-slot="dropdown-menu-radio-item"],
+  [data-slot="input"],
+  .cell-input {
+    min-height: 44px;
+  }
+  [data-slot="range-calendar-trigger"],
+  [data-slot="calendar-cell-trigger"] {
+    width: 40px;
+    height: 40px;
+  }
+  [data-slot="range-calendar-head-cell"],
+  [data-slot="calendar-head-cell"] {
+    width: 40px;
+  }
+  /* Поле в таблице — по ширине текста: названия не обрезаются */
+  .cell-input[class*="min-w-"] {
+    field-sizing: content;
+    width: auto;
+    max-width: 60vw;
+  }
+  /* Галочка крупнее, а ловит палец и вокруг себя */
+  [data-slot="checkbox"] {
+    position: relative;
+    width: 22px;
+    height: 22px;
+  }
+  [data-slot="checkbox"]::after {
+    content: "";
+    position: absolute;
+    inset: -11px;
+  }
+  .status-badge {
+    height: 30px;
     font-size: 14px;
-    line-height: 20px;
+  }
+  .group-row > td {
+    font-size: 13px;
   }
 }
 

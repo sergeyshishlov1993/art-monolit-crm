@@ -88,7 +88,7 @@ const managers = computed(() =>
           v-for="p in presets"
           :key="p.label"
           type="button"
-          class="rounded-lg px-3 py-1.5 text-sm transition-colors"
+          class="rounded-lg px-3 py-1.5 text-sm transition-colors pointer-coarse:min-h-11"
           :class="from === p.from && to === p.to ? 'bg-primary text-primary-foreground' : 'bg-secondary hover:bg-accent'"
           @click="(from = p.from), (to = p.to)"
         >
@@ -101,7 +101,7 @@ const managers = computed(() =>
         <Input v-model="to" type="date" class="min-w-0 flex-1 sm:w-40 dark:[color-scheme:dark]" :aria-label="$t('Период по')" />
       </div>
       <!-- Excel за выбранный период: заказы по дате создания, оплаты по дате оплаты -->
-      <div class="flex gap-2">
+      <div class="flex flex-wrap gap-2">
         <Button variant="outline" size="sm" :disabled="!from || !to" @click="downloadExport(from, to, 'orders')"><FileDownload />{{ $t("Заказы в Excel") }}</Button>
         <Button variant="outline" size="sm" :disabled="!from || !to" @click="downloadExport(from, to, 'payments')"><FileDownload />{{ $t("Оплаты в Excel") }}</Button>
       </div>

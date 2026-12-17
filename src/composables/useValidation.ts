@@ -4,8 +4,8 @@ import { tr } from "@/i18n";
 const isEmpty = (value: unknown) =>
   value === null || value === undefined || (typeof value === "string" && value.trim().length === 0);
 
-// Необязательные поля заказчика: пустыми можно сохранять.
-const OPTIONAL = new Set(["siteUrl", "readyDate", "installDate", "installTime"]);
+// Необязательные поля заказчика и умершего: пустыми можно сохранять.
+const OPTIONAL = new Set(["siteUrl", "readyDate", "installDate", "installTime", "burialCemetery", "burialSection", "burialRow", "burialPlot", "epitaph"]);
 
 export function useValidation() {
   function validateCustomerData(customer: Record<string, unknown>) {
@@ -22,7 +22,7 @@ export function useValidation() {
     // тост — на каждую строку с пустым полем, как раньше
     let isValid = true;
     for (const row of tableData) {
-      if (!Object.values(row).some(isEmpty)) continue;
+      if (!Object.entries(row).some(([key, value]) => !OPTIONAL.has(key) && isEmpty(value))) continue;
       toast.error(tr("В таблице \"{0}\" поля не могут буть пустими.", [tableName]));
       isValid = false;
     }

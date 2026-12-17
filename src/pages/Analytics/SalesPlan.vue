@@ -40,7 +40,7 @@ async function save(kind: "manager" | "store", row: PlanRow, value: string) {
       <Input v-model="month" type="month" class="w-44 dark:[color-scheme:dark]" :aria-label="$t('Месяц плана')" />
     </div>
     <p v-if="!data" class="text-muted-foreground text-sm">{{ $t("Загружаем…") }}</p>
-    <div v-else class="grid gap-6 lg:grid-cols-2">
+    <div v-else class="grid grid-cols-1 gap-6 lg:grid-cols-2">
       <div v-for="group in ([['manager', 'Менеджеры', data.managers], ['store', 'Магазины', data.stores]] as const)" :key="group[0]" class="flex flex-col gap-3">
         <h4 class="text-muted-foreground text-sm">{{ $td(group[1]) }}</h4>
         <p v-if="!group[2].length" class="text-muted-foreground text-sm">{{ $t("Нет") }}</p>

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { fetchSettings, saveSettings } from "@/services/ownerPanel";
-import type { BotName, Settings } from "@/services/ownerPanel";
+import type { BotName, Company, Settings } from "@/services/ownerPanel";
 import { tr } from "@/i18n";
 
 // Настройки владельца. Токены ботов не показываются целиком: пустое поле — оставить как есть.
@@ -21,6 +21,15 @@ const EMPTY_TOKENS: Record<BotName, string> = { status: "", orders: "", warehous
 const tokens = ref({ ...EMPTY_TOKENS });
 const clientPhone = ref("");
 const clientSite = ref("");
+const EMPTY_COMPANY: Company = { name: "", code: "", iban: "", bank: "", tax: "" };
+const company = ref({ ...EMPTY_COMPANY });
+const COMPANY_FIELDS: { key: keyof Company; label: string; placeholder: string }[] = [
+  { key: "name", label: tr("Название ФОП или ТОВ"), placeholder: "ФОП …" },
+  { key: "code", label: tr("Код ЕГРПОУ или РНОКПП"), placeholder: "" },
+  { key: "tax", label: tr("Налоги"), placeholder: "платник ПДВ / без ПДВ" },
+  { key: "iban", label: "IBAN", placeholder: "UA…" },
+  { key: "bank", label: tr("Банк"), placeholder: "" },
+];
 const chatIds = ref("");
 const prompt = ref("");
 const stuckDays = ref(7);
@@ -33,6 +42,7 @@ async function load() {
   tokens.value = { ...EMPTY_TOKENS };
   clientPhone.value = settings.value.clientPhone;
   clientSite.value = settings.value.clientSite;
+  company.value = { ...settings.value.company };
   chatIds.value = settings.value.allowedChatIds;
   prompt.value = settings.value.masterPrompt;
   stuckDays.value = settings.value.stuckDays;
@@ -53,6 +63,7 @@ async function save() {
       ...(reasonList().join("\n") !== settings.value.rejectReasons.join("\n") && { rejectReasons: reasonList() }),
       ...(clientPhone.value !== settings.value.clientPhone && { clientPhone: clientPhone.value }),
       ...(clientSite.value !== settings.value.clientSite && { clientSite: clientSite.value }),
+      company: company.value,
     });
     toast.success(tr("Настройки сохранены"));
     await load();
@@ -67,7 +78,7 @@ async function save() {
 <template>
   <div class="page">
     <p v-if="!settings" class="text-muted-foreground text-sm">{{ $t("Загружаем…") }}</p>
-    <form v-else class="grid gap-5 xl:grid-cols-2" @submit.prevent="save">
+    <form v-else class="grid grid-cols-1 gap-5 xl:grid-cols-2" @submit.prevent="save">
       <section class="bg-card flex flex-col gap-4 rounded-2xl border p-4">
         <h3 class="font-medium">{{ $t("Telegram-боты") }}</h3>
         <label v-for="b in BOTS" :key="b.name" class="flex flex-col gap-1.5 text-sm">
@@ -127,6 +138,23 @@ async function save() {
           <Input v-model="clientSite" type="url" maxlength="200" placeholder="https://art-monolit.com.ua" />
           <span class="text-muted-foreground text-xs">{{ $t("Пусто — art-monolit.com.ua. Адрес магазина берётся из заказа.") }}</span>
         </label>
+      </section>
+
+      <section class="bg-card flex flex-col gap-4 rounded-2xl border p-4 xl:col-span-2">
+        <h3 class="font-medium">{{ $t("Реквизиты для счёта и акта") }}</h3>
+        <!-- На широком экране — три поля в ряд, ниже два длинных -->
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-6">
+          <label
+            v-for="(f, i) in COMPANY_FIELDS"
+            :key="f.key"
+            class="flex flex-col gap-1.5 text-sm"
+            :class="[i === 0 && 'sm:col-span-2', i < 3 ? 'xl:col-span-2' : 'xl:col-span-3']"
+          >
+            {{ f.label }}
+            <Input v-model="company[f.key]" maxlength="200" :placeholder="f.placeholder" />
+          </label>
+        </div>
+        <span class="text-muted-foreground text-xs">{{ $t("Печатаются в документах на украинском, как вы их ввели. Вместо пустого поля в документе будет линия, чтобы вписать от руки.") }}</span>
       </section>
 
       <div class="flex justify-end xl:col-span-2">

@@ -102,7 +102,7 @@ const textClass = "text-foreground/90 max-w-3xl text-[15px] leading-7 sm:text-ba
       <SearchInput v-model="search" :placeholder="$t('Поиск по документации')" />
     </div>
 
-    <div class="grid gap-5 lg:grid-cols-[230px_minmax(0,1fr)]">
+    <div class="grid grid-cols-1 gap-5 lg:grid-cols-[230px_minmax(0,1fr)]">
       <nav :aria-label="$t('Оглавление')" class="flex gap-1 overflow-x-auto lg:sticky lg:top-6 lg:flex-col lg:self-start">
         <button
           v-for="(item, i) in toc"
@@ -207,7 +207,7 @@ const textClass = "text-foreground/90 max-w-3xl text-[15px] leading-7 sm:text-ba
                   <Badge variant="outline" class="text-[length:var(--text-13)]">{{ accessText(e.access) }}</Badge>
                 </div>
                 <p :class="textClass">{{ e.about }}</p>
-                <dl class="grid gap-x-4 gap-y-1.5 text-sm sm:grid-cols-[100px_1fr]">
+                <dl class="grid grid-cols-1 gap-x-4 gap-y-1.5 text-sm sm:grid-cols-[100px_1fr]">
                   <template v-for="[name, value] in [['Параметры', e.params], ['Query', e.query], ['Тело', e.body], ['Ответ', e.returns]]" :key="name">
                     <template v-if="value">
                       <dt class="text-muted-foreground">{{ $td(name) }}</dt>

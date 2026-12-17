@@ -13,10 +13,13 @@ export const variantsOf = (preOrder: Pick<PreOrder, "variants">) => (preOrder.va
 export const rowsTotal = (rows: PricedRow[]) =>
   round2(rows.reduce((acc, row) => acc + toMoney(row.price) * quantity(row.quantity), 0));
 
+// Подпись варианта: название, иначе порядковый номер.
+export const variantLabel = (name: string | null | undefined, index: number) => name?.trim() || tr("Вариант {0}", [index + 1]);
+
 // Сохранённый просчёт по вариантам: номер, подпись, сумма.
 export const variantSums = (p: PreOrderWithRelations) =>
   variantsOf(p).map((variant, i) => ({
     variant,
-    label: tr("Вариант {0}", [i + 1]),
+    label: variantLabel(p.variantNames?.[variant], i),
     total: rowsTotal([...p.PreOrderMaterials, ...p.PreOrderServices, ...p.PreOrderWorks].filter((row) => variantOf(row) === variant)),
   }));

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PhoneLinks from "@/components/base/PhoneLinks.vue";
 import SiteThumb from "@/components/base/SiteThumb.vue";
 import { ref, reactive, computed, onMounted, onUnmounted, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
@@ -8,6 +9,7 @@ import {
   Discount,
   FileDown,
   Globe,
+  Hashtag,
   Loader2,
   MapPoint,
   Notes,
@@ -25,6 +27,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import OrderPayments from "@/components/Block/Order/OrderPayments.vue";
 import ClientLinkButton from "@/components/Block/Order/ClientLinkButton.vue";
+import DocumentButton from "@/components/Block/Order/DocumentButton.vue";
+import WorkshopOrderButton from "@/components/Block/Order/WorkshopOrderButton.vue";
 import OrderLog from "@/components/Block/Order/OrderLog.vue";
 import FormSection from "@/components/Block/Form/FormSection.vue";
 import FormField from "@/components/Block/Form/FormField.vue";
@@ -340,7 +344,7 @@ async function distributeData() {
   orderNumber.value = order.value.order_number;
   selectedSource.value = order.value.source ?? null;
 
-  const { address, comment, first_name, second_name, name, phone, isPublic, siteUrl, readyDate, installDate, installTime } = order.value;
+  const { address, comment, first_name, second_name, name, phone, isPublic, siteUrl, readyDate, installDate, installTime, burialCemetery, burialSection, burialRow, burialPlot } = order.value;
   dataTable.customer = {
     address,
     comment,
@@ -353,6 +357,10 @@ async function distributeData() {
     readyDate,
     installDate,
     installTime,
+    burialCemetery,
+    burialSection,
+    burialRow,
+    burialPlot,
   };
   // order после getOrdersById — загруженный заказ; если загрузка упала, sortPhotos падает, как и раньше
   dataTable.rowsDead = order.value.OrderDeads!;
@@ -380,10 +388,10 @@ onUnmounted(() => {
 
     <OrderFormSkeleton v-if="isLoading" />
 
-    <div v-else class="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+    <div v-else class="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
       <div class="flex min-w-0 flex-col gap-5">
         <FormSection :icon="Tag" :title="$t('Название продукта')">
-          <FormField id="order-name" :label="$t('Название')" :icon="Tag" :error="error('name')" class="max-w-md">
+          <FormField id="order-name" :label="$t('Название')" :icon="Tag" :error="error('name')">
             <Input
               id="order-name"
               v-model="dataTable.customer.name as string"
@@ -415,7 +423,8 @@ onUnmounted(() => {
         </FormSection>
 
         <FormSection :icon="Users" :title="$t('Заказчик')">
-          <div class="grid gap-x-4 gap-y-[18px] sm:grid-cols-2 lg:grid-cols-3">
+          <template #aside><PhoneLinks :phone="dataTable.customer.phone" class="sm:ml-auto" /></template>
+          <div class="grid grid-cols-1 gap-x-4 gap-y-[18px] sm:grid-cols-2 lg:grid-cols-3">
             <FormField id="order-first-name" :label="$t('Имя заказчика')" :icon="User" :error="error('first_name')">
               <Input
                 id="order-first-name"
@@ -445,20 +454,6 @@ onUnmounted(() => {
                 @blur="touch('phone')"
               />
             </FormField>
-            <FormField
-              id="order-address"
-              :label="$t('Адрес доставки')"
-              :icon="MapPoint"
-              :error="error('address')"
-              class="lg:col-span-2"
-            >
-              <Input
-                id="order-address"
-                v-model="dataTable.customer.address as string"
-                :aria-invalid="!!error('address') || undefined"
-                @blur="touch('address')"
-              />
-            </FormField>
             <FormField id="order-source" :label="$t('Источник')" :icon="Store">
               <Select v-model="selectedSource">
                 <SelectTrigger id="order-source" class="w-full"><SelectValue :placeholder="$t('Выберите источник')" /></SelectTrigger>
@@ -467,6 +462,20 @@ onUnmounted(() => {
                   <SelectItem v-for="opt in source" :key="opt" :value="opt">{{ $td(opt) }}</SelectItem>
                 </SelectContent>
               </Select>
+            </FormField>
+            <FormField
+              id="order-address"
+              :label="$t('Адрес доставки')"
+              :icon="MapPoint"
+              :error="error('address')"
+              class="sm:col-span-2"
+            >
+              <Input
+                id="order-address"
+                v-model="dataTable.customer.address as string"
+                :aria-invalid="!!error('address') || undefined"
+                @blur="touch('address')"
+              />
             </FormField>
             <FormField id="order-site-url" :label="$t('Памятник на сайте')" :icon="Globe" class="sm:col-span-2 lg:col-span-3">
               <Input
@@ -496,9 +505,26 @@ onUnmounted(() => {
           </div>
         </FormSection>
 
+        <FormSection :icon="MapPoint" :title="$t('Место захоронения')">
+          <div class="grid grid-cols-1 gap-x-4 gap-y-[18px] sm:grid-cols-3">
+            <FormField id="order-burial-cemetery" :label="$t('Кладбище')" :icon="MapPoint" class="sm:col-span-3">
+              <Input id="order-burial-cemetery" v-model="dataTable.customer.burialCemetery as string" maxlength="255" :placeholder="$t('Необязательно')" />
+            </FormField>
+            <FormField id="order-burial-section" :label="$t('Участок')" :icon="Hashtag">
+              <Input id="order-burial-section" v-model="dataTable.customer.burialSection as string" maxlength="255" />
+            </FormField>
+            <FormField id="order-burial-row" :label="$t('Линия')" :icon="Hashtag">
+              <Input id="order-burial-row" v-model="dataTable.customer.burialRow as string" maxlength="255" />
+            </FormField>
+            <FormField id="order-burial-plot" :label="$t('Место')" :icon="Hashtag">
+              <Input id="order-burial-plot" v-model="dataTable.customer.burialPlot as string" maxlength="255" />
+            </FormField>
+          </div>
+        </FormSection>
+
         <FormSection :icon="CalendarDays" :title="$t('Сроки')">
-          <div class="grid gap-x-4 gap-y-[18px] sm:grid-cols-2">
-            <FormField id="order-ready-date" :label="$t('Готовность')" :icon="CalendarDays" class="sm:col-span-2">
+          <div class="grid grid-cols-1 gap-x-4 gap-y-[18px] sm:grid-cols-3">
+            <FormField id="order-ready-date" :label="$t('Готовность')" :icon="CalendarDays">
               <Input id="order-ready-date" v-model="dataTable.customer.readyDate as string" type="date" class="dark:[color-scheme:dark]" />
             </FormField>
             <FormField id="order-install-date" :label="$t('Установка')" :icon="CalendarDays">
@@ -576,6 +602,11 @@ onUnmounted(() => {
             <Loader2 v-if="isProcessing" class="animate-spin" /><Save v-else />{{ $t("Сохранить") }}
           </Button>
           <Button variant="outline" class="w-full" @click="generatePDF"><FileDown />PDF</Button>
+          <WorkshopOrderButton v-if="order.id" :order-id="order.id" class="w-full" />
+          <div v-if="order.id" class="grid grid-cols-2 gap-2">
+            <DocumentButton kind="invoice" :order-id="order.id" />
+            <DocumentButton kind="act" :order-id="order.id" />
+          </div>
           <ClientLinkButton v-if="order.id" :order-id="order.id" />
           <Button variant="ghost" class="w-full" @click="onCancel"><X class="size-5" />{{ $t("Отменить") }}</Button>
         </template>

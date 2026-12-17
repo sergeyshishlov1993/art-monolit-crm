@@ -97,3 +97,4 @@ export { default as Telegram } from "~icons/solar/plain-bold-duotone";
 export { default as PhoneCalling } from "~icons/solar/phone-calling-bold-duotone";
 export { default as Book } from "~icons/solar/book-2-bold-duotone";
 export { default as Code } from "~icons/solar/code-square-bold-duotone";
+export { default as Copy } from "~icons/solar/copy-bold-duotone";

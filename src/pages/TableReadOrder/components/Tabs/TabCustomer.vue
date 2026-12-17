@@ -21,6 +21,7 @@
               <p>{{ $t("Имя:") }} {{ row.firstName }} {{ row.secondName }}</p>
               <p>{{ $t("Телефон:") }} {{ row.phone }}</p>
               <p>{{ $t("Адрес:") }} {{ row.address }}</p>
+              <p v-if="row.burial">{{ $t("Место захоронения") }}: {{ row.burial }}</p>
               <p>{{ $t("Комментарий:") }} {{ row.comment }}</p>
               <p>{{ $t("Дата создания:") }} {{ row.createdAt }}</p>
             </div>
@@ -69,6 +70,7 @@ const data = computed(() => {
       secondName: props.rows!.secondName,
       phone: props.rows!.phone,
       address: props.rows!.address,
+      burial: props.rows!.burial,
       comment: props.rows!.comment,
       createdAt: props.rows!.createdAt ? props.rows!.createdAt.toLocaleString(dateLocale) : "",
     },

@@ -8,8 +8,8 @@ export interface OfferState {
   photos: { key: string; url: string; variant: number }[]; // ИИ-фото, добавленные менеджером
   accessories: SiteAccessory[]; // выбранные аксессуары с сайта
   product: { name: string; imageUrl: string } | null; // памятник из заявки с сайта
-  variants: { variant: number; total: number }[]; // суммы сохранённого просчёта
-  publishedVariants: { variant: number; total: number }[] | null; // суммы, которые видит клиент
+  variants: { variant: number; name: string | null; total: number }[]; // суммы сохранённого просчёта
+  publishedVariants: { variant: number; name: string | null; total: number }[] | null; // суммы, которые видит клиент
   published: { product: boolean; mockups: number; photos: string[]; accessories: SiteAccessory[]; hidden: string[] } | null; // что сейчас видит клиент
   publishedAt: string | null;
   openedAt: string | null;
@@ -23,6 +23,7 @@ export interface PublicOffer {
   accessories: SiteAccessory[];
   variants: {
     variant: number;
+    name?: string | null; // название варианта; в старых предложениях его нет
     mockups: string[];
     photos: string[];
     materials: { name: string; price: number; quantity: number; sum: number }[];

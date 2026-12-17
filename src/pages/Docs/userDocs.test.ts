@@ -6,7 +6,7 @@ const titles = (has: string[], owner = false, q = "") =>
 
 describe("visibleDocs", () => {
   it("кладовщик видит общее и свои разделы, без заказов и владельца", () => {
-    expect(titles(["warehouse", "arrival"])).toEqual(["Как устроена CRM", "Колокольчик", "Склад", "Приход"]);
+    expect(titles(["warehouse", "arrival"])).toEqual(["Как устроена CRM", "Главная", "Колокольчик", "Склад", "Приход"]);
   });
 
   it("владелец видит всё", () => {

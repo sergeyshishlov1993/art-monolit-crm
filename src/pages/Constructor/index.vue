@@ -1249,7 +1249,7 @@ const chip = (active: boolean, small = false) => [
 
     <!-- Центр: макет -->
     <section class="glass flex min-h-[520px] flex-col gap-3 rounded-2xl p-3">
-      <div class="flex flex-wrap items-center gap-2">
+      <div class="flex flex-wrap items-center gap-x-1.5 gap-y-2">
         <Button
           variant="outline"
           size="sm"
@@ -1290,7 +1290,7 @@ const chip = (active: boolean, small = false) => [
             :disabled="!m || zoom === 1"
             @click="zoomBy(1 / 1.5)"
           />
-          <span class="text-muted-foreground w-12 text-center text-xs"
+          <span class="text-muted-foreground w-10 text-center text-xs"
             >{{ Math.round(zoom * 100) }}%</span
           >
           <IconButton
@@ -1306,7 +1306,7 @@ const chip = (active: boolean, small = false) => [
             @click="resetZoom"
           />
         </div>
-        <div class="ml-auto flex flex-wrap items-center justify-end gap-2">
+        <div class="ml-auto flex flex-wrap items-center justify-end gap-1.5">
           <Button
             v-if="preOrderId"
             variant="ghost"
@@ -1315,7 +1315,7 @@ const chip = (active: boolean, small = false) => [
             >← {{ $t("К просчёту") }}</Button
           >
           <span
-            class="text-xs"
+            class="max-w-22 text-right text-xs leading-tight"
             :class="
               saveError || unsaved ? 'text-destructive' : 'text-muted-foreground'
             "
@@ -1345,6 +1345,7 @@ const chip = (active: boolean, small = false) => [
           >
             <Loader2 v-if="exporting === 'png'" class="animate-spin" /><FileDown
               v-else
+              class="max-2xl:hidden"
             />PNG
           </Button>
           <Button
@@ -1355,6 +1356,7 @@ const chip = (active: boolean, small = false) => [
           >
             <Loader2 v-if="exporting === 'pdf'" class="animate-spin" /><FileDown
               v-else
+              class="max-2xl:hidden"
             />PDF
           </Button>
         </div>

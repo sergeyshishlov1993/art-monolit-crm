@@ -56,6 +56,14 @@ const columns = ref<TableColumn[]>([
     label: tr("Дата смерти"),
     field: "deadDateDeath",
   },
+
+  {
+    name: "epitaph",
+    align: "left",
+    label: tr("Эпитафия"),
+    field: "epitaph",
+    classes: "whitespace-pre-line",
+  },
 ]);
 const data = computed(() => props.rows);
 </script>

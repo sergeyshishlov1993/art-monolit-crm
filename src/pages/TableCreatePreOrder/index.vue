@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import PhoneLinks from "@/components/base/PhoneLinks.vue";
 import SiteThumb, { siteLinkIn } from "@/components/base/SiteThumb.vue";
 import { ref, reactive, onMounted, watch, computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { Loader2, MapPoint, Notes, Phone, Plus, Save, Store, Tag, User, Users, X } from "@/lib/icons";
+import { Copy, Loader2, MapPoint, Notes, Phone, Plus, Save, Store, Tag, User, Users, X } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import FormSection from "@/components/Block/Form/FormSection.vue";
 import FormField from "@/components/Block/Form/FormField.vue";
@@ -72,7 +74,7 @@ const attributionFields = (value: SiteLeadAttribution | null) => {
 
 const { formatFinalPrice, calcTotalPrice } = usePriceCalculation(dataTable);
 const variants = useVariants(dataTable, calcTotalPrice);
-const { active: activeVariant, items: variantItems, canAdd: canAddVariant } = variants;
+const { active: activeVariant, items: variantItems, canAdd: canAddVariant, names: variantNames } = variants;
 const removeVariant = (n: number, label: string) =>
   confirmDelete(tr("Убрать «{0}» ? После «Сохранить» его строки, ИИ-фото и макеты удалятся, вернуть их будет нельзя.", [label]), () => variants.remove(n));
 
@@ -182,7 +184,7 @@ const loadCurrentRoute = async () => {
       await getOrder();
       if ("id" in order.value) {
         const { PreOrderMaterials: rowsMaterials, PreOrderServices: rowsServices, PreOrderWorks: rowsWorks } = order.value;
-        variants.load(variantsOf(order.value), { rowsMaterials, rowsServices, rowsWorks }, Number(route.query.variant));
+        variants.load(variantsOf(order.value), { rowsMaterials, rowsServices, rowsWorks }, Number(route.query.variant), order.value.variantNames);
       }
       siteAttribution.value = "siteLeadAttribution" in order.value ? order.value.siteLeadAttribution ?? null : null;
     } finally {
@@ -211,7 +213,7 @@ onMounted(loadCurrentRoute);
       <h3 class="mb-2 text-sm font-medium">{{ $t("Источник заявки с сайта") }}</h3>
       <div class="flex gap-3">
         <SiteThumb :image-url="siteAttribution?.product?.imageUrl" :title="siteAttribution?.product?.name" :url="siteLinkIn(dataTable.customer.comment)" size="lg" />
-        <dl class="grid flex-1 gap-x-4 gap-y-1 text-xs sm:grid-cols-2 lg:grid-cols-3">
+        <dl class="grid grid-cols-1 flex-1 gap-x-4 gap-y-1 text-xs sm:grid-cols-2 lg:grid-cols-3">
           <div v-for="[label, value] in attributionFields(siteAttribution)" :key="label" class="flex gap-1">
             <dt class="text-muted-foreground">{{ label }}:</dt><dd class="break-all">{{ value }}</dd>
           </div>
@@ -223,10 +225,10 @@ onMounted(loadCurrentRoute);
 
     <div v-else-if="leadError" role="alert" class="rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive">{{ leadError }}</div>
 
-    <div v-else class="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+    <div v-else class="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
       <div class="flex min-w-0 flex-col gap-5">
         <FormSection :icon="Tag" :title="$t('Название продукта')">
-          <FormField id="pre-order-name" :label="$t('Название')" :icon="Tag" :error="error('name')" class="max-w-md">
+          <FormField id="pre-order-name" :label="$t('Название')" :icon="Tag" :error="error('name')">
             <Input
               id="pre-order-name"
               v-model="dataTable.customer.name as string"
@@ -253,7 +255,17 @@ onMounted(loadCurrentRoute);
                 <X class="size-4" />
               </button>
             </div>
-            <Button v-if="canAddVariant" variant="ghost" size="sm" @click="variants.add"><Plus />{{ $t("Вариант") }}</Button>
+            <Button v-if="canAddVariant" variant="ghost" size="sm" @click="variants.add()"><Plus />{{ $t("Вариант") }}</Button>
+            <Button v-if="canAddVariant" variant="ghost" size="sm" @click="variants.duplicate"><Copy />{{ $t("Дублировать вариант") }}</Button>
+          </div>
+          <div v-if="variantItems.length > 1 || variantNames[activeVariant]" class="mb-4 flex flex-col gap-2">
+            <Label for="pre-order-variant-name">{{ $t("Название варианта") }}</Label>
+            <Input
+              id="pre-order-variant-name"
+              v-model="variantNames[activeVariant]"
+              maxlength="60"
+              :placeholder="$t('Например: с установкой')"
+            />
           </div>
 
           <OrderTabs
@@ -282,7 +294,8 @@ onMounted(loadCurrentRoute);
         </FormSection>
 
         <FormSection :icon="Users" :title="$t('Заказчик')">
-          <div class="grid gap-x-4 gap-y-[18px] sm:grid-cols-2 lg:grid-cols-3">
+          <template #aside><PhoneLinks :phone="dataTable.customer.phone" class="sm:ml-auto" /></template>
+          <div class="grid grid-cols-1 gap-x-4 gap-y-[18px] sm:grid-cols-2 lg:grid-cols-3">
             <FormField id="pre-order-first-name" :label="$t('Имя заказчика')" :icon="User" :error="error('first_name')">
               <Input
                 id="pre-order-first-name"
@@ -312,20 +325,6 @@ onMounted(loadCurrentRoute);
                 @blur="touch('phone')"
               />
             </FormField>
-            <FormField
-              id="pre-order-address"
-              :label="$t('Адрес доставки')"
-              :icon="MapPoint"
-              :error="error('address')"
-              class="lg:col-span-2"
-            >
-              <Input
-                id="pre-order-address"
-                v-model="dataTable.customer.address as string"
-                :aria-invalid="!!error('address') || undefined"
-                @blur="touch('address')"
-              />
-            </FormField>
             <FormField id="pre-order-source" :label="$t('Источник')" :icon="Store">
               <Select v-model="selectedSource">
                 <SelectTrigger id="pre-order-source" class="w-full"><SelectValue /></SelectTrigger>
@@ -333,6 +332,20 @@ onMounted(loadCurrentRoute);
                   <SelectItem v-for="opt in source" :key="opt" :value="opt">{{ $td(opt) }}</SelectItem>
                 </SelectContent>
               </Select>
+            </FormField>
+            <FormField
+              id="pre-order-address"
+              :label="$t('Адрес доставки')"
+              :icon="MapPoint"
+              :error="error('address')"
+              class="sm:col-span-2"
+            >
+              <Input
+                id="pre-order-address"
+                v-model="dataTable.customer.address as string"
+                :aria-invalid="!!error('address') || undefined"
+                @blur="touch('address')"
+              />
             </FormField>
             <FormField
               id="pre-order-comment"

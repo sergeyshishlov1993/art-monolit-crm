@@ -15,6 +15,7 @@ import type { OfferState } from "@/services/offers";
 import { confirmDelete } from "@/services/confirm";
 import { renderMockupImage } from "@/utils/mockup";
 import { formatUAH } from "@/utils/money";
+import { variantLabel } from "@/utils/variants";
 import { dateLocale, tr } from "@/i18n";
 
 // «Предложение клиенту»: менеджер отмечает картинки и отправляет ссылку. Клиент видит снимок сохранённого просчёта,
@@ -39,7 +40,7 @@ onUnmounted(freePreviews);
 
 const link = computed(() => (offer.value?.token ? offerLink(offer.value.token, offer.value.publishedAt!) : ""));
 // Варианты просчёта: подпись по порядку, если их несколько.
-const variants = computed(() => (offer.value?.variants ?? []).map((v, i) => ({ ...v, label: tr("Вариант {0}", [i + 1]) })));
+const variants = computed(() => (offer.value?.variants ?? []).map((v, i) => ({ ...v, label: variantLabel(v.name, i) })));
 const several = computed(() => variants.value.length > 1);
 // Суммы разошлись с отправленными. Пустые варианты клиенту не уходят — вариант без суммы за изменение не считаем.
 const changed = computed(() => {
@@ -52,8 +53,10 @@ const unsent = computed(() => {
   const sent = offer.value?.published;
   if (!sent) return false;
   const photos = offer.value!.photos.map((p) => p.key).filter(shown);
+  const names = (list: OfferState["variants"]) => list.filter((v) => v.total).map((v) => v.name ?? "").join("|");
   const urls = (list: SiteAccessory[]) => list.map((a) => a.url).sort().join();
   return (
+    names(offer.value!.publishedVariants ?? []) !== names(offer.value!.variants) ||
     photos.join() !== sent.photos.join() ||
     urls(accessories.value) !== urls(sent.accessories) ||
     drafts.value.filter((d) => shown(d.id)).length !== sent.mockups ||

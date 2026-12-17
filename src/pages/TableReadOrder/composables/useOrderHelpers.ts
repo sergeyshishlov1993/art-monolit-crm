@@ -1,6 +1,7 @@
 import type { useOrders } from "@/stores/Orders";
 import type { OrderPhotoLink } from "@/types/api";
 import type { ReadOrderDataTable } from "./useOrderData";
+import { burialText } from "@/utils/workshopOrder";
 
 export function useOrderHelpers() {
   function sortPhotos(orderPhotoLinks: OrderPhotoLink[], dataTable: ReadOrderDataTable) {
@@ -27,6 +28,7 @@ export function useOrderHelpers() {
       secondName: store.oneOrder.second_name,
       phone: store.oneOrder.phone,
       address: store.oneOrder.address,
+      burial: burialText(store.oneOrder),
       comment: store.oneOrder.comment,
       createdAt: new Date(store.oneOrder.createdAt!),
     };

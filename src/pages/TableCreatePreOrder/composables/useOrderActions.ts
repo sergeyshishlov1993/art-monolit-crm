@@ -38,6 +38,7 @@ export function useOrderActions(
       source: selectedSource.value,
       ...(typeof route.query.siteLeadId === "string" ? { siteLeadId: route.query.siteLeadId } : {}),
       variants: variants.variants.value,
+      variantNames: variants.names.value,
       totalPrice: variants.totalOf(variants.variants.value[0]), // в списке и аналитике — первый вариант
       currentData: storePreOrder.getCurrentDate(),
     };

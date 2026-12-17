@@ -204,7 +204,6 @@ router.beforeEach((to) => {
       ? { name: "login", query: { redirect: `/order-estimation?siteLeadId=${to.query.siteLeadId}` } }
       : "/login";
   }
-  if (to.name === "Hello" && permissionStore.isOwner) return "/owner";
   if (to.meta.ownerOnly && !permissionStore.isOwner) return "/";
   // Без права записи заказ открывается на просмотр (с тем же id в query).
   if (to.name === "orders-create" && !permissionStore.hasPermission("can_write_orders")) {

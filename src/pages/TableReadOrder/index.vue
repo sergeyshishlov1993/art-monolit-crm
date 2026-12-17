@@ -9,7 +9,10 @@ import OrderFormSkeleton from "@/components/Block/Form/OrderFormSkeleton.vue";
 import OrderTabs from "@/components/Block/Tabs/OrderTabs.vue";
 import OrderPayments from "@/components/Block/Order/OrderPayments.vue";
 import ClientLinkButton from "@/components/Block/Order/ClientLinkButton.vue";
+import PhoneLinks from "@/components/base/PhoneLinks.vue";
 import SiteThumb from "@/components/base/SiteThumb.vue";
+import DocumentButton from "@/components/Block/Order/DocumentButton.vue";
+import WorkshopOrderButton from "@/components/Block/Order/WorkshopOrderButton.vue";
 import OrderLog from "@/components/Block/Order/OrderLog.vue";
 import { Wallet } from "@/lib/icons";
 import OrderDates from "@/components/Block/Order/OrderDates.vue";
@@ -106,14 +109,20 @@ const tabs = computed(() => [
           {{ store.oneOrder.name }}
         </p>
         <OrderDates :order="store.oneOrder" class="text-sm" />
+        <PhoneLinks :phone="store.oneOrder.phone" class="mt-1.5" />
         <p v-if="store.oneOrder.archivedAt" class="text-muted-foreground text-sm">{{ $t("В архиве") }}</p>
         </div>
       </div>
-      <ClientLinkButton v-if="canWrite" :order-id="store.oneOrder.id!" class="w-auto" />
+      <div class="flex flex-wrap gap-2">
+        <WorkshopOrderButton :order-id="store.oneOrder.id!" />
+        <DocumentButton kind="invoice" :order-id="store.oneOrder.id!" />
+        <DocumentButton kind="act" :order-id="store.oneOrder.id!" />
+        <ClientLinkButton v-if="canWrite" :order-id="store.oneOrder.id!" class="w-auto" />
+      </div>
     </div>
 
     <FormSection :icon="Wallet" :title="$t('Оплата')">
-      <div class="grid gap-x-8 gap-y-4 text-sm lg:grid-cols-2">
+      <div class="grid grid-cols-1 gap-x-8 gap-y-4 text-sm lg:grid-cols-2">
         <dl class="flex flex-col gap-2">
           <div class="flex justify-between"><dt class="text-muted-foreground">{{ $t("Сумма заказа") }}</dt><dd class="tabular-nums">{{ money(String(due)) }} ₴</dd></div>
           <div class="flex justify-between"><dt class="text-muted-foreground">{{ $t("Оплачено") }}</dt><dd class="tabular-nums">{{ money(store.oneOrder.prepayment) }} ₴</dd></div>

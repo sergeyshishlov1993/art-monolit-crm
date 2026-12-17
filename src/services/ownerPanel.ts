@@ -81,6 +81,14 @@ export const savePlan = (body: { month: string; kind: "manager" | "store"; key: 
   axios.put(`${ApiUrl}/owner/analytics/plan`, body);
 
 export type BotName = "status" | "orders" | "warehouse" | "client"; // client — бот для клиентов
+// Реквизиты для счёта и акта; не заполнено — пустая строка.
+export interface Company {
+  name: string;
+  code: string;
+  iban: string;
+  bank: string;
+  tax: string;
+}
 export interface Settings {
   tokens: Record<BotName, string | null>; // только последние 4 символа
   allowedChatIds: string;
@@ -90,6 +98,7 @@ export interface Settings {
   rejectReasons: string[];
   clientPhone: string; // страница клиента: телефон для связи
   clientSite: string; // страница клиента: сайт; пусто — art-monolit.com.ua
+  company: Company; // реквизиты для счёта и акта
 }
 export const fetchSettings = async () => (await axios.get<Settings>(`${ApiUrl}/owner/settings`)).data;
 export const saveSettings = (body: {
@@ -100,6 +109,7 @@ export const saveSettings = (body: {
   rejectReasons?: string[];
   clientPhone?: string;
   clientSite?: string;
+  company?: Company;
 }) =>
   axios.put(`${ApiUrl}/owner/settings`, body);
 

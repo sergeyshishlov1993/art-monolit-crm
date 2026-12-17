@@ -20,3 +20,10 @@ describe("validateCustomerData", () => {
     expect(validateCustomerData({ ...filled, phone: " " })).toBe(false);
   });
 });
+
+it("эпитафия и место захоронения необязательны", () => {
+  const { validateCustomerData, validationTable } = useValidation();
+  expect(validateCustomerData({ name: "Памятник", burialCemetery: null, burialSection: "", burialRow: "", burialPlot: null })).toBe(true);
+  expect(validationTable([{ deadName: "Іван", epitaph: "" }], "Умерший")).toBe(true);
+  expect(validationTable([{ deadName: "", epitaph: "Пам'ятаємо" }], "Умерший")).toBe(false);
+});

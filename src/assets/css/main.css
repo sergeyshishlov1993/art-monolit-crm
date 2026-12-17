@@ -134,6 +134,7 @@ html:not(.dark) body::before {
   background: transparent !important;
   box-shadow: none !important;
   padding-inline: 8px;
+  margin-inline-start: -9px; /* отступ и рамка поля: текст стоит ровно под заголовком столбца */
 }
 .cell-input:hover {
   background: var(--secondary) !important;

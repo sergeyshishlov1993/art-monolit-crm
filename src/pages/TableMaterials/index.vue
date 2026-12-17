@@ -72,7 +72,8 @@ const clear = () => confirmDelete(tr("Удалить все строки мат�
           <Input
             v-model="row[col.name]"
             v-numeric="col.name !== 'name'"
-            class="cell-input min-w-20"
+            class="cell-input"
+            :class="col.name === 'name' ? 'min-w-44' : 'min-w-20'"
             :aria-label="col.label"
             :aria-invalid="edit.stateOf(row, col.name)?.ok === false || undefined"
             :title="edit.stateOf(row, col.name)?.text"

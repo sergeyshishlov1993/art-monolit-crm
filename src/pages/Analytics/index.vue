@@ -127,8 +127,14 @@ const managers = computed(() =>
       </section>
 
       <h2 class="text-lg font-semibold">{{ $t("Заказы") }}</h2>
-      <div class="grid grid-cols-2 gap-3 xl:grid-cols-4" :class="loading && 'opacity-60'">
-        <div v-for="t in tiles" :key="t.label" class="bg-card flex flex-col gap-1 rounded-2xl border p-4">
+      <!-- Семь плиток без дыр: 4 + 3 в ряд, на узком — последняя во всю ширину -->
+      <div class="grid grid-cols-2 gap-3 xl:grid-cols-12" :class="loading && 'opacity-60'">
+        <div
+          v-for="(t, i) in tiles"
+          :key="t.label"
+          class="bg-card flex flex-col gap-1 rounded-2xl border p-4"
+          :class="[i < 4 ? 'xl:col-span-3' : 'xl:col-span-4', i === 6 && 'col-span-2']"
+        >
           <span class="text-muted-foreground text-xs">{{ t.label }}</span>
           <span class="text-2xl font-semibold tabular-nums">{{ t.value }}</span>
           <span v-if="t.hint" class="text-muted-foreground text-xs">{{ t.hint }}</span>
@@ -140,7 +146,7 @@ const managers = computed(() =>
           {{ $t("Без закупочной цены:") }} {{ data.totals.uncosted }} {{ $t("поз. (свой материал менеджера) — их закупка не вычтена.") }}</template>
       </p>
       <p v-if="!data.byStatus.length" class="text-muted-foreground text-sm">{{ $t("За этот период заказов нет.") }}</p>
-      <div v-else-if="data.totals.orders" class="grid gap-4 lg:grid-cols-2">
+      <div v-else-if="data.totals.orders" class="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <section v-if="data.byMonth.length > 1" class="bg-card flex flex-col gap-3 rounded-2xl border p-4 lg:col-span-2">
           <h3 class="font-medium">{{ $t("Сумма заказов по месяцам, ₴") }}</h3>
           <BarChart :labels="data.byMonth.map((m) => monthLabel(m.month))" :values="data.byMonth.map((m) => m.revenue)" :format="uah" />
@@ -180,7 +186,7 @@ const managers = computed(() =>
         </div>
       </div>
       <p v-if="!data.calculations.count" class="text-muted-foreground text-sm">{{ $t("За этот период просчётов нет.") }}</p>
-      <div v-else class="grid gap-4 lg:grid-cols-2">
+      <div v-else class="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <section class="bg-card flex flex-col gap-3 rounded-2xl border p-4">
           <h3 class="font-medium">{{ $t("Сумма просчётов по магазинам, ₴") }}</h3>
           <BarChart horizontal :labels="data.calculations.byStore.map((s) => $td(s.name))" :values="data.calculations.byStore.map((s) => s.revenue)" :format="uah" />

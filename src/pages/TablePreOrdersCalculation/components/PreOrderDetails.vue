@@ -2,6 +2,7 @@
 import { ArrowLeftRight, CloseCircle, ExternalLink, PhoneCalling, Trash2, X } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import OfferButton from "@/components/Block/Offer/OfferButton.vue";
+import PhoneLinks from "@/components/base/PhoneLinks.vue";
 import type { PreOrderWithRelations } from "@/types/api";
 import { formatUAH } from "@/utils/money";
 import { variantSums } from "@/utils/variants";
@@ -46,6 +47,7 @@ const fullName = (row: PreOrderWithRelations) => [row.first_name, row.second_nam
           <div class="min-w-0 text-sm leading-6">
             <div class="text-base font-semibold">{{ fullName(row) || "—" }}</div>
             <div class="text-muted-foreground">{{ row.phone || "—" }}</div>
+            <PhoneLinks :phone="row.phone" class="mt-1.5" />
           </div>
         </div>
       </section>

@@ -42,3 +42,24 @@ test("загрузка раскладывает строки, старые бе�
   v.open(1);
   expect(dataTable.rowsMaterials.map((r) => r.name)).toEqual(["А"]);
 });
+
+test("копия варианта: строки те же, правка копии исходный итог не меняет", () => {
+  const { dataTable, v } = setup();
+  dataTable.rowsMaterials = [{ id: "a", name: "Арка", price: 100, quantity: 2 }];
+  dataTable.rowsWorks = [{ id: "b", name: "Портрет", price: 50, parentTitle: "На стелі" }];
+  v.names.value[1] = "С установкой";
+  v.duplicate();
+  expect(v.active.value).toBe(2);
+  expect(dataTable.rowsWorks[0]).toMatchObject({ name: "Портрет", price: 50, parentTitle: "На стелі" });
+  expect(dataTable.rowsMaterials[0].id).not.toBe("a");
+  dataTable.rowsMaterials[0].price = 1;
+  expect(v.items.value.map((i) => [i.label, i.total])).toEqual([["С установкой", 250], ["Вариант 2", 52]]);
+});
+
+test("название убранного варианта не сохраняется", () => {
+  const { v } = setup();
+  v.add();
+  v.names.value[2] = "Самовывоз";
+  v.remove(2);
+  expect(v.names.value).toEqual({});
+});

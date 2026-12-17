@@ -21,7 +21,7 @@ const opened = ref<{ title: string; url: string } | null>(null);
 // Картинки рядом и одного размера (пропорции макета), лишнее обрезается; целиком — на весь экран.
 const variants = computed(() =>
   (offer.value?.variants ?? []).map((v, i) => ({
-    title: offer.value!.variants.length > 1 ? `Варіант ${i + 1}` : "",
+    title: v.name || (offer.value!.variants.length > 1 ? `Варіант ${i + 1}` : ""),
     total: v.total,
     pictures: [
       ...v.photos.map((url) => ({ title: "Як це виглядатиме", url })),
@@ -66,7 +66,7 @@ onMounted(async () => {
       <div class="wrap flex h-16 items-center justify-between gap-4">
         <div class="flex items-center gap-2.5">
           <IconLogo class="h-11 w-auto" aria-hidden="true" />
-          <span class="gold text-xs font-semibold tracking-[0.12em] whitespace-nowrap max-[359px]:hidden sm:text-sm">ART MONOLIT</span>
+          <span class="gold text-xs font-semibold tracking-[0.12em] whitespace-nowrap max-[399px]:hidden sm:text-sm">ART MONOLIT</span>
         </div>
         <a v-if="offer?.phone" :href="tel!" class="flex items-center gap-2 text-sm font-semibold whitespace-nowrap tabular-nums sm:text-base"><Phone class="gold size-5 shrink-0" />{{ offer.phone }}</a>
       </div>
@@ -86,9 +86,15 @@ onMounted(async () => {
         <article v-for="(v, i) in variants" :key="i" ref="cards" class="card grid gap-5 p-4 sm:p-7" :class="v.pictures.length > 0 && 'lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-9'">
           <h2 v-if="v.title" class="gold col-span-full text-2xl font-semibold">{{ v.title }}</h2>
           <div v-if="v.pictures.length" class="flex flex-col gap-3">
-            <div class="grid gap-3 sm:gap-4" :class="v.pictures.length > 1 ? 'grid-cols-2' : 'max-w-md'">
-              <figure v-for="p in v.pictures" :key="p.url" class="flex min-w-0 flex-col justify-between gap-2">
-                <figcaption class="text-[min(3.9vw,1.5rem)] leading-tight font-bold">{{ p.title }}</figcaption>
+            <!-- По две в ряд, три — в один ряд; неполный ряд стоит по центру -->
+            <div class="flex flex-wrap justify-center gap-3" :class="v.pictures.length === 1 && 'max-w-md'">
+              <figure
+                v-for="p in v.pictures"
+                :key="p.url"
+                class="flex min-w-0 flex-col justify-between gap-2"
+                :class="v.pictures.length === 1 ? 'w-full' : ['w-[calc((100%-0.75rem)/2)]', v.pictures.length === 3 && 'sm:w-[calc((100%-1.5rem)/3)]']"
+              >
+                <figcaption class="leading-tight font-bold" :class="v.pictures.length === 3 ? 'text-[min(3.9vw,1.125rem)]' : 'text-[min(3.9vw,1.5rem)]'">{{ p.title }}</figcaption>
                 <button type="button" class="cursor-zoom-in" :aria-label="`${p.title}: на весь екран`" @click="opened = p">
                   <img :src="p.url" alt="" class="aspect-[5/7] w-full rounded-lg border border-black/10 object-cover" loading="lazy" />
                 </button>

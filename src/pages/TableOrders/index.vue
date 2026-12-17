@@ -114,6 +114,7 @@
                 <FilePen v-if="row.isDraft" class="text-warning size-4" :aria-label="$t('Черновик')" />#{{ row.order_number || "—" }}
               </div>
               <div class="text-muted-foreground text-[length:var(--text-13)]">{{ new Date(row.createdAt).toLocaleDateString(dateLocale) }}</div>
+              <div v-if="hasShortage(row)" class="text-warning text-[length:var(--text-13)] font-medium">{{ $t("Есть позиции не в наличии") }}</div>
             </template>
 
             <div v-else-if="col.name === 'client'" class="flex items-center gap-3">
@@ -269,6 +270,7 @@ import { pending } from "@/services/loading";
 import { confirmDelete } from "@/services/confirm";
 import { useCheckedRows } from "@/composables/useCheckedRows";
 import { formatUAH, toNumber } from "@/utils/money";
+import { hasShortage } from "@/utils/shortage";
 import { useOrdersFilters } from "./composables/useOrdersFilters";
 import type { OrderStatusOption } from "./composables/useOrdersFilters";
 import { useOrdersActions } from "./composables/useOrdersActions";

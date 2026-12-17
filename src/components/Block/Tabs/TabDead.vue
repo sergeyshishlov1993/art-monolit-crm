@@ -4,6 +4,7 @@ import { Plus, Trash2 } from "@/lib/icons";
 import type { TableColumn } from "@/types/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import IconButton from "@/components/base/IconButton.vue";
 import { confirmDelete } from "@/services/confirm";
 import type { OrderFormDead } from "@/stores/Orders";
@@ -71,6 +72,13 @@ const columns = ref<TableColumn[]>([
   },
 
   {
+    name: "epitaph",
+    align: "left",
+    label: tr("Эпитафия"),
+    field: "epitaph",
+  },
+
+  {
     name: "delete",
     label: tr("Удалить"),
     align: "left",
@@ -134,6 +142,16 @@ function onDateInput(row: OrderFormDead, fieldName: "deadDateBirth" | "deadDateD
           inputmode="numeric"
           :aria-label="col.label"
           @input="onDateInput(row, col.name, $event)"
+        />
+        <Textarea
+          v-else-if="col.name === 'epitaph'"
+          v-model="row.epitaph"
+          class="min-h-9 min-w-56"
+          rows="1"
+          maxlength="2000"
+          :placeholder="$t('Необязательно')"
+          :aria-label="col.label"
+          @update:model-value="emitValue(row, col.name, row.id)"
         />
         <Input
           v-else

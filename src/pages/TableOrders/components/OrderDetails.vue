@@ -4,8 +4,10 @@ import { ExternalLink, Package, RefreshCw, Trash2, X } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import type { OrderListRow } from "@/stores/Orders";
 import { formatUAH, toNumber } from "@/utils/money";
+import PhoneLinks from "@/components/base/PhoneLinks.vue";
 import OrderDates from "@/components/Block/Order/OrderDates.vue";
 import { avatarStyle, initial } from "../avatar";
+import { hasShortage } from "@/utils/shortage";
 import { dateLocale } from "@/i18n";
 
 // Панель заказа по структуре референса: шапка, клиент, детали, итог, кнопки.
@@ -25,6 +27,7 @@ const formatDate = (value: string) =>
         <h2 class="text-2xl font-bold tracking-tight">{{ $t("Заказ #") }}{{ row.order_number || "—" }}</h2>
         <div class="mt-2 flex flex-wrap items-center gap-3">
           <span class="status-badge" :class="statusClass">{{ statusLabel }}</span>
+          <span v-if="hasShortage(row)" class="text-warning text-sm font-medium">{{ $t("Есть позиции не в наличии") }}</span>
           <span v-if="row.archivedAt" class="text-muted-foreground text-sm">{{ $t("В архиве") }}</span>
           <span class="text-muted-foreground text-sm">{{ $t("Создан") }} {{ formatDate(row.createdAt) }}</span>
         </div>
@@ -40,6 +43,7 @@ const formatDate = (value: string) =>
           <div class="min-w-0 text-sm leading-6">
             <div class="text-base font-semibold">{{ clientName || "—" }}</div>
             <div class="text-muted-foreground">{{ row.phone || "—" }}</div>
+            <PhoneLinks :phone="row.phone" class="my-1.5" />
             <div class="text-muted-foreground">{{ row.address || "—" }}</div>
           </div>
         </div>

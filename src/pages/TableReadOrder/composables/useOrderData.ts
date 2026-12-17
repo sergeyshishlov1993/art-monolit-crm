@@ -17,6 +17,7 @@ export type ReadOrderCustomer = {
   secondName?: string | null;
   phone?: string | null;
   address?: string | null;
+  burial?: string;
   comment?: string | null;
   createdAt?: Date;
 };

@@ -82,7 +82,7 @@ const dateOf = (d: DraftListItem) =>
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
+  <div class="touch-ui flex flex-col gap-4">
     <div v-if="props.product" class="flex items-center gap-3">
       <SiteThumb :image-url="props.product.imageUrl" :title="props.product.name" size="md" />
       <div class="text-sm">

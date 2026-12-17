@@ -352,11 +352,10 @@ function onPhotoInput(event: Event) {
   addPhotos(files);
 }
 
-async function replacePhoto(event: Event) {
+async function replacePhoto(event: Event, photo: MockupPhoto | null | undefined) {
   const input = event.target as HTMLInputElement;
   const [file] = imagesOf(input.files);
   input.value = "";
-  const photo = selectedPhoto.value;
   if (!file || !photo) return;
   // ponytail: прежний файл остаётся в хранилище — его может вернуть «шаг назад»
   Object.assign(photo, await readImage(file), { zoom: 1, dx: 0, dy: 0 });
@@ -960,7 +959,7 @@ const chip = (active: boolean, small = false) => [
 
 <template>
   <div
-    class="grid grid-cols-1 gap-4 xl:h-[calc(100dvh-8rem)] xl:grid-cols-[320px_minmax(0,1fr)_280px]"
+    class="touch-ui grid grid-cols-1 gap-4 xl:h-[calc(100dvh-8rem)] xl:grid-cols-[320px_minmax(0,1fr)_280px]"
   >
     <!-- Слева: памятники с сайта и фото -->
     <aside class="glass flex min-h-0 flex-col gap-3 rounded-2xl p-3">
@@ -1194,6 +1193,17 @@ const chip = (active: boolean, small = false) => [
               @click="startUpload(p.url)"
               >{{ $t("Повторить") }}</Button
             >
+            <Button variant="ghost" size="icon-sm" class="text-muted-foreground" as-child>
+              <label class="cursor-pointer" :title="$t('Заменить фото')"
+                ><input
+                  type="file"
+                  accept="image/*"
+                  class="sr-only"
+                  :aria-label="$t('Заменить фото')"
+                  @change="replacePhoto($event, p)"
+                /><RefreshCw
+              /></label>
+            </Button>
             <IconButton
               :icon="Trash2"
               :label="$t('Удалить фото')"
@@ -1563,6 +1573,22 @@ const chip = (active: boolean, small = false) => [
           @blur="closeEditor"
           @pointerdown.stop
         />
+        <!-- На телефоне свойства фото ниже макета, поэтому замена и удаление — прямо на нём -->
+        <div v-if="selectedPhoto" class="absolute inset-x-2 top-2 flex justify-center gap-2 xl:hidden">
+          <Button variant="secondary" size="sm" class="bg-popover hover:bg-popover shadow-md" as-child>
+            <label class="cursor-pointer"
+              ><input
+                type="file"
+                accept="image/*"
+                class="sr-only"
+                @change="replacePhoto($event, selectedPhoto)"
+              /><RefreshCw />{{ $t("Заменить") }}</label
+            >
+          </Button>
+          <Button variant="secondary" size="sm" class="bg-popover hover:bg-popover text-destructive shadow-md" @click="removeSelected"
+            ><Trash2 />{{ $t("Удалить") }}</Button
+          >
+        </div>
         <p
           v-if="m"
           class="text-muted-foreground pointer-events-none absolute bottom-2 left-3 text-xs pointer-coarse:hidden"
@@ -1763,7 +1789,7 @@ const chip = (active: boolean, small = false) => [
               type="file"
               accept="image/*"
               class="sr-only"
-              @change="replacePhoto"
+              @change="replacePhoto($event, selectedPhoto)"
             /><Gallery />{{ $t("Заменить фото") }}</label
           >
         </Button>

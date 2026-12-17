@@ -195,6 +195,18 @@ html:not(.dark) body::before {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
+/* Под палец: на сенсорных экранах кнопки не ниже 44px, мелкий текст крупнее */
+@media (pointer: coarse) {
+  .touch-ui :is(button, label[data-slot="button"], a[data-slot="button"]) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .touch-ui .text-xs {
+    font-size: 14px;
+    line-height: 20px;
+  }
+}
+
 /* «Уменьшение движения» в системе: убираем сдвиги и размытие, плавное появление, спиннеры и скелетоны остаются */
 @media (prefers-reduced-motion: reduce) {
   .route-enter-from,

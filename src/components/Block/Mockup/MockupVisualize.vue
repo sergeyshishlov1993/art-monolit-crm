@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, useTemplateRef } from "vue";
+import { computed, onMounted, onUnmounted, ref, useTemplateRef, watch } from "vue";
 import { toast } from "vue-sonner";
-import { ChevronLeft, FileDown, FullScreen, Gallery, LinkIcon, Loader2, MagicStick, Plus, X } from "@/lib/icons";
+import { ChevronLeft, FileDown, FullScreen, LinkIcon, Loader2, MagicStick, Plus, RefreshCw, Trash2, X } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
@@ -100,8 +100,15 @@ function forget(p: QuickPrompt) {
   });
 }
 
+const plotUrl = ref(""); // миниатюра выбранного фото
+watch(plot, (file) => {
+  URL.revokeObjectURL(plotUrl.value);
+  plotUrl.value = file ? URL.createObjectURL(file) : "";
+});
+onUnmounted(() => URL.revokeObjectURL(plotUrl.value));
 const onPlotInput = (e: Event) => {
-  plot.value = (e.target as HTMLInputElement).files?.[0] ?? null;
+  const file = (e.target as HTMLInputElement).files?.[0];
+  if (file) plot.value = file; // окно выбора закрыли без файла — прежнее фото остаётся
   (e.target as HTMLInputElement).value = "";
 };
 
@@ -177,7 +184,7 @@ const download = async () =>
 </script>
 
 <template>
-  <div class="flex flex-col gap-5">
+  <div class="touch-ui flex flex-col gap-5">
     <label class="flex flex-col gap-2 text-sm">
       {{ $t("Что сделать") }}
       <Textarea
@@ -217,7 +224,7 @@ const download = async () =>
           <button
             v-if="p.mine"
             type="button"
-            class="text-muted-foreground hover:text-foreground py-1 pr-1.5"
+            class="text-muted-foreground hover:text-foreground grid place-items-center py-1 pr-1.5"
             :aria-label="$t('Удалить {0} {1}', [p.title ? $t('шаблон') : $t('фразу'), p.title ?? p.text])"
             @click="forget(p)"
           >
@@ -250,7 +257,7 @@ const download = async () =>
           <button
             v-if="p.mine"
             type="button"
-            class="text-muted-foreground hover:text-foreground py-1 pr-1.5"
+            class="text-muted-foreground hover:text-foreground grid place-items-center py-1 pr-1.5"
             :aria-label="$t('Удалить {0} {1}', [p.title ? $t('шаблон') : $t('фразу'), p.title ?? p.text])"
             @click="forget(p)"
           >
@@ -267,10 +274,20 @@ const download = async () =>
 
     <div class="flex flex-col gap-2 text-sm">
       {{ $t("Фото участка (необязательно)") }}
-      <div v-if="plot" class="bg-muted/40 flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs">
-        <Gallery class="text-muted-foreground size-4 shrink-0" />
-        <span class="min-w-0 flex-1 truncate">{{ plot.name }}</span>
-        <button type="button" :aria-label="$t('Убрать фото участка')" @click="plot = null"><X class="size-4" /></button>
+      <div v-if="plot" class="bg-muted/40 flex items-center gap-3 rounded-lg p-2">
+        <img :src="plotUrl" alt="" class="size-20 shrink-0 rounded-lg object-cover" />
+        <div class="flex min-w-0 flex-1 flex-col gap-2">
+          <span class="truncate text-xs">{{ plot.name }}</span>
+          <div class="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" as-child>
+              <label class="cursor-pointer">
+                <input type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" @change="onPlotInput" />
+                <RefreshCw />{{ $t("Заменить") }}
+              </label>
+            </Button>
+            <Button variant="outline" size="sm" class="text-destructive" :aria-label="$t('Убрать фото участка')" @click="plot = null"><Trash2 />{{ $t("Удалить") }}</Button>
+          </div>
+        </div>
       </div>
       <label v-else class="bg-muted/40 hover:bg-muted cursor-pointer rounded-lg px-2 py-2 text-center text-xs">
         <input type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" @change="onPlotInput" />

@@ -113,7 +113,7 @@ const tabs = computed(() => [
         <p v-if="store.oneOrder.archivedAt" class="text-muted-foreground text-sm">{{ $t("В архиве") }}</p>
         </div>
       </div>
-      <div class="flex flex-wrap gap-2">
+      <div class="btn-row flex flex-wrap gap-2 max-sm:grid max-sm:grid-cols-2">
         <WorkshopOrderButton :order-id="store.oneOrder.id!" />
         <DocumentButton kind="invoice" :order-id="store.oneOrder.id!" />
         <DocumentButton kind="act" :order-id="store.oneOrder.id!" />

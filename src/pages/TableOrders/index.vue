@@ -8,7 +8,7 @@
           {{ $t("Всего:") }} <span class="text-foreground font-semibold tabular-nums">{{ store.pagination.rowsNumber }}</span>
         </span>
       </div>
-      <div class="flex flex-wrap gap-2">
+      <div class="btn-row flex flex-wrap gap-2">
         <Button :variant="showArchive ? 'secondary' : 'outline'" :aria-pressed="showArchive" @click="toggleArchive"><Package />{{ $t("Архив заказов") }}</Button>
         <Button v-if="canWrite && !showArchive" @click="addItem"><Plus />{{ $t("Новый заказ") }}</Button>
       </div>

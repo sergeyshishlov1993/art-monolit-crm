@@ -255,8 +255,10 @@ onMounted(loadCurrentRoute);
                 <X class="size-4" />
               </button>
             </div>
-            <Button v-if="canAddVariant" variant="ghost" size="sm" @click="variants.add()"><Plus />{{ $t("Вариант") }}</Button>
-            <Button v-if="canAddVariant" variant="ghost" size="sm" @click="variants.duplicate"><Copy />{{ $t("Дублировать вариант") }}</Button>
+            <div v-if="canAddVariant" class="btn-row flex gap-2 sm:contents">
+              <Button variant="ghost" size="sm" @click="variants.add()"><Plus />{{ $t("Вариант") }}</Button>
+              <Button variant="ghost" size="sm" @click="variants.duplicate"><Copy />{{ $t("Дублировать вариант") }}</Button>
+            </div>
           </div>
           <div v-if="variantItems.length > 1 || variantNames[activeVariant]" class="mb-4 flex flex-col gap-2">
             <Label for="pre-order-variant-name">{{ $t("Название варианта") }}</Label>

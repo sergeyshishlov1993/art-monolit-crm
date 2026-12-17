@@ -264,6 +264,22 @@ html:not(.dark) body::before {
   }
 }
 
+/* Кнопки действий на телефоне — в один ряд: текст мельче, поля уже, без иконок (крутилка загрузки остаётся) */
+@media (max-width: 639.98px) {
+  .btn-row {
+    flex-wrap: nowrap;
+    width: 100%;
+  }
+  .btn-row > :is(button, a):not(:only-child) {
+    flex: 1 1 auto;
+    padding-inline: 8px;
+    font-size: 14px;
+  }
+  .btn-row > :is(button, a):not(:only-child) > svg:not(.animate-spin) {
+    display: none;
+  }
+}
+
 /* «Уменьшение движения» в системе: убираем сдвиги и размытие, плавное появление, спиннеры и скелетоны остаются */
 @media (prefers-reduced-motion: reduce) {
   .route-enter-from,

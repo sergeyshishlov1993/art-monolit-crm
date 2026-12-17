@@ -107,7 +107,7 @@ const callback = (id: string) => (calling.value = (data.value?.callbacks?.find((
         <b class="text-lg whitespace-nowrap tabular-nums">{{ formatUAH(data.debt.sum) }}</b>
         <span class="text-muted-foreground">{{ $t("заказов: {0}", [data.debt.orders]) }}</span>
       </p>
-      <div class="ml-auto flex flex-wrap gap-2">
+      <div class="btn-row ml-auto flex flex-wrap gap-2">
         <Button v-if="hasPermission('calculation')" variant="outline" @click="router.push({ name: 'calculate-create' })"><Plus />{{ $t("Новый просчёт") }}</Button>
         <Button v-if="hasPermission('can_write_orders')" @click="router.push({ name: 'orders-create' })"><Plus />{{ $t("Новый заказ") }}</Button>
       </div>

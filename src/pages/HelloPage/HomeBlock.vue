@@ -2,9 +2,14 @@
 import { computed, ref } from "vue";
 import type { Component } from "vue";
 import type { RouteLocationRaw } from "vue-router";
+import DialogHead from "@/components/base/DialogHead.vue";
+import NothingFound from "@/components/base/NothingFound.vue";
+import SearchInput from "@/components/base/SearchInput.vue";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import HomeRows from "./HomeRows.vue";
 
-// Блок главной: заголовок со ссылкой на раздел, число и строки; длинный список раскрывается.
+// Блок главной: заголовок со ссылкой на раздел, число и первые строки; весь список — в окне с поиском.
 export interface HomeRow {
   id: string;
   title: string;
@@ -15,8 +20,16 @@ export interface HomeRow {
 }
 const props = defineProps<{ title: string; icon: Component; to: string; rows: HomeRow[] }>();
 const SHORT = 5;
-const all = ref(false);
-const shown = computed(() => (all.value ? props.rows : props.rows.slice(0, SHORT)));
+const open = ref(false);
+const search = ref("");
+const found = computed(() => {
+  const q = search.value.trim().toLowerCase();
+  return props.rows.filter((r) => `${r.title} ${r.text ?? ""}`.toLowerCase().includes(q));
+});
+function showAll() {
+  search.value = "";
+  open.value = true;
+}
 </script>
 
 <template>
@@ -28,20 +41,26 @@ const shown = computed(() => (all.value ? props.rows : props.rows.slice(0, SHORT
       </RouterLink>
     </h3>
     <p v-if="!rows.length" class="text-muted-foreground text-sm">{{ $t("Сейчас ничего нет") }}</p>
-    <ul v-else class="flex flex-col gap-1 text-sm">
-      <li v-for="row in shown" :key="row.id" class="hover:bg-muted/60 -mx-2 flex items-center gap-2 rounded-lg px-2">
-        <component :is="row.to ? 'RouterLink' : 'div'" :to="row.to" class="flex min-w-0 flex-1 items-center gap-3 py-1.5">
-          <span class="min-w-0 flex-1">
-            <span class="block truncate font-medium">{{ row.title }}</span>
-            <span v-if="row.text" class="text-muted-foreground block truncate text-xs">{{ row.text }}</span>
-          </span>
-          <span v-if="row.note" class="shrink-0 tabular-nums" :class="row.warn ? 'text-destructive' : 'text-muted-foreground'">{{ row.note }}</span>
-        </component>
-        <slot name="action" :id="row.id" />
-      </li>
-    </ul>
-    <Button v-if="rows.length > SHORT" variant="ghost" size="sm" class="self-start" @click="all = !all">
-      {{ all ? $t("Свернуть") : $t("Показать все: {0}", [rows.length]) }}
+    <HomeRows v-else :rows="rows.slice(0, SHORT)">
+      <template #action="{ id }"><slot name="action" :id="id" /></template>
+    </HomeRows>
+    <Button v-if="rows.length > SHORT" variant="ghost" size="sm" class="self-start" @click="showAll">
+      {{ $t("Показать все: {0}", [rows.length]) }}
     </Button>
+
+    <Dialog v-model:open="open">
+      <DialogContent class="top-[10vh] translate-y-0 sm:max-w-lg">
+        <DialogHead :icon="icon" :title="title" />
+        <div class="flex min-w-0 flex-col gap-3">
+          <SearchInput v-model="search" :placeholder="$t('Поиск: номер или название')" class="sm:w-full" />
+          <div class="max-h-[55dvh] overflow-y-auto px-2">
+            <HomeRows v-if="found.length" :rows="found">
+              <template #action="{ id }"><slot name="action" :id="id" /></template>
+            </HomeRows>
+            <NothingFound v-else class="py-4 text-sm" @reset="search = ''" />
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
   </section>
 </template>

@@ -101,7 +101,7 @@ const managers = computed(() =>
         <Input v-model="to" type="date" class="min-w-0 flex-1 sm:w-40 dark:[color-scheme:dark]" :aria-label="$t('Период по')" />
       </div>
       <!-- Excel за выбранный период: заказы по дате создания, оплаты по дате оплаты -->
-      <div class="flex flex-wrap gap-2">
+      <div class="btn-row flex flex-wrap gap-2">
         <Button variant="outline" size="sm" :disabled="!from || !to" @click="downloadExport(from, to, 'orders')"><FileDownload />{{ $t("Заказы в Excel") }}</Button>
         <Button variant="outline" size="sm" :disabled="!from || !to" @click="downloadExport(from, to, 'payments')"><FileDownload />{{ $t("Оплаты в Excel") }}</Button>
       </div>

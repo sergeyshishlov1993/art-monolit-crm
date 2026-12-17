@@ -1322,7 +1322,9 @@ const chip = (active: boolean, small = false) => [
             aria-live="polite"
             >{{ savedLabel }}</span
           >
-          <Button size="sm" :disabled="saving || !(unsaved || (m && !draftId))" @click="saveDraft">
+          <!-- телефон: Сохранить, PNG и PDF — отдельным рядом внизу -->
+          <span class="basis-full max-sm:order-1 sm:hidden" />
+          <Button size="sm" class="max-sm:order-1" :disabled="saving || !(unsaved || (m && !draftId))" @click="saveDraft">
             <Loader2 v-if="saving" class="animate-spin" /><Save v-else />{{ $t("Сохранить") }}
           </Button>
           <IconButton
@@ -1340,6 +1342,7 @@ const chip = (active: boolean, small = false) => [
           <Button
             variant="outline"
             size="sm"
+            class="max-sm:order-1"
             :disabled="!m || !!exporting"
             @click="exportAs('png')"
           >
@@ -1351,6 +1354,7 @@ const chip = (active: boolean, small = false) => [
           <Button
             variant="outline"
             size="sm"
+            class="max-sm:order-1"
             :disabled="!m || !!exporting"
             @click="exportAs('pdf')"
           >

@@ -41,7 +41,7 @@ const clear = () => confirmDelete(tr("Удалить все строки мат�
   <div class="page">
     <div class="page-header">
       <SearchInput v-model="search" :placeholder="$t('Поиск по материалам')" />
-      <div class="flex flex-wrap gap-2">
+      <div class="btn-row flex flex-wrap gap-2">
         <Button variant="outline" @click="generatePDF(found as MaterialTableRow[])"><FileDown />{{ $t("Сгенерировать PDF") }}</Button>
         <Button @click="showAdd = true"><Plus />{{ $t("Добавить") }}</Button>
       </div>

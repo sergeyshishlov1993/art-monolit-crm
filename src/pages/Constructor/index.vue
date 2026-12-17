@@ -199,7 +199,8 @@ const viewBox = computed(() => {
   return `${v.x} ${v.y} ${v.w} ${v.h}`;
 });
 // Ручки рамки — одного размера на экране при любом приближении.
-const handleR = computed(() => Math.max(view.value.w, view.value.h) * 0.008);
+const coarse = useMediaQuery("(pointer: coarse)"); // палец: ручки крупнее
+const handleR = computed(() => Math.max(view.value.w, view.value.h) * (coarse.value ? 0.013 : 0.008));
 
 function zoomBy(k: number, at?: Point) {
   const z = Math.min(8, Math.max(1, zoom.value * k));
@@ -379,7 +380,7 @@ function onStageDrop(event: DragEvent) {
 // Холст: экранные координаты → координаты макета через матрицу svg.
 const svg = ref<SVGSVGElement>();
 const stage = ref<HTMLDivElement>();
-let drag: { target: Point; dx: number; dy: number } | null = null;
+let drag: { target: Point; dx: number; dy: number; from: Point } | null = null;
 let resize: ((p: Point) => void) | null = null;
 let pan: Point | null = null;
 
@@ -415,7 +416,7 @@ function startDrag(event: PointerEvent, sel: Exclude<Selection, null>) {
         }
       : item;
   const p = toMm(event);
-  drag = { target, dx: p.x - target.x, dy: p.y - target.y };
+  drag = { target, dx: p.x - target.x, dy: p.y - target.y, from: { x: target.x, y: target.y } };
   svg.value!.setPointerCapture(event.pointerId);
 }
 
@@ -448,7 +449,90 @@ function onStagePointerDown(event: PointerEvent) {
   svg.value!.setPointerCapture(event.pointerId);
 }
 
+// Жесты пальцами: два пальца — приближение и сдвиг, двойное касание — приблизить или вернуть целиком.
+const fingers = new Map<number, Point>(); // на экране
+let pinch: { at: Point; dist: number; zoom: number } | null = null;
+let before: Selection = null; // что было выбрано до касания: щипок выбор не меняет
+let tap: (Point & { time: number; moved: boolean }) | null = null;
+let lastTap: (Point & { time: number }) | null = null;
+let byFinger = false; // dblclick после касаний не нужен: двойное касание ловим сами
+const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+const middle = (a: Point, b: Point) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+
+// Пальцем макет не увести за край экрана
+function keepInView(c: Point): Point {
+  const b = mockupBounds(m.value!);
+  const k = (zoom.value - 1) / 2;
+  const [w, h] = [view.value.w * k, view.value.h * k];
+  const [x, y] = [b.x + b.w / 2, b.y + b.h / 2];
+  return { x: Math.min(x + w, Math.max(x - w, c.x)), y: Math.min(y + h, Math.max(y - h, c.y)) };
+}
+
+function onFingerDown(event: PointerEvent) {
+  byFinger = event.pointerType === "touch";
+  if (!byFinger) return;
+  const point = { x: event.clientX, y: event.clientY };
+  fingers.set(event.pointerId, point);
+  if (fingers.size === 1) {
+    before = selected.value;
+    tap = { ...point, time: event.timeStamp, moved: false };
+    return;
+  }
+  event.stopImmediatePropagation(); // второй палец ничего не выбирает и не тянет
+  if (fingers.size > 2) return;
+  if (drag) Object.assign(drag.target, drag.from);
+  endDrag();
+  tap = null;
+  selected.value = before;
+  const [a, b] = [...fingers.values()];
+  pinch = { at: toMm(clientOf(middle(a, b))), dist: distance(a, b) || 1, zoom: zoom.value };
+}
+const clientOf = (p: Point) => ({ clientX: p.x, clientY: p.y });
+
+// Точка макета между пальцами остаётся между ними
+function movePinch() {
+  const [a, b] = [...fingers.values()];
+  zoom.value = Math.min(8, Math.max(1, (pinch!.zoom * distance(a, b)) / pinch!.dist));
+  const box = svg.value!.getBoundingClientRect();
+  const scale = Math.min(box.width / view.value.w, box.height / view.value.h);
+  const p = middle(a, b);
+  center.value = keepInView({
+    x: pinch!.at.x - (p.x - box.left - box.width / 2) / scale,
+    y: pinch!.at.y - (p.y - box.top - box.height / 2) / scale,
+  });
+}
+
+function onFingerUp(event: PointerEvent) {
+  if (!fingers.delete(event.pointerId)) return endDrag();
+  if (pinch) {
+    if (fingers.size > 1) return;
+    pinch = null;
+    // один палец остался — им продолжаем двигать
+    const [rest] = fingers.values();
+    if (rest && zoom.value > 1) pan = toMm(clientOf(rest));
+    return;
+  }
+  endDrag();
+  if (event.type !== "pointerup" || !tap || tap.moved || event.timeStamp - tap.time > 300) return void (lastTap = null);
+  if (!lastTap || event.timeStamp - lastTap.time > 350 || distance(lastTap, tap) > 30) {
+    lastTap = { x: tap.x, y: tap.y, time: event.timeStamp };
+    return;
+  }
+  lastTap = null;
+  if (selectedText.value) openEditor(selectedText.value);
+  else if (zoom.value > 1) resetZoom();
+  else zoomBy(2.5, toMm(event));
+}
+
 function onDrag(event: PointerEvent) {
+  if (fingers.has(event.pointerId)) {
+    const point = { x: event.clientX, y: event.clientY };
+    fingers.set(event.pointerId, point);
+    if (pinch) return movePinch();
+    // дрожание пальца при касании — не перетаскивание
+    if (tap && !tap.moved && distance(tap, point) < 6) return;
+    if (tap) tap.moved = true;
+  }
   if (!drag && !resize && !pan) return;
   const p = toMm(event);
   resize?.(p);
@@ -463,6 +547,7 @@ function onDrag(event: PointerEvent) {
       x: v.x + v.w / 2 + pan.x - p.x,
       y: v.y + v.h / 2 + pan.y - p.y,
     };
+    if (fingers.size) center.value = keepInView(center.value);
   }
 }
 const endDrag = () => (drag = resize = pan = null);
@@ -529,6 +614,8 @@ function addTextAt(p: Point) {
   m.value!.texts.push(t);
   nextTick(() => openEditor(t));
 }
+const onStageDblclick = (event: MouseEvent) => !byFinger && addTextAt(toMm(event));
+const onTextDblclick = (t: MockupText) => !byFinger && openEditor(t);
 const addTextCenter = () =>
   addTextAt({
     x: Math.round(m.value!.width / 2),
@@ -1285,10 +1372,11 @@ const chip = (active: boolean, small = false) => [
           :aria-label="$t('Макет памятника')"
           @wheel.prevent="onWheel"
           @pointermove="onDrag"
-          @pointerup="endDrag"
-          @pointercancel="endDrag"
+          @pointerup="onFingerUp"
+          @pointercancel="onFingerUp"
+          @pointerdown.capture="onFingerDown"
           @pointerdown="onStagePointerDown"
-          @dblclick="addTextAt(toMm($event))"
+          @dblclick="onStageDblclick"
         >
           <defs>
             <template v-for="p in m.photos" :key="p.id">
@@ -1415,7 +1503,7 @@ const chip = (active: boolean, small = false) => [
             dominant-baseline="middle"
             class="cursor-move"
             @pointerdown.stop="startDrag($event, { kind: 'text', id: t.id })"
-            @dblclick.stop="openEditor(t)"
+            @dblclick.stop="onTextDblclick(t)"
           >
             <tspan
               v-for="(line, i) in t.text.split('\n')"
@@ -1450,6 +1538,18 @@ const chip = (active: boolean, small = false) => [
               :class="sx === sy ? 'cursor-nwse-resize' : 'cursor-nesw-resize'"
               @pointerdown.stop="startResize"
             />
+            <!-- Палец толще ручки: ловим его и рядом, снаружи рамки — чтобы надпись можно было взять за середину -->
+            <template v-if="coarse">
+              <circle
+                v-for="[sx, sy] in CORNERS"
+                :key="`hit-${sx}${sy}`"
+                :cx="frame.x + sx * frame.w + (sx * 2 - 1) * handleR * 3"
+                :cy="frame.y + sy * frame.h + (sy * 2 - 1) * handleR * 3"
+                :r="handleR * 4.5"
+                fill="transparent"
+                @pointerdown.stop="startResize"
+              />
+            </template>
           </g>
         </svg>
         <textarea
@@ -1685,7 +1785,7 @@ const chip = (active: boolean, small = false) => [
           {{ t.text || $t("Пустая надпись") }}
         </button>
         <p v-if="!m.texts.length" class="text-muted-foreground text-xs">
-          {{ $t("Надписей нет. Дважды кликните по макету, чтобы добавить.") }}
+          {{ $t("Надписей нет. Добавьте кнопкой «Надпись».") }}
         </p>
         <h2 class="mt-2 font-medium">{{ $t("Шаблоны надписей") }}</h2>
         <div class="flex flex-wrap gap-1">

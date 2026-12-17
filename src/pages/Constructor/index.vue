@@ -12,7 +12,7 @@ import {
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 import MockupVisualize from "@/components/Block/Mockup/MockupVisualize.vue";
 import { toast } from "vue-sonner";
-import { useDebounceFn, useInfiniteScroll, useMediaQuery } from "@vueuse/core";
+import { useDebounceFn, useEventListener, useInfiniteScroll, useMediaQuery } from "@vueuse/core";
 import {
   ChevronDown,
   Compare,
@@ -456,6 +456,12 @@ let tap: (Point & { time: number; moved: boolean }) | null = null;
 let lastTap: (Point & { time: number }) | null = null;
 // Касание: dblclick не нужен (двойное ловим сами), а mousedown после него увёл бы фокус из поля надписи
 let byFinger = false;
+// Поле открываем по click, он последний: откроем раньше — страница сдвинется, и click нажмёт то, что окажется под пальцем
+let tapped: MockupText | null = null;
+function onStageClick() {
+  if (tapped) editText(tapped);
+  tapped = null;
+}
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 const middle = (a: Point, b: Point) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 
@@ -470,6 +476,7 @@ function keepInView(c: Point): Point {
 
 function onFingerDown(event: PointerEvent) {
   byFinger = event.pointerType === "touch";
+  tapped = null;
   if (!byFinger) return;
   const point = { x: event.clientX, y: event.clientY };
   fingers.set(event.pointerId, point);
@@ -514,7 +521,7 @@ function onFingerUp(event: PointerEvent) {
   }
   endDrag();
   if (event.type !== "pointerup" || !tap || tap.moved || event.timeStamp - tap.time > 300) return void (lastTap = null);
-  if (selectedText.value) return editText(selectedText.value);
+  if (selectedText.value) return void (tapped = selectedText.value);
   if (!lastTap || event.timeStamp - lastTap.time > 350 || distance(lastTap, tap) > 30) {
     lastTap = { x: tap.x, y: tap.y, time: event.timeStamp };
     return;
@@ -615,12 +622,18 @@ function dropIfEmpty(t: MockupText | null | undefined) {
 // На телефоне буквы на макете мелкие: пишем в крупном поле прямо над ним, надпись меняется сразу.
 const field = ref<{ $el: HTMLTextAreaElement } | null>(null);
 let typing: MockupText | null = null;
+// Клавиатура закрывает пол-экрана, а iPhone сам поле из-под неё не достаёт: поднимаем поле с памятником к верху
+const raiseField = () => field.value?.$el.scrollIntoView({ block: "start", behavior: "instant" });
+useEventListener(window.visualViewport, "resize", () => {
+  if (field.value && document.activeElement === field.value.$el) raiseField();
+});
 function editText(t: MockupText) {
   if (!coarse.value || wide.value) return openEditor(t);
   selected.value = { kind: "text", id: t.id };
   nextTick(() => {
     typing = t;
-    field.value?.$el.focus();
+    raiseField();
+    field.value?.$el.focus({ preventScroll: true });
     field.value?.$el.select(); // печать сразу заменяет заготовку «Фамилия»
   });
 }
@@ -1403,6 +1416,7 @@ const chip = (active: boolean, small = false) => [
           @pointercancel="onFingerUp"
           @pointerdown.capture="onFingerDown"
           @pointerdown="onStagePointerDown"
+          @click="onStageClick"
           @mousedown="byFinger && $event.preventDefault()"
           @dblclick="onStageDblclick"
         >
@@ -1596,7 +1610,7 @@ const chip = (active: boolean, small = false) => [
             ref="field"
             v-model="selectedText.text"
             rows="1"
-            class="bg-popover dark:bg-popover min-h-11 flex-1 resize-none shadow-md"
+            class="bg-popover dark:bg-popover min-h-11 flex-1 scroll-mt-3 resize-none shadow-md"
             :aria-label="$t('Текст надписи')"
             @blur="dropIfEmpty(typing)"
           />

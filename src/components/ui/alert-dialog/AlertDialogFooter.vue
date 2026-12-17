@@ -12,7 +12,7 @@ const props = defineProps<{
     data-slot="alert-dialog-footer"
     :class="
       cn(
-        '-mx-6 -mb-6 mt-2 flex flex-col-reverse gap-2 rounded-b-[22px] border-t bg-secondary/40 px-6 py-4 sm:flex-row sm:justify-end',
+        '-mx-6 -mb-6 btn-row mt-2 flex gap-2 rounded-b-[22px] border-t bg-secondary/40 px-6 py-4 sm:justify-end',
         props.class,
       )
     "

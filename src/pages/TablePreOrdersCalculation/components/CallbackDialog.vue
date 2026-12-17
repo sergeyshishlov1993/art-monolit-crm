@@ -63,7 +63,7 @@ async function save(clear = false) {
   <Dialog :open="!!row" @update:open="(open) => !open && emit('close')">
     <DialogContent class="sm:max-w-md">
       <DialogHead :icon="PhoneCalling" :title="$t('Перезвонить клиенту')" :description="row?.name || $t('Просчёт')" />
-      <div class="flex flex-wrap gap-2">
+      <div class="btn-row flex flex-wrap gap-2">
         <Button v-for="q in QUICK" :key="q.days" type="button" size="sm" variant="secondary" @click="inDays(q.days)">{{ q.label }}</Button>
       </div>
       <Input v-model="at" type="datetime-local" class="dark:[color-scheme:dark]" :aria-label="$t('Когда напомнить')" />

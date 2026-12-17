@@ -28,13 +28,15 @@ const addFields = storeWarehouse.columns.filter((c) => !["accountNumber", "creat
       <Button @click="showAdd = true"><Plus />{{ $t("Добавить") }}</Button>
     </div>
 
-    <BulkEdit :edit="edit">
+    <BulkEdit v-slot="{ openRow }" :edit="edit">
       <app-table
         v-model:selected="selected"
         v-model:pagination="pagination"
         :rows="found"
         :columns="storeWarehouse.columns"
         row-key="id"
+        :card="edit.card"
+        @open="openRow"
         :no-data-label="$t('На складе пока пусто')"
         :filtered="!!search"
         @reset="search = ''"

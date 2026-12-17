@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import IconButton from "@/components/base/IconButton.vue";
+import type { RowCard } from "@/components/base/AppTable.vue";
 import { confirmDelete } from "@/services/confirm";
 import type { OrderFormDead } from "@/stores/Orders";
 import type { TabRow } from "./composables/useTableState";
@@ -93,6 +94,7 @@ const pagination = ref({
 });
 function addItem() {
   emit("addItem", "rowsDead");
+  opened.value = props.rows?.at(-1)?.id ?? null;
 }
 
 function emitValue(row: OrderFormDead, fieldName: string, id: string) {
@@ -114,6 +116,14 @@ function onDateInput(row: OrderFormDead, fieldName: "deadDateBirth" | "deadDateD
   input.value = row[fieldName] = maskDate(input.value);
   emitValue(row, fieldName, row.id!); // у строк формы id есть всегда (uuid), как и раньше
 }
+
+// Окно строки на телефоне: id открытой строки
+const opened = ref<string | null>(null);
+const card = (row: TabRow): RowCard => ({
+  title: [row.deadSecondName, row.deadName, row.deadSurName].filter(Boolean).join(" ") || tr("Не заполнено"),
+  text: [row.deadDateBirth, row.deadDateDeath].filter(Boolean).join(" – "),
+});
+const askRemove = (row: TabRow) => confirmDelete(tr("Удалить строку?"), () => removeItem(row.id as string));
 </script>
 
 <template>
@@ -124,6 +134,10 @@ function onDateInput(row: OrderFormDead, fieldName: "deadDateBirth" | "deadDateD
       row-key="id"
       hide-bottom
       v-model:pagination="pagination"
+      :card="card"
+      v-model:opened="opened"
+      @open="opened = $event.id"
+      @remove="askRemove"
     >
       <template #no-data>
         {{ $t("Нет данных") }}
@@ -164,7 +178,7 @@ function onDateInput(row: OrderFormDead, fieldName: "deadDateBirth" | "deadDateD
       </template>
 
       <template #body-cell-delete="{ row }">
-        <IconButton :icon="Trash2" :label="$t('Удалить')" danger @click="confirmDelete($t('Удалить строку?'), () => removeItem(row.id))" />
+        <IconButton :icon="Trash2" :label="$t('Удалить')" danger @click="askRemove(row)" />
       </template>
     </app-table>
 

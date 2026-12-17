@@ -35,6 +35,11 @@ const transfer = () =>
     await storeMaterials.transferDataToArrival().finally(() => (transferring.value = false));
   }, { title: tr("Внести в приход"), okLabel: tr("Внести") });
 const clear = () => confirmDelete(tr("Удалить все строки материалов: {0}?", [storeMaterials.rows.length]), storeMaterials.clearTableMaterials);
+// Строка списка на телефоне
+const card = (row: Record<string, any>) => { // eslint-disable-line @typescript-eslint/no-explicit-any -- строка таблицы
+  const base = edit.card(row);
+  return row.isCreateMenedger ? { ...base, text: [base.text, tr("Менеджер")].filter(Boolean).join(" · ") } : base;
+};
 </script>
 
 <template>
@@ -47,13 +52,15 @@ const clear = () => confirmDelete(tr("Удалить все строки мат�
       </div>
     </div>
 
-    <BulkEdit :edit="edit">
+    <BulkEdit v-slot="{ openRow }" :edit="edit">
       <app-table
         v-model:selected="selected"
         v-model:pagination="pagination"
         :rows="found"
         :columns="storeMaterials.columns"
         row-key="id"
+        :card="card"
+        @open="openRow"
         :row-class="(row: MaterialTableRow) => row.isCreateMenedger && 'highlight-row'"
         :no-data-label="$t('Материалов пока нет')"
         :filtered="!!search"

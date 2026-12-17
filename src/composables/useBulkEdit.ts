@@ -2,6 +2,7 @@ import { computed, ref, shallowReactive, toRaw, watch } from "vue";
 import { useTableSession } from "@/composables/useCheckedRows";
 import { confirmDelete } from "@/services/confirm";
 import type { TableColumn } from "@/types/table";
+import type { RowCard } from "@/components/base/AppTable.vue";
 import { runBulk } from "@/utils/bulk";
 import { tr } from "@/i18n";
 
@@ -125,6 +126,16 @@ export function useBulkEdit(store: EditableStore, table: string, searchBy = ["na
     });
   };
 
-  return { search, found, selected, selectedRows, opened, busy, fields, dirty, savable, isDirty, hasErrors, stateOf, track, save, saveAll, cancel, removeSelected };
+  // Строка списка на телефоне
+  const card = (row: Record<string, any>): RowCard => ({
+    title: row.name || tr("без названия"),
+    text: [
+      [row.length, row.width, row.thickness].filter(Boolean).join("×"),
+      hasErrors(row as Row) ? tr("Есть ошибки") : isDirty(row as Row) ? tr("Изменено") : "",
+    ].filter(Boolean).join(" · "),
+    note: `${row.quantity ?? 0} ${tr("шт")}`,
+  });
+
+  return { card, search, found, selected, selectedRows, opened, busy, fields, dirty, savable, isDirty, hasErrors, stateOf, track, save, saveAll, cancel, removeSelected };
 }
 export type BulkEdit = ReturnType<typeof useBulkEdit>;

@@ -1,11 +1,14 @@
 <script setup lang="ts">
 /* eslint-disable @typescript-eslint/no-explicit-any -- строки любой формы, как было у q-table */
 import { computed, ref } from "vue";
-import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, Inbox } from "@/lib/icons";
+import { useMediaQuery } from "@vueuse/core";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, FilePen, Inbox, Trash2 } from "@/lib/icons";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
+import DialogHead from "@/components/base/DialogHead.vue";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import NothingFound from "@/components/base/NothingFound.vue";
 import { pending } from "@/services/loading";
@@ -24,6 +27,13 @@ export interface TablePagination {
   descending?: boolean;
 }
 
+// Строка списка на телефоне
+export interface RowCard {
+  title: string;
+  text?: string;
+  note?: string;
+}
+
 // Таблица в стиле референса: шапка на подложке, скелетон при первой загрузке, полоса при обновлении, пустое состояние, пагинация.
 // Слоты: body-cell-<name> / body-cell — содержимое ячейки; body — вся строка (свои <TableRow>/<TableCell>).
 const props = withDefaults(
@@ -37,13 +47,17 @@ const props = withDefaults(
     /** включён поиск или фильтр: пустая таблица — «Ничего не найдено» и кнопка сброса */
     filtered?: boolean;
     rowClass?: (row: Row) => string | false | null | undefined;
+    /** передан — на телефоне вместо таблицы список; нажатие шлёт open, окно строки открывает opened */
+    card?: (row: Row) => RowCard;
   }>(),
-  { rowKey: "id", loading: undefined, noDataLabel: tr("Нет данных"), rowClass: undefined }
+  { rowKey: "id", loading: undefined, noDataLabel: tr("Нет данных"), rowClass: undefined, card: undefined }
 );
-const emit = defineEmits<{ request: [{ pagination: TablePagination }]; reset: [] }>();
+const emit = defineEmits<{ request: [{ pagination: TablePagination }]; reset: []; open: [row: Row]; remove: [row: Row] }>();
 const model = defineModel<TablePagination>("pagination");
 // Ключи отмеченных строк. Передан — слева появляются галочки (кроме таблиц со своим слотом body)
 const selected = defineModel<(string | number)[]>("selected");
+// Ключ строки, открытой в окне на телефоне: поля — те же слоты ячеек, друг под другом
+const opened = defineModel<string | number | null>("opened");
 
 defineSlots<
   {
@@ -117,6 +131,17 @@ const pages = computed(() => {
   return list;
 });
 
+const phone = useMediaQuery("(max-width: 639.98px)");
+const asCards = computed(() => !!props.card && phone.value && visible.value.length > 0 && !showSkeleton.value);
+const openedIndex = computed(() => (opened.value == null ? -1 : sorted.value.findIndex((r, i) => keyOf(r, i) === opened.value)));
+const openedRow = computed(() => (props.card && phone.value ? sorted.value[openedIndex.value] : undefined));
+const fieldColumns = computed(() => props.columns.filter((c) => !["accountNumber", "delete"].includes(c.name)));
+// Фокус на само окно, а не в первое поле: иначе клавиатура сразу закрывает половину экрана
+const focusDialog = (event: Event) => {
+  event.preventDefault();
+  (event.target as HTMLElement).focus();
+};
+
 const toggleSort = (col: TableColumn) => {
   if (!col.sortable) return;
   const same = pg.value.sortBy === col.name;
@@ -140,7 +165,26 @@ const skeletonKind = (col: TableColumn, c: number) =>
   <div class="app-table flex flex-col gap-4">
     <div class="@container relative">
       <div v-if="busy && rows.length && !showSkeleton" class="app-table__progress" aria-hidden="true" />
-      <Table class="border-separate border-spacing-0">
+      <div v-if="asCards" class="flex flex-col">
+        <label v-if="selected" class="text-muted-foreground flex items-center gap-3 border-b px-1 pb-3 text-sm">
+          <Checkbox :model-value="allChecked" :aria-label="$t('Отметить все на странице')" @update:model-value="(on) => toggle(visible.map(keyOf), on === true)" />
+          {{ $t("Отметить все на странице") }}
+        </label>
+        <ul>
+          <li v-for="(row, i) in visible" :key="keyOf(row, i)" class="flex items-center gap-3 border-b px-1 last:border-b-0" :class="rowClass?.(row)">
+            <Checkbox v-if="selected" :model-value="selected.includes(keyOf(row, i))" :aria-label="$t('Отметить строку')" @update:model-value="(on) => toggle([keyOf(row, i)], on === true)" />
+            <button type="button" class="flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2 text-left" @click="emit('open', row)">
+              <span class="min-w-0 flex-1">
+                <span class="block font-medium break-words">{{ card!(row).title }}</span>
+                <span v-if="card!(row).text" class="text-muted-foreground block text-xs break-words">{{ card!(row).text }}</span>
+              </span>
+              <span v-if="card!(row).note" class="shrink-0 text-sm tabular-nums">{{ card!(row).note }}</span>
+              <ChevronRight class="text-muted-foreground size-4 shrink-0" />
+            </button>
+          </li>
+        </ul>
+      </div>
+      <Table v-else class="border-separate border-spacing-0">
         <TableHeader class="app-table__head">
           <TableRow class="border-0 hover:bg-transparent">
             <TableHead v-if="selected" class="w-10">
@@ -271,6 +315,26 @@ const skeletonKind = (col: TableColumn, c: number) =>
         </Button>
       </nav>
     </div>
+
+    <Dialog v-if="card" :open="!!openedRow" @update:open="(on) => !on && (opened = null)">
+      <DialogContent v-if="openedRow" class="max-h-[90dvh] overflow-y-auto outline-none" @open-auto-focus="focusDialog">
+        <DialogHead :icon="FilePen" :title="card(openedRow).title" />
+        <div class="row-fields flex flex-col gap-4">
+          <div v-for="col in fieldColumns" :key="col.name" class="flex flex-col gap-1.5">
+            <span class="text-muted-foreground text-sm">{{ col.label }}</span>
+            <slot :name="`body-cell-${col.name}`" :row="openedRow" :col="col" :value="display(openedRow, col)" :row-index="openedIndex">
+              <slot name="body-cell" :row="openedRow" :col="col" :value="display(openedRow, col)" :row-index="openedIndex">
+                {{ display(openedRow, col) }}
+              </slot>
+            </slot>
+          </div>
+        </div>
+        <DialogFooter>
+          <Button type="button" variant="ghost" class="text-destructive hover:text-destructive" @click="emit('remove', openedRow)"><Trash2 />{{ $t("Удалить") }}</Button>
+          <Button type="button" @click="opened = null">{{ $t("Готово") }}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   </div>
 </template>
 

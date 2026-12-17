@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, reactive, watchEffect } from "vue";
-import { round2, toMoney } from "@/utils/money";
+import { formatUAH, round2, toMoney } from "@/utils/money";
 import { Plus, Trash2 } from "@/lib/icons";
 import type { TableColumn } from "@/types/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { TableCell, TableRow } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import IconButton from "@/components/base/IconButton.vue";
+import type { RowCard } from "@/components/base/AppTable.vue";
 import { confirmDelete } from "@/services/confirm";
 import TabTableSelector from "@/components/Block/Tabs/TabTableSelector/index.vue";
 import TheModalWindow from "@/components/Block/Tabs/TabTableSelector/components/TheModalWindow.vue";
@@ -16,7 +16,7 @@ import type { TabRow } from "./composables/useTableState";
 import type { OrderFormWork } from "@/stores/Orders";
 import type { PreOrderFormItem } from "@/stores/PreOrders";
 import type { PreOrderWork } from "@/types/api";
-import { dateLocale, tr } from "@/i18n";
+import { dateLocale, tr, trData } from "@/i18n";
 
 // selectValue объявлен, но здесь не эмитится
 const emit = defineEmits<{
@@ -47,24 +47,9 @@ const data = ref<TabRow[]>([
   ...parentsData.value,
 ]);
 
-const tableKey = ref<number | string>(0);
 const showModal = ref(false);
 // id строки для окна; до первого openWindol — 0
 const idItems = ref<string | undefined>();
-
-const sortedRows = computed(() => {
-  const headers = data.value.filter((row) => row.header);
-  const result = reactive<TabRow[]>([]);
-
-  headers.forEach((header) => {
-    const relatedRows = data.value.filter(
-      (row) => row.parentTitle === header.header
-    );
-    if (relatedRows.length) result.push(header, ...relatedRows);
-  });
-
-  return result;
-});
 
 const groupCount = (title: string) => data.value.filter((row) => row.parentTitle === title).length;
 
@@ -137,10 +122,9 @@ function addItem() {
   data.value.push(newItem);
 
   emit("addItem", "rowsWorks", newItem);
+  opened.value = newItem.id;
 
   saveState();
-
-  tableKey.value = JSON.stringify(sortedRows.value);
 }
 
 function addSelectedValue(val: TabRow) {
@@ -151,8 +135,6 @@ function addSelectedValue(val: TabRow) {
   } else {
     data.value.push(reactive({ ...val }));
   }
-
-  tableKey.value = JSON.stringify(sortedRows.value);
 
   calcTotalPrice();
 }
@@ -170,7 +152,6 @@ function removeItem(id: string) {
   }
   emit("remove", "rowsWorks", id);
   saveState();
-  tableKey.value = JSON.stringify(sortedRows.value);
   calcTotalPrice();
 }
 
@@ -186,7 +167,6 @@ function createCell(val: TabRow, state: boolean, id: string | undefined) {
   emit("createCell", "rowsWorks", validData, id);
   saveState();
   calcTotalPrice();
-  tableKey.value = JSON.stringify(sortedRows.value);
 }
 
 const calcTotalPrice = () => {
@@ -223,6 +203,14 @@ const { saveState } = useTableState(
 onMounted(() => {
   calcTotalPrice();
 });
+
+// Окно строки на телефоне: id открытой строки
+const opened = ref<string | null>(null);
+const card = (row: TabRow): RowCard => ({
+  title: row.name && row.name !== "Выбрать" ? trData(row.name as string) : tr("Новая позиция"),
+  note: formatUAH(toMoney(row.price as string)),
+});
+const askRemove = (row: TabRow) => confirmDelete(tr("Удалить строку?"), () => removeItem(row.id as string));
 </script>
 
 <template>
@@ -250,45 +238,47 @@ onMounted(() => {
     <transition name="tab">
       <div :key="activeGroup">
         <app-table
-          :key="tableKey"
           :rows="visibleRows"
           :columns="columns"
           row-key="id"
           hide-bottom
           v-model:pagination="pagination"
+          :card="card"
+          v-model:opened="opened"
+          @open="opened = $event.id"
+          @remove="askRemove"
         >
           <template #no-data>
             {{ $t("Работ пока нет") }}
             <Button variant="outline" @click.stop="addItem"><Plus />{{ $t("Добавить строку") }}</Button>
           </template>
 
-          <template #body="{ row }">
-            <TableRow>
-              <TableCell>
-                <TabTableSelector
-                  :options="options.filter((group) => group.title === activeGroup)"
-                  v-model="row.name"
-                  :selected="row.name || selected"
-                  :accountNumber="data.length"
-                  tab="typeWork"
-                  :id="row.id"
-                  @selectedValue="addSelectedValue"
-                  @showModal="openWindol"
-                />
-              </TableCell>
-              <TableCell>
-                <Input
-                  v-model.number="row.price"
-                  v-numeric
-                  class="cell-input min-w-24"
-                  :aria-label="$t('Цена')"
-                  @update:model-value="emitValue(row, 'price', row.id)"
-                />
-              </TableCell>
-              <TableCell>
-                <IconButton :icon="Trash2" :label="$t('Удалить')" danger @click="confirmDelete($t('Удалить строку?'), () => removeItem(row.id))" />
-              </TableCell>
-            </TableRow>
+          <template #body-cell-name="{ row }">
+            <TabTableSelector
+              :options="options.filter((group) => group.title === activeGroup)"
+              v-model="row.name"
+              :selected="row.name || selected"
+              :accountNumber="data.length"
+              tab="typeWork"
+              :id="row.id"
+              @selectedValue="addSelectedValue"
+              @showModal="openWindol"
+            />
+          </template>
+
+          <template #body-cell-price="{ row }">
+            <Input
+              v-model.number="row.price"
+              v-numeric
+              inputmode="decimal"
+              class="cell-input min-w-24"
+              :aria-label="$t('Цена')"
+              @update:model-value="emitValue(row, 'price', row.id)"
+            />
+          </template>
+
+          <template #body-cell-delete="{ row }">
+            <IconButton :icon="Trash2" :label="$t('Удалить')" danger @click="askRemove(row)" />
           </template>
         </app-table>
       </div>

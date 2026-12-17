@@ -264,6 +264,21 @@ html:not(.dark) body::before {
   }
 }
 
+/* Ячейки таблицы в окне строки на телефоне: обычные поля на всю ширину */
+.row-fields :is(.cell-input, .cell-select) {
+  width: 100%;
+  max-width: none;
+  margin-inline-start: 0;
+  padding-inline: 12px;
+}
+.row-fields .cell-select {
+  min-height: 44px;
+  border: 1px solid transparent;
+}
+.row-fields :is(.cell-input, .cell-select):not(:focus-visible) {
+  background: var(--secondary) !important;
+}
+
 /* Кнопки действий на телефоне — в один ряд: текст мельче, поля уже, без иконок (крутилка загрузки остаётся) */
 @media (max-width: 639.98px) {
   .btn-row {
@@ -274,6 +289,13 @@ html:not(.dark) body::before {
     flex: 1 1 auto;
     padding-inline: 8px;
     font-size: 14px;
+  }
+  /* низ окна: отступы по бокам отрицательные, единственная кнопка — на всю ширину */
+  [data-slot$="dialog-footer"].btn-row {
+    width: auto;
+  }
+  [data-slot$="dialog-footer"].btn-row > :only-child {
+    flex: 1;
   }
   .btn-row > :is(button, a):not(:only-child) > svg:not(.animate-spin) {
     display: none;

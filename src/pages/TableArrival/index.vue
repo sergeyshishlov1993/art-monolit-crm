@@ -11,7 +11,7 @@ import AddItemDialog from "@/components/Block/AddItemDialog.vue";
 import { useBulkEdit } from "@/composables/useBulkEdit";
 import BulkEdit from "@/components/Block/BulkEdit.vue";
 import { useArrivalTable } from "./composables/useArrivalTable";
-import { tr } from "@/i18n";
+import { tr, trData } from "@/i18n";
 
 const { storeArrival, pagination } = useArrivalTable();
 const edit = useBulkEdit(storeArrival, "arrival");
@@ -29,6 +29,11 @@ const transfer = () =>
     await storeArrival.transferDataToWarehouse().finally(() => (transferring.value = false));
   }, { title: tr("Внести в склад"), okLabel: tr("Внести") });
 const clear = () => confirmDelete(tr("Удалить все строки прихода: {0}?", [storeArrival.rows.length]), storeArrival.clearTableArrival);
+// Строка списка на телефоне
+const card = (row: Record<string, any>) => { // eslint-disable-line @typescript-eslint/no-explicit-any -- строка таблицы
+  const base = edit.card(row);
+  return row.note ? { ...base, text: [base.text, trData(row.note)].filter(Boolean).join(" · ") } : base;
+};
 </script>
 
 <template>
@@ -38,7 +43,7 @@ const clear = () => confirmDelete(tr("Удалить все строки при�
       <Button @click="showAdd = true"><Plus />{{ $t("Добавить") }}</Button>
     </div>
 
-    <BulkEdit :edit="edit">
+    <BulkEdit v-slot="{ openRow }" :edit="edit">
       <app-table
         v-model:selected="selected"
         :key="storeArrival.rows.length"
@@ -46,6 +51,8 @@ const clear = () => confirmDelete(tr("Удалить все строки при�
         :rows="found"
         :columns="storeArrival.columns"
         row-key="id"
+        :card="card"
+        @open="openRow"
         :no-data-label="$t('Приход пуст')"
         :filtered="!!search"
         @reset="search = ''"

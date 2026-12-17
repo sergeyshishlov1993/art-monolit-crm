@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watchEffect } from "vue";
-import { round2, toMoney } from "@/utils/money";
+import { formatUAH, round2, toMoney } from "@/utils/money";
 import { Plus, Trash2 } from "@/lib/icons";
 import type { TableColumn } from "@/types/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import IconButton from "@/components/base/IconButton.vue";
+import type { RowCard } from "@/components/base/AppTable.vue";
 import { confirmDelete } from "@/services/confirm";
 import TabTableSelector from "@/components/Block/Tabs/TabTableSelector/index.vue";
 import TheModalWindow from "@/components/Block/Tabs/TabTableSelector/components/TheModalWindow.vue";
@@ -14,7 +15,7 @@ import type { TabRow } from "./composables/useTableState";
 import type { OrderFormService } from "@/stores/Orders";
 import type { PreOrderFormItem } from "@/stores/PreOrders";
 import type { PreOrderService } from "@/types/api";
-import { dateLocale, tr } from "@/i18n";
+import { dateLocale, tr, trData } from "@/i18n";
 
 const emit = defineEmits<{
   addItem: [tableName: "rowsServices"];
@@ -99,6 +100,7 @@ function addItem() {
   emit("addItem", "rowsServices");
 
   data.value = props.rows!;
+  opened.value = data.value.at(-1)!.id as string;
   saveState();
 }
 function addSelectedValue(val: TabRow) {
@@ -160,6 +162,14 @@ const { saveState } = useTableState(
 onMounted(() => {
   calcTotalPrice();
 });
+
+// Окно строки на телефоне: id открытой строки
+const opened = ref<string | null>(null);
+const card = (row: TabRow): RowCard => ({
+  title: row.name && row.name !== "Выбрать" ? trData(row.name as string) : tr("Новая позиция"),
+  note: formatUAH(toMoney(row.price as string)),
+});
+const askRemove = (row: TabRow) => confirmDelete(tr("Удалить строку?"), () => removeItem(row.id as string));
 </script>
 
 <template>
@@ -178,6 +188,10 @@ onMounted(() => {
       row-key="id"
       hide-bottom
       v-model:pagination="pagination"
+      :card="card"
+      v-model:opened="opened"
+      @open="opened = $event.id"
+      @remove="askRemove"
     >
       <template #no-data>
         {{ $t("Услуг пока нет") }}
@@ -190,6 +204,7 @@ onMounted(() => {
         <Input
           v-model.number="row[col.name]"
           v-numeric
+          inputmode="decimal"
           class="cell-input min-w-24"
           :aria-label="col.label"
           @update:model-value="emitValue(row, col.name, row.id)"
@@ -210,7 +225,7 @@ onMounted(() => {
       </template>
 
       <template #body-cell-delete="{ row }">
-        <IconButton :icon="Trash2" :label="$t('Удалить')" danger @click="confirmDelete($t('Удалить строку?'), () => removeItem(row.id))" />
+        <IconButton :icon="Trash2" :label="$t('Удалить')" danger @click="askRemove(row)" />
       </template>
     </app-table>
 

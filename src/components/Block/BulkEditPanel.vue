@@ -76,10 +76,12 @@ const toggle = (id: string) => (opened.value = opened.value.includes(id) ? opene
       <p v-if="dirty.length > savable.length" class="text-destructive w-full text-xs" aria-live="polite">
         {{ $t("С ошибками: {0}. Эти позиции не сохранятся, пока не исправите.", [dirty.length - savable.length]) }}
       </p>
-      <Button variant="ghost" size="sm" :disabled="busy || !dirty.length" @click="cancel">{{ $t("Отменить") }}</Button>
-      <Button size="sm" :disabled="busy || !savable.length" @click="saveAll">
-        <Loader2 v-if="busy" class="animate-spin" /><Save v-else />{{ $t("Сохранить все ({0})", [savable.length]) }}
-      </Button>
+      <div class="btn-row flex gap-2 sm:contents">
+        <Button variant="ghost" size="sm" :disabled="busy || !dirty.length" @click="cancel">{{ $t("Отменить") }}</Button>
+        <Button size="sm" :disabled="busy || !savable.length" @click="saveAll">
+          <Loader2 v-if="busy" class="animate-spin" /><Save v-else />{{ $t("Сохранить все ({0})", [savable.length]) }}
+        </Button>
+      </div>
     </footer>
   </section>
 </template>

@@ -5,6 +5,7 @@ import type { TableColumn } from "@/types/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import IconButton from "@/components/base/IconButton.vue";
+import type { RowCard } from "@/components/base/AppTable.vue";
 import { confirmDelete } from "@/services/confirm";
 import TabTableSelector from "@/components/Block/Tabs/TabTableSelector/index.vue";
 import TheModalWindow from "@/components/Block/Tabs/TabTableSelector/components/TheModalWindow.vue";
@@ -14,8 +15,8 @@ import type { TabRow } from "./composables/useTableState";
 import type { OrderFormMaterial } from "@/stores/Orders";
 import type { PreOrderFormItem } from "@/stores/PreOrders";
 import type { PreOrderMaterial } from "@/types/api";
-import { quantity, round2, toMoney } from "@/utils/money";
-import { dateLocale, tr } from "@/i18n";
+import { formatUAH, quantity, round2, toMoney } from "@/utils/money";
+import { dateLocale, tr, trData } from "@/i18n";
 
 const emit = defineEmits<{
   addItem: [tableName: "rowsMaterials"];
@@ -72,7 +73,6 @@ const selected = ref("Выбрать");
 const showModal = ref(false);
 const storeWarehouse = useWarehouse();
 const totalPrice = ref(0);
-const tableKey = ref<number | string>(0);
 
 const history = ref<string[]>([]);
 
@@ -99,7 +99,7 @@ function addItem() {
   saveState();
   emit("addItem", "rowsMaterials");
   data.value = props.rows!;
-  tableKey.value = JSON.stringify(data.value);
+  opened.value = data.value.at(-1)!.id as string;
 }
 
 function addSelectedValue(val: TabRow) {
@@ -165,6 +165,15 @@ onMounted(() => {
   if (!storeWarehouse.rows.length) storeWarehouse.getWarehouseData();
   calcTotalPrice();
 });
+
+// Окно строки на телефоне: id открытой строки
+const opened = ref<string | null>(null);
+const card = (row: TabRow): RowCard => ({
+  title: row.name && row.name !== "Выбрать" ? trData(row.name as string) : tr("Новая позиция"),
+  text: `${quantity(row.quantity as string)} ${tr("шт")}`,
+  note: formatUAH(toMoney(row.price as string)),
+});
+const askRemove = (row: TabRow) => confirmDelete(tr("Удалить строку?"), () => removeItem(row.id as string));
 </script>
 
 <template>
@@ -178,12 +187,15 @@ onMounted(() => {
 
   <div class="flex flex-col gap-3" @click.stop="showModal = false">
     <app-table
-      :key="tableKey"
       :rows="data"
       :columns="columns"
       row-key="id"
       hide-bottom
       v-model:pagination="pagination"
+      :card="card"
+      v-model:opened="opened"
+      @open="opened = $event.id"
+      @remove="askRemove"
     >
       <template #no-data>
         {{ $t("Материалов пока нет") }}
@@ -209,6 +221,7 @@ onMounted(() => {
         <Input
           v-model.number="row[col.name]"
           v-numeric
+          inputmode="decimal"
           class="cell-input min-w-24"
           :aria-label="col.label"
           @update:model-value="emitValue(row, col.name, row.id)"
@@ -227,7 +240,7 @@ onMounted(() => {
       </template>
 
       <template #body-cell-delete="{ row }">
-        <IconButton :icon="Trash2" :label="$t('Удалить')" danger @click="confirmDelete($t('Удалить строку?'), () => removeItem(row.id))" />
+        <IconButton :icon="Trash2" :label="$t('Удалить')" danger @click="askRemove(row)" />
       </template>
     </app-table>
 

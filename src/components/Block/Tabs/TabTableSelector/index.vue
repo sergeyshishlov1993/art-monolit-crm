@@ -42,6 +42,7 @@ const selected = computed(() => props.selected);
 const search = ref("");
 const showOptions = ref(false);
 const dropdownStyles = ref<CSSProperties>({});
+const inDialog = ref(false); // в окне строки список раскрывается под полем: поверх окна по нему нельзя нажать
 
 const warehouseOptions = computed(() => {
   // options не обязательный, как и раньше; price/earnings с бэка могут быть null — уходят в арифметику как есть
@@ -107,8 +108,11 @@ const calculateDropdownPosition = (element: Element) => {
 
 const toggleOptions = (event: MouseEvent) => {
   showOptions.value = !showOptions.value;
-  if (showOptions.value) {
-    calculateDropdownPosition(event.currentTarget as Element); // обработчик висит на div.selector
+  const element = event.currentTarget as Element;
+  inDialog.value = !!element.closest("[role=dialog]");
+  if (inDialog.value) dropdownStyles.value = {};
+  else if (showOptions.value) {
+    calculateDropdownPosition(element); // обработчик висит на div.selector
   }
 };
 
@@ -130,17 +134,19 @@ onBeforeUnmount(() => {
 
 <template>
   <div
-    class="hover:bg-secondary flex min-w-40 cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1.5 font-medium transition-colors"
+    class="cell-select hover:bg-secondary flex min-w-40 cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1.5 font-medium transition-colors"
+    :class="inDialog && 'flex-wrap'"
     @click.stop="toggleOptions"
   >
-    <span class="truncate">{{ $td(selected) || $t("Выберите элемент") }}</span>
+    <span :class="inDialog ? 'min-w-0 flex-1 break-words' : 'truncate'">{{ $td(selected) || $t("Выберите элемент") }}</span>
     <ChevronDown class="text-muted-foreground size-4 shrink-0" />
 
-    <teleport to="body">
+    <teleport to="body" :disabled="inDialog">
       <div
         v-if="showOptions"
         ref="dropdownRef"
         class="bg-popover text-popover-foreground animate-in fade-in-0 zoom-in-95 slide-in-from-top-1 flex max-h-[400px] duration-150 flex-col gap-2 overflow-x-hidden overflow-y-auto rounded-xl border p-2 shadow-2xl"
+        :class="inDialog && 'mb-1 max-h-[40dvh] w-full'"
         :style="dropdownStyles"
         @click.stop
       >

@@ -12,12 +12,25 @@ import type { BulkEdit } from "@/composables/useBulkEdit";
 // Массовая правка склада, материалов и прихода. В слоте — таблица; отмеченные позиции раскрываются в блоке справа,
 // его можно свернуть в полоску; на узком экране блок открывается поверх по кнопке «Править». Блок и ячейки таблицы правят одни и те же строки.
 const props = defineProps<{ edit: BulkEdit }>();
-const { selected, selectedRows, busy, dirty, savable, saveAll, cancel, removeSelected } = props.edit;
+const { selected, opened, selectedRows, busy, dirty, savable, saveAll, cancel, removeSelected } = props.edit;
 
 const wide = useMediaQuery("(min-width: 1280px)");
 const inline = computed(() => wide.value && selectedRows.value.length > 0);
 const mini = useLocalStorage("bulkPanelMini", false); // выбор один на все таблицы, как у бокового меню
 const sheet = ref(false);
+// Телефон: нажали на строку — правим только её, после закрытия отметки как были
+let before: string[] | null = null;
+const openRow = (row: { id: string }) => {
+  before = selected.value;
+  selected.value = [row.id];
+  opened.value = [row.id];
+  sheet.value = true;
+};
+watch(sheet, (open) => {
+  if (open || !before) return;
+  selected.value = before;
+  before = null;
+});
 watch([wide, () => selectedRows.value.length], ([isWide, count]) => {
   if (isWide || !count) sheet.value = false;
 });
@@ -28,7 +41,7 @@ watch([wide, () => selectedRows.value.length], ([isWide, count]) => {
     class="-mx-1 grid overflow-x-clip px-1 transition-[grid-template-columns,column-gap] duration-300 ease-out"
     :class="!wide ? 'grid-cols-1' : !inline ? 'grid-cols-[minmax(0,1fr)_0px] gap-x-0' : mini ? 'grid-cols-[minmax(0,1fr)_48px] gap-x-4' : 'grid-cols-[minmax(0,1fr)_400px] gap-x-6'"
   >
-    <div class="min-w-0"><slot /></div>
+    <div class="min-w-0"><slot :open-row="openRow" /></div>
     <transition name="panel">
       <!-- Рамка растёт вместе с колонкой, блок внутри постоянной ширины: сворачивается в полоску без перескока -->
       <div
@@ -61,10 +74,12 @@ watch([wide, () => selectedRows.value.length], ([isWide, count]) => {
     <!-- Правки прямо в таблице; когда блок раскрыт, эти же кнопки — внизу блока -->
     <div v-if="dirty.length && (!inline || mini)" class="bg-popover flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2" role="region" :aria-label="$t('Несохранённые правки')">
       <span class="mr-auto text-sm">{{ $t("Правки ещё не сохранены") }}</span>
-      <Button variant="ghost" size="sm" :disabled="busy" @click="cancel">{{ $t("Отменить") }}</Button>
-      <Button size="sm" :disabled="busy || !savable.length" @click="saveAll">
-        <Loader2 v-if="busy" class="animate-spin" /><Save v-else />{{ $t("Сохранить все ({0})", [savable.length]) }}
-      </Button>
+      <div class="btn-row flex gap-2 sm:contents">
+        <Button variant="ghost" size="sm" :disabled="busy" @click="cancel">{{ $t("Отменить") }}</Button>
+        <Button size="sm" :disabled="busy || !savable.length" @click="saveAll">
+          <Loader2 v-if="busy" class="animate-spin" /><Save v-else />{{ $t("Сохранить все ({0})", [savable.length]) }}
+        </Button>
+      </div>
     </div>
   </div>
 

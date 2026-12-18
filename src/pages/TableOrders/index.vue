@@ -9,7 +9,8 @@
         </span>
       </div>
       <div class="btn-row flex flex-wrap gap-2">
-        <Button :variant="showArchive ? 'secondary' : 'outline'" :aria-pressed="showArchive" @click="toggleArchive"><Package />{{ $t("Архив заказов") }}</Button>
+        <!-- На телефоне рядом с «Новый заказ» только иконка, иначе ряд со счётчиком не помещается -->
+        <Button :variant="showArchive ? 'secondary' : 'outline'" :aria-pressed="showArchive" :title="$t('Архив заказов')" @click="toggleArchive"><Package /><span :class="canWrite && !showArchive && 'max-sm:sr-only'">{{ $t("Архив заказов") }}</span></Button>
         <Button v-if="canWrite && !showArchive" @click="addItem"><Plus />{{ $t("Новый заказ") }}</Button>
       </div>
     </div>

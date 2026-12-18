@@ -281,6 +281,11 @@ html:not(.dark) body::before {
 
 /* Кнопки действий на телефоне — в один ряд: текст мельче, поля уже, без иконок (крутилка загрузки остаётся) */
 @media (max-width: 639.98px) {
+  /* Поиск в шапке страницы сжимается: кнопка или счётчик встают рядом */
+  .page-header .search-box {
+    flex: 1 1 10rem;
+    width: auto;
+  }
   .btn-row {
     flex-wrap: nowrap;
     width: 100%;

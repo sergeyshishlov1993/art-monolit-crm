@@ -8,7 +8,7 @@ const model = defineModel<string | null>();
 </script>
 
 <template>
-  <div class="relative w-full sm:w-[320px]">
+  <div class="search-box relative w-full sm:w-[320px]">
     <Search class="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
     <Input v-model="model as string" class="pr-9 pl-9" :placeholder="placeholder" :aria-label="placeholder" />
     <button

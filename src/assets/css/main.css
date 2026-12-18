@@ -286,6 +286,17 @@ html:not(.dark) body::before {
     flex: 1 1 10rem;
     width: auto;
   }
+  /* Поиск со счётчиком: поиск во всю ширину, под ним счётчик слева и одна кнопка справа */
+  .page-header > .search-group {
+    display: contents;
+  }
+  .page-header > .search-group > .search-box {
+    flex-basis: 100%;
+  }
+  .page-header > .search-group + :is(button, .btn-row:has(> :only-child)) {
+    width: auto;
+    margin-left: auto;
+  }
   .btn-row {
     flex-wrap: nowrap;
     width: 100%;

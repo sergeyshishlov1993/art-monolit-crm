@@ -1,7 +1,7 @@
 <template>
   <div class="page">
     <div class="page-header">
-      <div class="flex w-full flex-wrap items-center gap-3 sm:w-auto">
+      <div class="search-group flex w-full flex-wrap items-center gap-3 sm:w-auto">
         <SearchInput
           v-model="search"
           :placeholder="$t('Имя или телефон')"

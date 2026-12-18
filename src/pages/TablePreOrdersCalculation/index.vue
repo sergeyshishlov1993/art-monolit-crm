@@ -2,7 +2,7 @@
   <div class="page">
     <!-- Панель как у заказов: поиск и число просчётов слева, новый просчёт справа -->
     <div class="page-header">
-      <div class="flex w-full flex-wrap items-center gap-3 sm:w-auto">
+      <div class="search-group flex w-full flex-wrap items-center gap-3 sm:w-auto">
         <SearchInput v-model="searchQuery" :placeholder="$t('Поиск по просчетам')" @update:model-value="handlerSearch()" />
         <span class="bg-secondary text-muted-foreground rounded-full px-3 py-1 text-sm">
           {{ $t("Всего:") }} <span class="text-foreground font-semibold tabular-nums">{{ store.pagination.rowsNumber }}</span>

@@ -92,6 +92,18 @@
             >
           </SelectContent>
         </Select>
+        <!-- Причина отказа необязательна -->
+        <Input
+          v-if="row.status === 'REJECTED'"
+          :model-value="row.rejectReason ?? ''"
+          :placeholder="$t('Причина отказа')"
+          :aria-label="$t('Причина отказа')"
+          class="mt-1 min-w-36"
+          @change="
+            (e: Event) =>
+              save(row, { rejectReason: (e.target as HTMLInputElement).value })
+          "
+        />
       </template>
       <template #body-cell-adminComment="{ row }">
         <Input
@@ -152,6 +164,7 @@ type SiteLeadRow = {
   phone: string;
   message: string | null;
   status: string;
+  rejectReason: string | null;
   adminComment: string | null;
   city: string | null;
   utmSource: string | null;
@@ -164,15 +177,19 @@ type SiteLeadRow = {
 const STATUS_LABELS: Record<string, string> = {
   NEW: tr("Новая"),
   IN_PROGRESS: tr("В работе"),
-  DONE: tr("Выполнена"),
-  CANCELED: tr("Отменена"),
+  CALCULATION: tr("Просчёт"),
+  OFFER: tr("Предложение"),
+  ORDERED: tr("Заказ"),
+  REJECTED: tr("Отказ"),
 };
 // Цвета — как у статусов заказов и просчётов (переменная --pill, см. .status-badge).
 const STATUS_COLORS: Record<string, string> = {
   NEW: "#3b82f6",
   IN_PROGRESS: "var(--warning)",
-  DONE: "var(--success)",
-  CANCELED: "var(--destructive)",
+  CALCULATION: "#8b5cf6",
+  OFFER: "#06b6d4",
+  ORDERED: "var(--success)",
+  REJECTED: "var(--destructive)",
 };
 const CITY_LABELS: Record<string, string> = {
   cherkasy: tr("Черкаси"),
@@ -266,12 +283,13 @@ const onReset = () => {
 
 async function save(
   row: SiteLeadRow,
-  patch: { status?: string; adminComment?: string },
+  patch: { status?: string; rejectReason?: string; adminComment?: string },
 ) {
   saving.value = row.id;
   try {
     const { data } = await axios.put<{
       status: string;
+      rejectReason: string | null;
       adminComment: string | null;
     }>(`${ApiUrl}/site-leads/${row.id}`, patch);
     Object.assign(row, data);

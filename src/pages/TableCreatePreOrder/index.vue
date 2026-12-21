@@ -3,7 +3,7 @@ import PhoneLinks from "@/components/base/PhoneLinks.vue";
 import SiteThumb, { siteLinkIn } from "@/components/base/SiteThumb.vue";
 import { ref, reactive, onMounted, watch, computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { Copy, Loader2, MapPoint, Notes, Phone, Plus, Save, Store, Tag, User, Users, X } from "@/lib/icons";
+import { Copy, Loader2, MapPoint, Notes, Phone, Plus, RefreshCw, Save, Store, Tag, User, Users, X } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,6 +11,9 @@ import { Textarea } from "@/components/ui/textarea";
 import FormSection from "@/components/Block/Form/FormSection.vue";
 import FormField from "@/components/Block/Form/FormField.vue";
 import SummaryCard from "@/components/Block/Form/SummaryCard.vue";
+import MonumentPicker from "@/components/Block/Mockup/MonumentPicker.vue";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import DialogHead from "@/components/base/DialogHead.vue";
 import OfferButton from "@/components/Block/Offer/OfferButton.vue";
 import OrderFormSkeleton from "@/components/Block/Form/OrderFormSkeleton.vue";
 import OrderTabs from "@/components/Block/Tabs/OrderTabs.vue";
@@ -27,6 +30,7 @@ import { useUserStore } from "@/stores/User";
 import { usePreOrders } from "@/stores/PreOrders";
 import { confirmDelete } from "@/services/confirm";
 import { formatUAH } from "@/utils/money";
+import type { SiteProduct } from "@/utils/mockup";
 import { variantsOf } from "@/utils/variants";
 import { useValidationOrder } from "./composables/useValidationOrder";
 import type { SiteLeadAttribution } from "@/stores/PreOrders";
@@ -59,6 +63,14 @@ const leadError = ref("");
 const isLeadLoading = ref(false);
 const siteLeadId = ref("");
 const siteAttribution = ref<SiteLeadAttribution | null>(null);
+// Памятник просчёта: из заявки, выбранный с сайта или загруженный. Хранится вместе с данными заявки.
+const product = computed(() => siteAttribution.value?.product);
+const setProduct = (value: SiteProduct | null) => (siteAttribution.value = { ...siteAttribution.value, product: value });
+const picking = ref(false);
+const onPick = (value: SiteProduct) => {
+  setProduct(value);
+  picking.value = false;
+};
 const attributionFields = (value: SiteLeadAttribution | null) => {
   if (!value) return [];
   const city = value.city?.toLowerCase();
@@ -89,7 +101,7 @@ const { currentTab, tabs, changeTab, activeTabComponent, activeTabProps } = useT
   computed(() => !isProcessing.value),
   activeVariant,
   removedMockups,
-  computed(() => siteAttribution.value?.product),
+  product,
 );
 
 const { addItem, addSelectedValue, updateInput, createCell, removeItem } = useTableManagement(
@@ -124,6 +136,7 @@ const { isProcessing, saveOrder } = useOrderActions(
   removedMockups,
   isOrderCreated,
   isValid,
+  product,
 );
 
 // Как раньше: перед сохранением проверяется только название
@@ -236,6 +249,18 @@ onMounted(loadCurrentRoute);
               @blur="touch('name')"
             />
           </FormField>
+          <div class="mt-4 flex flex-wrap items-center gap-3" role="group" :aria-label="$t('Памятник')">
+            <template v-if="product">
+              <SiteThumb :image-url="product.imageUrl" :title="product.name" size="md" />
+              <div class="min-w-0 flex-1 text-sm">
+                <p class="text-muted-foreground text-xs">{{ $t("Памятник") }}</p>
+                <p class="font-medium break-words">{{ product.name }}</p>
+              </div>
+              <Button variant="outline" size="sm" @click="picking = true"><RefreshCw />{{ $t("Заменить") }}</Button>
+              <Button variant="ghost" size="sm" @click="setProduct(null)"><X />{{ $t("Убрать") }}</Button>
+            </template>
+            <Button v-else variant="outline" size="sm" @click="picking = true"><Plus />{{ $t("Выбрать памятник") }}</Button>
+          </div>
         </FormSection>
 
         <FormSection>
@@ -380,6 +405,13 @@ onMounted(loadCurrentRoute);
         </template>
       </SummaryCard>
     </div>
+
+    <Dialog v-model:open="picking">
+      <DialogContent class="flex h-[85dvh] flex-col sm:max-w-2xl">
+        <DialogHead :icon="Tag" :title="$t('Выбрать памятник')" :description="$t('С сайта или загруженный в CRM')" />
+        <MonumentPicker class="flex-1" :active-id="product?.id" @pick="onPick" />
+      </DialogContent>
+    </Dialog>
   </div>
 </template>
 

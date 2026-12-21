@@ -38,11 +38,12 @@ export const deleteDraft = (id: string) =>
   axios.delete(`${url}/${id}`, { validateStatus: (status) => status < 300 || status === 404 });
 
 // Фото черновика — в хранилище, в черновике только ссылка.
-export async function uploadDraftPhoto(file: Blob, onProgress?: (share: number) => void) {
+// resource — картинка в общий список: с фото и черновиками она не удаляется.
+export async function uploadDraftPhoto(file: Blob, onProgress?: (share: number) => void, resource = false) {
   const ext = file.type.split("/")[1]?.replace("jpeg", "jpg") || "jpg";
   const { data } = await axios.post<{ presignedUrl: string; fileUrl: string; fileKey: string }>(
     `${url}/upload-url`,
-    { fileName: `photo.${ext}` },
+    { fileName: `photo.${ext}`, resource },
   );
   await axios.put(data.presignedUrl, file, {
     headers: { "Content-Type": file.type },
@@ -86,3 +87,17 @@ export const fetchPrompts = async () =>
 export const savePrompt = async (body: { text: string; title?: string }) =>
   (await axios.post<{ prompt: QuickPrompt }>(`${url}/prompts`, body)).data.prompt;
 export const deletePrompt = (id: string) => axios.delete(`${url}/prompts/${id}`);
+
+// Картинки, загруженные в CRM: ресурсы поверх памятника (part) и свои памятники (monument). Общие для всех; удалить может автор или владелец (mine).
+export type ResourceKind = "part" | "monument";
+export interface MockupResource {
+  id: string;
+  name: string;
+  url: string;
+  mine: boolean;
+}
+export const fetchResources = async (kind: ResourceKind) =>
+  (await axios.get<{ resources: MockupResource[] }>(`${url}/resources`, { params: { kind } })).data.resources;
+export const addResource = async (body: { kind: ResourceKind; fileKey: string; name: string }) =>
+  (await axios.post<{ resource: MockupResource }>(`${url}/resources`, body)).data.resource;
+export const deleteResource = (id: string) => axios.delete(`${url}/resources/${id}`);

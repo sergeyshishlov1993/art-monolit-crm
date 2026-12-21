@@ -10,9 +10,11 @@ import {
   watch,
 } from "vue";
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
+import MonumentPicker from "@/components/Block/Mockup/MonumentPicker.vue";
+import ResourceList from "@/components/Block/Mockup/ResourceList.vue";
 import MockupVisualize from "@/components/Block/Mockup/MockupVisualize.vue";
 import { toast } from "vue-sonner";
-import { useDebounceFn, useEventListener, useInfiniteScroll, useMediaQuery } from "@vueuse/core";
+import { useDebounceFn, useEventListener, useMediaQuery } from "@vueuse/core";
 import {
   ChevronDown,
   Compare,
@@ -43,7 +45,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import IconButton from "@/components/base/IconButton.vue";
-import { fetchSiteProducts } from "@/services/mockupVariants";
 import { usePreOrders } from "@/stores/PreOrders";
 import {
   createDraft,
@@ -54,7 +55,7 @@ import {
   updateDraft,
   uploadDraftPhoto,
 } from "@/services/mockupDrafts";
-import type { DraftListItem } from "@/services/mockupDrafts";
+import type { DraftListItem, MockupResource } from "@/services/mockupDrafts";
 import { confirmDelete } from "@/services/confirm";
 import {
   FONTS,
@@ -62,7 +63,6 @@ import {
   LINE_HEIGHT,
   PHOTO_TONES,
   TEXT_TEMPLATES,
-  VARIANT_CATEGORIES,
   downloadBlob,
   featherOf,
   photoImageRect,
@@ -80,7 +80,6 @@ import type {
   MockupPhoto,
   MockupText,
   SiteProduct,
-  VariantCategory,
 } from "@/utils/mockup";
 import { dateLocale, tr } from "@/i18n";
 
@@ -88,58 +87,7 @@ import { dateLocale, tr } from "@/i18n";
 // Работа сама сохраняется в черновик на сервере CRM.
 type Point = { x: number; y: number };
 
-// Памятники с сайта: категория, поиск и подгрузка следующей страницы при прокрутке до конца.
-const category = ref<VariantCategory>("single");
-const search = ref("");
-const siteProducts = ref<SiteProduct[]>([]);
-const siteLoading = ref(false);
-const hasMore = ref(true);
-let page = 0;
-let request = 0; // ответ на устаревший запрос (сменили категорию или поиск) выбрасываем
-
-async function loadMore() {
-  if (siteLoading.value || !hasMore.value) return;
-  const id = ++request;
-  siteLoading.value = true;
-  try {
-    const res = await fetchSiteProducts({
-      category: category.value,
-      search: search.value,
-      page: page + 1,
-    });
-    if (id !== request) return;
-    siteProducts.value.push(...res.products);
-    hasMore.value = res.hasMore;
-    page++;
-  } catch (error) {
-    if (id !== request) return;
-    console.error("Ошибка загрузки каталога сайта:", error);
-    toast.error(tr("Не удалось загрузить памятники с сайта"));
-    hasMore.value = false;
-  } finally {
-    if (id === request) siteLoading.value = false;
-  }
-}
-
-function reloadCatalog() {
-  request++;
-  siteProducts.value = [];
-  siteLoading.value = false;
-  hasMore.value = true;
-  page = 0;
-  loadMore();
-}
-watch(category, reloadCatalog);
-watch(search, useDebounceFn(reloadCatalog, 350));
-
-// Докрутили до конца списка (или он не заполняет колонку) — грузим ещё.
-const catalogList = ref<HTMLElement>();
-useInfiniteScroll(catalogList, loadMore, {
-  distance: 300,
-  canLoadMore: () => hasMore.value && section.value === "variants",
-});
-
-const section = ref<"variants" | "photo" | "drafts" | "visual">("variants");
+const section = ref<"variants" | "photo" | "resources" | "drafts" | "visual">("variants");
 // На телефоне блоки идут столбиком: выбрали памятник или черновик — список сворачивается, дальше сразу макет.
 const wide = useMediaQuery("(min-width: 1280px)");
 const listOpen = ref(true);
@@ -343,6 +291,36 @@ async function addPhotos(files: File[], at?: Point) {
   mk.photos.push(...photos);
   selected.value = { kind: "photo", id: photos.at(-1)!.id };
   photos.forEach((p) => startUpload(p.url));
+}
+
+// Ресурс (стекло, плиты) — поверх памятника целиком: свои цвета и пропорции, до половины макета.
+async function placeResource(r: MockupResource) {
+  const mk = m.value;
+  if (!mk) return;
+  try {
+    const { naturalWidth: iw, naturalHeight: ih } = await loadImage(r.url);
+    const k = Math.min(mk.width / 2 / iw, mk.height / 2 / ih);
+    const photo: MockupPhoto = {
+      id: crypto.randomUUID(),
+      url: r.url,
+      iw,
+      ih,
+      x: Math.round(mk.width / 2),
+      y: Math.round(mk.height / 2),
+      w: Math.round(iw * k),
+      h: Math.round(ih * k),
+      zoom: 1,
+      dx: 0,
+      dy: 0,
+      shape: "rect",
+      tone: "color",
+    };
+    mk.photos.push(photo);
+    selected.value = { kind: "photo", id: photo.id };
+  } catch (error) {
+    console.error("Ошибка загрузки ресурса:", error);
+    toast.error(tr("Не удалось загрузить картинку"));
+  }
 }
 
 function onPhotoInput(event: Event) {
@@ -967,16 +945,7 @@ async function exportCompare() {
   }
 }
 
-// Плитки выбора и переключатели
-const tile = (active: boolean) => [
-  "flex min-w-0 flex-col gap-1.5 rounded-xl border p-1.5 text-left text-xs transition-colors",
-  active
-    ? "border-primary ring-primary/30 ring-2"
-    : "hover:border-foreground/30 border-transparent",
-];
-const tileImage =
-  "bg-muted/50 relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg";
-const grid = "grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-2";
+// Переключатели
 // small — для трёх вариантов в узкой правой панели: «Гравировка» иначе не влезает
 const chip = (active: boolean, small = false) => [
   "rounded-lg py-1.5 transition-colors",
@@ -994,7 +963,7 @@ const chip = (active: boolean, small = false) => [
     <!-- Слева: памятники с сайта и фото -->
     <aside class="glass flex min-h-0 flex-col gap-3 rounded-2xl p-3">
       <div
-        class="bg-secondary flex gap-1 rounded-xl p-1"
+        class="bg-secondary flex flex-wrap gap-1 rounded-xl p-1"
         role="tablist"
         :aria-label="$t('Разделы конструктора')"
       >
@@ -1002,6 +971,7 @@ const chip = (active: boolean, small = false) => [
           v-for="(label, key) in {
             variants: 'Памятники',
             photo: 'Фото',
+            resources: 'Ресурсы',
             drafts: 'Черновики',
             visual: 'ИИ-фото',
           }"
@@ -1031,76 +1001,21 @@ const chip = (active: boolean, small = false) => [
       <div v-show="wide || listOpen" class="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)]">
       <!-- Список памятников на телефоне прокручивается внутри себя: без высоты он грузил бы сразу весь каталог -->
       <div
-        ref="catalogList"
         class="flex min-h-0 flex-col gap-3 overflow-y-auto"
         :class="section === 'variants' && 'max-xl:max-h-[60dvh]'"
       >
-        <template v-if="section === 'variants'">
-          <div
-            class="flex flex-wrap gap-1"
-            role="tablist"
-            :aria-label="$t('Категории памятников')"
-          >
-            <button
-              v-for="(label, key) in VARIANT_CATEGORIES"
-              :key="key"
-              type="button"
-              role="tab"
-              :aria-selected="category === key"
-              class="rounded-full border px-3 py-1 text-xs transition-colors"
-              :class="
-                category === key
-                  ? 'bg-primary text-primary-foreground border-primary'
-                  : 'hover:border-foreground/30'
-              "
-              @click="category = key"
-            >
-              {{ $td(label) }}
-            </button>
-          </div>
-          <Input
-            v-model="search"
-            type="search"
-            :placeholder="$t('Поиск: номер или название')"
-            :aria-label="$t('Поиск памятника')"
-          />
-          <div :class="grid">
-            <button
-              v-for="p in siteProducts"
-              :key="p.id"
-              type="button"
-              :class="tile(m?.product.id === p.id)"
-              :disabled="!!loadingProduct"
-              @click="loadProduct(p)"
-            >
-              <span :class="tileImage"
-                ><img
-                  :src="p.imageUrl"
-                  :alt="p.name"
-                  loading="lazy"
-                  class="max-h-full max-w-full object-contain" /><Loader2
-                  v-if="loadingProduct === p.id"
-                  class="absolute size-6"
-              /></span>
-              <span class="line-clamp-2 leading-tight">{{ p.name }}</span>
-            </button>
-          </div>
-          <p
-            v-if="siteLoading"
-            class="text-muted-foreground flex items-center gap-2 text-xs"
-          >
-            <Loader2 class="size-4 shrink-0" />{{ $t("Загружаем памятники с сайта…") }}
+        <MonumentPicker
+          v-show="section === 'variants'"
+          class="flex-1"
+          :active-id="m?.product.id"
+          :loading-id="loadingProduct"
+          @pick="loadProduct($event)"
+        />
+        <template v-if="section === 'resources'">
+          <p class="text-muted-foreground text-xs">
+            {{ m ? $t("Нажмите на картинку — она ляжет поверх памятника. Лучше PNG с прозрачным фоном.") : $t("Сначала выберите памятник.") }}
           </p>
-          <p
-            v-else-if="!siteProducts.length"
-            class="text-muted-foreground text-xs"
-          >
-            {{
-              search.trim()
-                ? $t("В «{0}» ничего не нашлось по «{1}».", [VARIANT_CATEGORIES[category], search.trim()])
-                : $t("В категории «{0}» на сайте пока нет памятников.", [VARIANT_CATEGORIES[category]])
-            }}
-          </p>
+          <ResourceList kind="part" :disabled="!m" @pick="placeResource" />
         </template>
 
         <template v-else-if="section === 'drafts'">
@@ -1163,7 +1078,7 @@ const chip = (active: boolean, small = false) => [
           <p v-else class="text-muted-foreground text-xs">{{ $t("Сначала выберите памятник.") }}</p>
         </template>
 
-        <template v-else>
+        <template v-else-if="section === 'photo'">
           <label
             class="bg-muted/40 flex flex-col items-center gap-2 rounded-xl p-6 text-center text-sm"
             :class="m ? 'hover:bg-muted cursor-pointer' : 'opacity-50'"

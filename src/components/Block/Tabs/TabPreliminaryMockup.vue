@@ -20,7 +20,7 @@ import { dateLocale, tr } from "@/i18n";
 // canBuild: просчёт можно сохранить — «Собрать макет» и «Открыть в конструкторе» сначала сохраняют его (build).
 // variant: открытый вариант просчёта; variants: варианты, вошедшие в заказ (null — все).
 // removed: отмечены на удаление, удалит «Сохранить» в просчёте.
-// product: памятник из заявки с сайта — миниатюра, из чего собирать макет.
+// product: памятник просчёта — миниатюра, из чего собирать макет.
 const props = defineProps<{ preOrderId?: string | null; editable?: boolean; canBuild?: boolean; variant?: number; variants?: number[] | null; removed?: string[]; product?: { name: string; imageUrl: string } | null }>();
 const emit = defineEmits<{ build: [draft?: string]; toggleRemove: [id: string] }>();
 
@@ -86,7 +86,7 @@ const dateOf = (d: DraftListItem) =>
     <div v-if="props.product" class="flex items-center gap-3">
       <SiteThumb :image-url="props.product.imageUrl" :title="props.product.name" size="md" />
       <div class="text-sm">
-        <p class="text-muted-foreground text-xs">{{ $t("Памятник из заявки") }}</p>
+        <p class="text-muted-foreground text-xs">{{ $t("Памятник") }}</p>
         <p class="font-medium">{{ props.product.name }}</p>
       </div>
     </div>

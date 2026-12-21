@@ -30,6 +30,7 @@ type PreOrderFormData = Omit<Partial<PreOrder>, "totalPrice"> & {
   currentData?: string;
   dataTable?: unknown;
   siteLeadId?: string;
+  product?: SiteProduct | null; // выбранный памятник: с сайта или загруженный
 };
 
 export interface SiteLeadForPreOrder {

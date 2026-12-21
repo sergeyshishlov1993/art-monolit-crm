@@ -6,6 +6,7 @@ import type { useUserStore } from "@/stores/User";
 import { deleteDraft } from "@/services/mockupDrafts";
 import type { CreatePreOrderDataTable } from "./useOrderData";
 import type { useVariants } from "./useVariants";
+import type { SiteProduct } from "@/utils/mockup";
 
 export function useOrderActions(
   dataTable: CreatePreOrderDataTable,
@@ -14,7 +15,8 @@ export function useOrderActions(
   variants: ReturnType<typeof useVariants>,
   removedMockups: Ref<string[]>,
   isOrderCreated: Ref<boolean>,
-  isValid: ComputedRef<boolean>
+  isValid: ComputedRef<boolean>,
+  product: Ref<SiteProduct | null | undefined>
 ) {
   const isProcessing = ref(false);
   const router = useRouter();
@@ -37,6 +39,7 @@ export function useOrderActions(
       storeAddress: userStore.user!.address, // user есть после входа
       source: selectedSource.value,
       ...(typeof route.query.siteLeadId === "string" ? { siteLeadId: route.query.siteLeadId } : {}),
+      product: product.value ?? null,
       variants: variants.variants.value,
       variantNames: variants.names.value,
       totalPrice: variants.totalOf(variants.variants.value[0]), // в списке и аналитике — первый вариант

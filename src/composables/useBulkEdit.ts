@@ -114,11 +114,12 @@ export function useBulkEdit(store: EditableStore, table: string, searchBy = ["na
   }
   const save = (rows: Row[]) => run(rows, saveRow, tr("Успешно изменено!"));
   // Отмеченными остаются строки, которые не сохранились: с ошибкой в поле или отказом сервера
-  const saveAll = async () => {
-    const invalid = dirty.value.filter(hasErrors);
-    selected.value = [...invalid, ...(await save(savable.value))].map((r) => r.id);
+  // rows — только эти строки (окно одной позиции на телефоне), иначе все правки
+  const saveAll = async (rows = dirty.value) => {
+    const invalid = rows.filter(hasErrors);
+    selected.value = [...invalid, ...(await save(rows.filter((r) => !hasErrors(r))))].map((r) => r.id);
   };
-  const cancel = () => dirty.value.forEach((row) => Object.assign(row, originalOf(row)));
+  const cancel = (rows = dirty.value) => rows.forEach((row) => Object.assign(row, originalOf(row)));
   const removeSelected = () => {
     const rows = selectedRows.value;
     confirmDelete(tr("Удалить отмеченные строки: {0}?", [rows.length]), async () => {

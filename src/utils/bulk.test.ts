@@ -75,6 +75,20 @@ describe("useBulkEdit", () => {
     expect(edit.selected.value).toEqual(["b", "c"]); // ошибка в поле и отказ сервера
   });
 
+  it("окно одной строки: сохранение и отмена не трогают черновик другой", async () => {
+    const { store, saveRow, edit } = setup();
+    const [a, b] = store.rows;
+    for (const row of [a, b]) edit.track(row);
+    a.quantity = 1;
+    b.quantity = 2;
+    edit.cancel([b]);
+    expect([a.quantity, b.quantity]).toEqual([1, 5]);
+    b.quantity = 3;
+    await edit.saveAll([b]);
+    expect(saveRow.mock.calls).toEqual([["b", { quantity: 3 }]]);
+    expect(edit.dirty.value.map((r) => [r.id, r.quantity])).toEqual([["a", 1]]);
+  });
+
   it("«Отменить» возвращает значения, фокус без правки — не правка", () => {
     const { store, edit } = setup();
     edit.track(store.rows[1]);

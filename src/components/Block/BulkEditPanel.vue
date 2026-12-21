@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useId } from "vue";
+import { computed, useId } from "vue";
 import { ChevronDown, ChevronRight, Loader2, Save, X } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,9 +8,12 @@ import IconButton from "@/components/base/IconButton.vue";
 import type { BulkEdit } from "@/composables/useBulkEdit";
 
 // Отмеченные позиции: добавляются закрытыми, по клику раскрываются все поля. Под изменённым полем — зелёное «Было: …» или красная ошибка.
-const props = defineProps<{ edit: BulkEdit; collapsible?: boolean }>();
+// only — открыта одна строка: сохраняем и отменяем только её, черновики остальных не трогаем.
+const props = defineProps<{ edit: BulkEdit; collapsible?: boolean; only?: string }>();
 const emit = defineEmits<{ collapse: [] }>();
-const { selected, selectedRows, opened, busy, fields, dirty, savable, stateOf, isDirty, hasErrors, track, saveAll, cancel } = props.edit;
+const { selected, selectedRows, opened, busy, fields, stateOf, isDirty, hasErrors, track, saveAll, cancel } = props.edit;
+const dirty = computed(() => props.edit.dirty.value.filter((r) => !props.only || r.id === props.only));
+const savable = computed(() => dirty.value.filter((r) => !hasErrors(r)));
 
 const uid = useId();
 const toggle = (id: string) => (opened.value = opened.value.includes(id) ? opened.value.filter((x) => x !== id) : [...opened.value, id]);
@@ -77,8 +80,8 @@ const toggle = (id: string) => (opened.value = opened.value.includes(id) ? opene
         {{ $t("С ошибками: {0}. Эти позиции не сохранятся, пока не исправите.", [dirty.length - savable.length]) }}
       </p>
       <div class="btn-row flex gap-2 sm:contents">
-        <Button variant="ghost" size="sm" :disabled="busy || !dirty.length" @click="cancel">{{ $t("Отменить") }}</Button>
-        <Button size="sm" :disabled="busy || !savable.length" @click="saveAll">
+        <Button variant="ghost" size="sm" :disabled="busy || !dirty.length" @click="cancel(dirty)">{{ $t("Отменить") }}</Button>
+        <Button size="sm" :disabled="busy || !savable.length" @click="saveAll(dirty)">
           <Loader2 v-if="busy" class="animate-spin" /><Save v-else />{{ $t("Сохранить все ({0})", [savable.length]) }}
         </Button>
       </div>

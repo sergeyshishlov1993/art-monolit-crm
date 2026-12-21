@@ -20,8 +20,10 @@ const mini = useLocalStorage("bulkPanelMini", false); // выбор один н�
 const sheet = ref(false);
 // Телефон: нажали на строку — правим только её, после закрытия отметки как были
 let before: string[] | null = null;
+const only = ref<string>(); // «Сохранить» и «Отменить» в окне не трогают правки других строк
 const openRow = (row: { id: string }) => {
   before = selected.value;
+  only.value = row.id;
   selected.value = [row.id];
   opened.value = [row.id];
   sheet.value = true;
@@ -30,6 +32,7 @@ watch(sheet, (open) => {
   if (open || !before) return;
   selected.value = before;
   before = null;
+  only.value = undefined;
 });
 watch([wide, () => selectedRows.value.length], ([isWide, count]) => {
   if (isWide || !count) sheet.value = false;
@@ -75,8 +78,8 @@ watch([wide, () => selectedRows.value.length], ([isWide, count]) => {
     <div v-if="dirty.length && (!inline || mini)" class="bg-popover flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2" role="region" :aria-label="$t('Несохранённые правки')">
       <span class="mr-auto text-sm">{{ $t("Правки ещё не сохранены") }}</span>
       <div class="btn-row flex gap-2 sm:contents">
-        <Button variant="ghost" size="sm" :disabled="busy" @click="cancel">{{ $t("Отменить") }}</Button>
-        <Button size="sm" :disabled="busy || !savable.length" @click="saveAll">
+        <Button variant="ghost" size="sm" :disabled="busy" @click="cancel()">{{ $t("Отменить") }}</Button>
+        <Button size="sm" :disabled="busy || !savable.length" @click="saveAll()">
           <Loader2 v-if="busy" class="animate-spin" /><Save v-else />{{ $t("Сохранить все ({0})", [savable.length]) }}
         </Button>
       </div>
@@ -86,7 +89,7 @@ watch([wide, () => selectedRows.value.length], ([isWide, count]) => {
   <Sheet v-if="!wide" v-model:open="sheet">
     <SheetContent side="right" class="w-full gap-0 border-0 p-0 sm:max-w-[440px]">
       <SheetTitle class="p-4 pr-12 text-base font-semibold">{{ $t("Правка позиций") }}</SheetTitle>
-      <BulkEditPanel :edit="edit" class="min-h-0 flex-1" />
+      <BulkEditPanel :edit="edit" :only="only" class="min-h-0 flex-1" />
     </SheetContent>
   </Sheet>
 </template>

@@ -15,7 +15,10 @@ import { tr } from "@/i18n";
 // Картинки, загруженные в CRM, общие для всех: ресурсы (part — стекло, плиты) или свои памятники (monument).
 // Один загруженный файл сразу выбирается. disabled — загружать можно, выбирать пока нельзя.
 const props = defineProps<{ kind: ResourceKind; disabled?: boolean; activeId?: string; loadingId?: string | null }>();
-const emit = defineEmits<{ pick: [resource: MockupResource] }>();
+// removed — картинку удалили из общего списка.
+const emit = defineEmits<{ pick: [resource: MockupResource]; removed: [id: string] }>();
+const fileInput = ref<HTMLInputElement>();
+defineExpose({ openFile: () => fileInput.value?.click() });
 
 const RECENT = 4;
 const list = ref<MockupResource[]>([]);
@@ -78,10 +81,13 @@ async function onFiles(event: Event) {
 }
 
 const remove = (r: MockupResource) =>
-  confirmDelete(tr("Удалить «{0}»? Из списка картинка пропадёт у всех, в готовых макетах останется.", [r.name]), async () => {
+  confirmDelete(props.activeId === r.id
+    ? tr("Удалить «{0}»? Из списка картинка пропадёт у всех и уберётся отсюда, в готовых макетах останется.", [r.name])
+    : tr("Удалить «{0}»? Из списка картинка пропадёт у всех, в готовых макетах останется.", [r.name]), async () => {
     try {
       await deleteResource(r.id);
       list.value = list.value.filter((x) => x.id !== r.id);
+      emit("removed", r.id);
     } catch (error) {
       console.error("Ошибка удаления картинки:", error);
       toast.error(tr("Не удалось удалить «{0}»", [r.name]));
@@ -95,7 +101,7 @@ const remove = (r: MockupResource) =>
       class="bg-muted/40 focus-within:ring-ring/50 flex flex-col items-center gap-2 rounded-xl p-4 text-center text-sm focus-within:ring-3"
       :class="uploading ? 'opacity-50' : 'hover:bg-muted cursor-pointer'"
     >
-      <input type="file" accept="image/png,image/jpeg,image/webp" multiple class="sr-only" :disabled="uploading" @change="onFiles" />
+      <input ref="fileInput" type="file" accept="image/png,image/jpeg,image/webp" multiple class="sr-only" :disabled="uploading" @change="onFiles" />
       <Loader2 v-if="uploading" class="text-muted-foreground size-8" /><Gallery v-else class="text-muted-foreground size-8" />
       {{ uploading ? $t("Загрузка") : kind === "part" ? $t("Загрузить ресурс") : $t("Загрузить памятник") }}
     </label>

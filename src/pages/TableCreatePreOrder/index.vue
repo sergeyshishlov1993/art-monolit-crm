@@ -409,7 +409,7 @@ onMounted(loadCurrentRoute);
     <Dialog v-model:open="picking">
       <DialogContent class="flex h-[85dvh] flex-col sm:max-w-2xl">
         <DialogHead :icon="Tag" :title="$t('Выбрать памятник')" :description="$t('С сайта или загруженный в CRM')" />
-        <MonumentPicker class="flex-1" :active-id="product?.id" @pick="onPick" />
+        <MonumentPicker class="flex-1" :active-id="product?.id" @pick="onPick" @removed="(id) => product?.id === id && setProduct(null)" />
       </DialogContent>
     </Dialog>
   </div>

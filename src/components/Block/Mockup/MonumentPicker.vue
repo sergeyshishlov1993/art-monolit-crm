@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { nextTick, ref, watch } from "vue";
 import { useDebounceFn, useInfiniteScroll } from "@vueuse/core";
 import { Loader2 } from "@/lib/icons";
 import { Input } from "@/components/ui/input";
@@ -11,9 +11,18 @@ import type { SiteProduct, VariantCategory } from "@/utils/mockup";
 
 // Выбор памятника: с сайта или загруженный в CRM (работает и когда сайт лежит). Прокручивается внутри себя.
 defineProps<{ activeId?: string; loadingId?: string | null }>();
-const emit = defineEmits<{ pick: [product: SiteProduct] }>();
+const emit = defineEmits<{ pick: [product: SiteProduct]; removed: [id: string] }>();
 
 const source = ref<"site" | "own">("site");
+const own = ref<InstanceType<typeof ResourceList>>();
+// «Заменить»: сразу выбрать файл, загруженный памятник встанет вместо текущего
+defineExpose({
+  openFile: async () => {
+    source.value = "own";
+    await nextTick();
+    own.value?.openFile();
+  },
+});
 
 // Памятники с сайта: категория, поиск и подгрузка следующей страницы при прокрутке до конца.
 const category = ref<VariantCategory>("single");
@@ -89,10 +98,12 @@ useInfiniteScroll(root, loadMore, {
 
     <ResourceList
       v-if="source === 'own'"
+      ref="own"
       kind="monument"
       :active-id="activeId"
       :loading-id="loadingId"
       @pick="(r) => emit('pick', { id: r.id, name: r.name, imageUrl: r.url })"
+      @removed="emit('removed', $event)"
     />
     <template v-else>
       <div class="flex flex-wrap gap-1" role="tablist" :aria-label="$t('Категории памятников')">

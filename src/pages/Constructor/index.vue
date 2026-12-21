@@ -97,11 +97,12 @@ const product = ref<SiteProduct | null>(null);
 // Сменили памятник — надписи и фото переезжают на новый (по доле высоты): так удобно сравнить варианты.
 // «Новый макет» — тот же памятник с чистыми заготовками, в новый черновик.
 const loadingProduct = ref<string | null>(null);
+let unplaced: Mockup | null = null; // памятник убрали — надписи и фото ждут следующий
 async function loadProduct(p: SiteProduct, fresh = false) {
   loadingProduct.value = p.id;
   try {
     const next = siteMockup(p, await loadImage(p.imageUrl));
-    const old = m.value;
+    const old = m.value ?? unplaced;
     if (old && !fresh) {
       const k = next.height / old.height;
       for (const item of [...old.texts, ...old.photos]) item.y = Math.round(item.y * k);
@@ -109,6 +110,7 @@ async function loadProduct(p: SiteProduct, fresh = false) {
     }
     if (fresh) draftId.value = null;
     m.value = next;
+    unplaced = null;
     product.value = p;
     selected.value = null;
     listOpen.value = false;
@@ -119,6 +121,16 @@ async function loadProduct(p: SiteProduct, fresh = false) {
   } finally {
     loadingProduct.value = null;
   }
+}
+// Убрать памятник с макета: вернуть — «Шаг назад», выбрать другой — надписи и фото переедут на него.
+const monumentPicker = ref<InstanceType<typeof MonumentPicker>>();
+function removeMonument() {
+  unplaced = m.value;
+  m.value = null;
+  selected.value = null;
+  editing.value = null;
+  dirty.value = saveError.value = false; // сохранять нечего, черновик на сервере прежний
+  toast.info(tr("Памятник убран с макета. Вернуть — «Шаг назад»."));
 }
 const newMockup = () =>
   ifClean(async () => {
@@ -917,6 +929,7 @@ async function deleteRemoved() {
     if (draftId.value === id) {
       draftId.value = null;
       m.value = null;
+      unplaced = null;
       product.value = null;
       selected.value = null;
       markClean();
@@ -1004,12 +1017,24 @@ const chip = (active: boolean, small = false) => [
         class="flex min-h-0 flex-col gap-3 overflow-y-auto"
         :class="section === 'variants' && 'max-xl:max-h-[60dvh]'"
       >
+        <!-- Памятник на макете: заменить своим файлом или убрать, как фото -->
+        <div v-if="m && section === 'variants'" class="border-primary flex shrink-0 items-center gap-2 rounded-xl border p-1.5">
+          <img :src="m.product.url" alt="" class="bg-muted/50 size-12 shrink-0 rounded-lg object-contain" />
+          <span class="min-w-0 flex-1 text-sm">
+            <span class="text-muted-foreground block text-xs">{{ $t("На макете") }}</span>
+            <span class="block truncate">{{ m.product.name }}</span>
+          </span>
+          <IconButton :icon="RefreshCw" :label="$t('Заменить памятник')" :disabled="!!loadingProduct" @click="monumentPicker?.openFile()" />
+          <IconButton :icon="Trash2" :label="$t('Убрать памятник')" danger :disabled="!!loadingProduct" @click="removeMonument" />
+        </div>
         <MonumentPicker
           v-show="section === 'variants'"
+          ref="monumentPicker"
           class="flex-1"
           :active-id="m?.product.id"
           :loading-id="loadingProduct"
           @pick="loadProduct($event)"
+          @removed="(id) => m?.product.id === id && removeMonument()"
         />
         <template v-if="section === 'resources'">
           <p class="text-muted-foreground text-xs">

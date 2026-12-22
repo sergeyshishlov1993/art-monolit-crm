@@ -1263,7 +1263,7 @@ const chip = (active: boolean, small = false) => [
           >
           <!-- телефон: Сохранить, PNG и PDF — отдельным рядом внизу -->
           <span class="basis-full max-sm:order-1 sm:hidden" />
-          <Button size="sm" class="max-sm:order-1" :disabled="saving || !(unsaved || (m && !draftId))" @click="saveDraft">
+          <Button size="sm" class="max-sm:order-1" :disabled="saving || !(removedDrafts.length || (m && (dirty || !draftId)))" @click="saveDraft">
             <Loader2 v-if="saving" class="animate-spin" /><Save v-else />{{ $t("Сохранить") }}
           </Button>
           <IconButton

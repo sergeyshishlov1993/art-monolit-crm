@@ -129,7 +129,6 @@ function removeMonument() {
   m.value = null;
   selected.value = null;
   editing.value = null;
-  dirty.value = saveError.value = false; // сохранять нечего, черновик на сервере прежний
   toast.info(tr("Памятник убран с макета. Вернуть — «Шаг назад»."));
 }
 const newMockup = () =>

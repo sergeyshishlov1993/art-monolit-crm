@@ -281,9 +281,11 @@ const imagesOf = (files: FileList | null | undefined) =>
 
 // Несколько фото за раз встают в ряд по центру точки (по умолчанию — верхняя треть).
 async function addPhotos(files: File[], at?: Point) {
-  const mk = m.value;
-  if (!files.length || !mk) return;
+  if (!files.length || !m.value) return;
   const images = await Promise.all(files.map(readImage));
+  // Пока читались файлы, памятник могли убрать или сменить — кладём фото в текущий макет
+  const mk = m.value;
+  if (!mk) return void toast.info(tr("Фото не добавлено: памятник убран с макета"));
   const w = Math.round((mk.width * 0.4) / Math.max(2, images.length));
   const cx = at?.x ?? Math.round(mk.width / 2);
   const photos: MockupPhoto[] = images.map((img, i) => ({

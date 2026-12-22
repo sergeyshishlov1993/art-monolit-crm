@@ -82,6 +82,10 @@ const serviceOptions = computed(() => {
   }));
 });
 
+// Остаток на складе — только для показа в списке, в строку заказа не уходит
+const stockById = computed(() => new Map((props.options || []).map((el) => [el.id, el.quantity ?? 0])));
+const LOW_STOCK = 3; // меньше — подсвечиваем
+
 const filteredOptions = computed(() => {
   return warehouseOptions.value.filter((el) =>
     el.name.toLowerCase().includes(search.value.toLowerCase())
@@ -161,10 +165,15 @@ onBeforeUnmount(() => {
           <div
             v-for="option in filteredOptions"
             :key="option.warehouseId"
-            class="hover:bg-accent cursor-pointer rounded-lg p-2 text-sm font-medium"
+            class="hover:bg-accent flex cursor-pointer items-center justify-between gap-3 rounded-lg p-2 text-sm font-medium"
             @click="handleSelect(option)"
           >
-            {{ option.name }}
+            <span>{{ option.name }}</span>
+            <span
+              class="shrink-0 text-xs tabular-nums"
+              :class="(stockById.get(option.warehouseId) ?? 0) < LOW_STOCK ? 'text-destructive font-semibold' : 'text-muted-foreground'"
+              >{{ stockById.get(option.warehouseId) ?? 0 }} {{ $t("шт") }}</span
+            >
           </div>
         </div>
 

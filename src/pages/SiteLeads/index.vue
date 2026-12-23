@@ -2,199 +2,105 @@
   <div class="page">
     <div class="page-header">
       <div class="search-group flex w-full flex-wrap items-center gap-3 sm:w-auto">
-        <SearchInput
-          v-model="search"
-          :placeholder="$t('Имя или телефон')"
-          @update:model-value="onSearch()"
-        />
+        <SearchInput v-model="search" :placeholder="$t('Имя или телефон')" @update:model-value="onSearch()" />
         <Select v-model="status" @update:model-value="load(1)">
-          <SelectTrigger class="min-w-40" :aria-label="$t('Статус')"
-            ><SelectValue
-          /></SelectTrigger>
+          <SelectTrigger class="min-w-40" :aria-label="$t('Статус')"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="ALL">{{ $t("Все статусы") }}</SelectItem>
-            <SelectItem
-              v-for="(label, key) in STATUS_LABELS"
-              :key="key"
-              :value="key"
-              >{{ label }}</SelectItem
-            >
+            <SelectItem v-for="(label, key) in STATUS_LABELS" :key="key" :value="key">{{ label }}</SelectItem>
           </SelectContent>
         </Select>
-        <span
-          class="bg-secondary text-muted-foreground rounded-full px-3 py-1 text-sm"
-        >
+        <span class="bg-secondary text-muted-foreground rounded-full px-3 py-1 text-sm">
           {{ $t("Всего:") }}
-          <span class="text-foreground font-semibold tabular-nums">{{
-            pagination.rowsNumber
-          }}</span>
+          <span class="text-foreground font-semibold tabular-nums">{{ pagination.rowsNumber }}</span>
         </span>
       </div>
     </div>
 
-    <app-table
-      v-model:pagination="pagination"
-      :rows="rows"
-      :columns="columns"
-      :loading="loading"
-      :no-data-label="$t('Заявок нет')"
-      :filtered="!!search || status !== 'ALL'"
-      @reset="onReset"
-      @request="
-        ({ pagination: p }: { pagination: TablePagination }) => load(p.page)
-      "
+    <!-- Как у просчётов: на широком экране панель заявки рядом с таблицей, колонка плавно раскрывается -->
+    <div
+      class="-mx-1 grid gap-y-6 overflow-x-clip px-1 transition-[grid-template-columns,column-gap] duration-300 ease-out"
+      :class="!inlinePanel ? 'grid-cols-1' : selected ? 'grid-cols-[minmax(0,1fr)_400px] gap-x-6' : 'grid-cols-[minmax(0,1fr)_0px] gap-x-0'"
     >
-      <template #body-cell-name="{ row }">
-        <div class="flex flex-col">
-          <span>{{ row.name }}</span>
-          <a :href="`tel:${row.phone}`" class="text-muted-foreground text-xs">{{
-            row.phone
-          }}</a>
-        </div>
-      </template>
-      <template #body-cell-request="{ row }">
-        <div class="flex max-w-80 items-center gap-2">
-          <SiteThumb
-            :image-url="row.productImageUrl"
-            :title="row.productTitle"
-          />
-          <div class="flex min-w-0 flex-col">
-            <span v-if="row.productTitle" class="font-medium">{{
-              row.productTitle
-            }}</span>
-            <span
-              v-if="row.message"
-              class="text-muted-foreground line-clamp-2 text-xs"
-              :title="row.message"
-              >{{ row.message }}</span
-            >
+      <ListTable
+        :columns="columns"
+        :rows="rows"
+        :row-key="(row) => row.id"
+        :selected="selected"
+        :loading="loading"
+        :filtered="!!search || status !== 'ALL'"
+        :empty-text="$t('Заявок нет')"
+        :pagination="pagination"
+        @reset="onReset"
+        @select="(row) => (selected = selected?.id === row.id ? null : row)"
+        @page="(p) => load(p)"
+      >
+        <template #cell="{ row, col }">
+          <template v-if="col.name === 'number'">
+            <div class="font-semibold">№{{ row.number }}</div>
+            <div class="text-muted-foreground text-[length:var(--text-13)]">
+              {{ new Date(row.createdAt).toLocaleString(dateLocale, { dateStyle: "short", timeStyle: "short" }) }}
+            </div>
+          </template>
+          <div v-else-if="col.name === 'client'" class="min-w-0">
+            <div class="truncate font-medium">{{ row.name || "—" }}</div>
+            <div class="text-muted-foreground text-[length:var(--text-13)]">{{ row.phone }}</div>
           </div>
-        </div>
-      </template>
-      <template #body-cell-status="{ row }">
-        <Select
-          :model-value="row.status"
-          :disabled="saving === row.id"
-          @update:model-value="(v) => save(row, { status: String(v) })"
-        >
-          <SelectTrigger
-            class="lead-status min-w-36"
+          <div v-else-if="col.name === 'request'" class="flex max-w-80 items-center gap-2">
+            <SiteThumb :image-url="row.productImageUrl" :title="row.productTitle" />
+            <div class="flex min-w-0 flex-col">
+              <span v-if="row.productTitle" class="font-medium">{{ row.productTitle }}</span>
+              <span v-if="row.message" class="text-muted-foreground line-clamp-2 text-xs">{{ row.message }}</span>
+            </div>
+          </div>
+          <template v-else-if="col.name === 'city'">{{ row.city ? (CITY_LABELS[row.city] ?? row.city) : "—" }}</template>
+          <template v-else-if="col.name === 'source'">{{ [row.utmSource, row.utmCampaign].filter(Boolean).join(" / ") || "—" }}</template>
+          <span
+            v-else-if="col.name === 'status'"
+            class="status-badge"
             :style="{ '--pill': STATUS_COLORS[row.status] }"
-            :aria-label="$t('Статус заявки')"
-            ><SelectValue
-          /></SelectTrigger>
-          <SelectContent>
-            <SelectItem
-              v-for="(label, key) in STATUS_LABELS"
-              :key="key"
-              :value="key"
-              >{{ label }}</SelectItem
-            >
-          </SelectContent>
-        </Select>
-        <!-- Причина отказа необязательна -->
-        <Input
-          v-if="row.status === 'REJECTED'"
-          :model-value="row.rejectReason ?? ''"
-          :placeholder="$t('Причина отказа')"
-          :aria-label="$t('Причина отказа')"
-          class="mt-1 min-w-36"
-          @change="
-            (e: Event) =>
-              save(row, { rejectReason: (e.target as HTMLInputElement).value })
-          "
+            :title="row.status === 'REJECTED' ? (row.rejectReason ?? undefined) : undefined"
+            >{{ STATUS_LABELS[row.status] ?? row.status }}</span
+          >
+        </template>
+      </ListTable>
+
+      <transition name="panel" mode="out-in">
+        <SiteLeadDetails
+          v-if="inlinePanel && selected"
+          :key="selected.id"
+          v-bind="detailsProps"
+          class="sticky top-6 max-h-[calc(100vh-160px)] min-h-[440px] w-[400px]"
+          @keydown.esc="selected = null"
         />
-      </template>
-      <template #body-cell-adminComment="{ row }">
-        <Input
-          :model-value="row.adminComment ?? ''"
-          :placeholder="$t('Комментарий')"
-          :aria-label="$t('Комментарий к заявке')"
-          class="min-w-40"
-          @change="
-            (e: Event) =>
-              save(row, { adminComment: (e.target as HTMLInputElement).value })
-          "
-        />
-      </template>
-      <template #body-cell-actions="{ row }">
-        <Button
-          v-if="row.preOrderId"
-          variant="outline"
-          size="sm"
-          @click="openPreOrder(row.preOrderId)"
-          >{{ $t("Открыть просчёт") }}</Button
-        >
-        <Button v-else size="sm" @click="createPreOrder(row.id)"
-          >{{ $t("Создать просчёт") }}</Button
-        >
-      </template>
-    </app-table>
+      </transition>
+    </div>
+
+    <!-- Узкий экран: панель поверх, справа -->
+    <Sheet :open="!inlinePanel && !!selected" @update:open="(open) => !open && (selected = null)">
+      <SheetContent side="right" class="w-full gap-0 border-0 p-0 sm:max-w-[440px] [&>button:last-child]:hidden">
+        <SheetTitle class="sr-only">{{ $t("Заявка") }}</SheetTitle>
+        <SiteLeadDetails v-if="selected" v-bind="detailsProps" class="h-full rounded-none border-0" />
+      </SheetContent>
+    </Sheet>
   </div>
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
-import { useDebounceFn } from "@vueuse/core";
+import { useDebounceFn, useMediaQuery } from "@vueuse/core";
 import { toast } from "vue-sonner";
 import axios from "axios";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import SearchInput from "@/components/base/SearchInput.vue";
 import SiteThumb from "@/components/base/SiteThumb.vue";
+import ListTable, { type ListColumn } from "@/pages/TableOrders/components/ListTable.vue";
+import SiteLeadDetails from "./components/SiteLeadDetails.vue";
+import { CITY_LABELS, STATUS_COLORS, STATUS_LABELS, type SiteLeadPatch, type SiteLeadRow } from "./leads";
 import { ApiUrl } from "@/services/api";
-import type { TablePagination } from "@/components/base/AppTable.vue";
-import type { TableColumn } from "@/types/table";
 import { dateLocale, tr } from "@/i18n";
-
-// Заявки с сайта: хранятся на сайте, здесь — список, статус и комментарий (меняются и в админке сайта).
-type SiteLeadRow = {
-  id: string;
-  number: number;
-  createdAt: string;
-  name: string;
-  phone: string;
-  message: string | null;
-  status: string;
-  rejectReason: string | null;
-  adminComment: string | null;
-  city: string | null;
-  utmSource: string | null;
-  utmCampaign: string | null;
-  productTitle: string | null;
-  productImageUrl: string | null;
-  preOrderId: string | null;
-};
-
-const STATUS_LABELS: Record<string, string> = {
-  NEW: tr("Новая"),
-  IN_PROGRESS: tr("В работе"),
-  CALCULATION: tr("Просчёт"),
-  OFFER: tr("Предложение"),
-  ORDERED: tr("Заказ"),
-  REJECTED: tr("Отказ"),
-};
-// Цвета — как у статусов заказов и просчётов (переменная --pill, см. .status-badge).
-const STATUS_COLORS: Record<string, string> = {
-  NEW: "#3b82f6",
-  IN_PROGRESS: "var(--warning)",
-  CALCULATION: "#8b5cf6",
-  OFFER: "#06b6d4",
-  ORDERED: "var(--success)",
-  REJECTED: "var(--destructive)",
-};
-const CITY_LABELS: Record<string, string> = {
-  cherkasy: tr("Черкаси"),
-  zaporizhzhia: "Запоріжжя",
-};
 
 const router = useRouter();
 const rows = ref<SiteLeadRow[]>([]);
@@ -202,59 +108,28 @@ const loading = ref(true);
 const saving = ref<string | null>(null);
 const search = ref("");
 const status = ref("ALL");
-const pagination = ref<TablePagination>({
-  page: 1,
-  rowsPerPage: 20,
-  rowsNumber: 0,
+const pagination = ref({ page: 1, rowsPerPage: 20, rowsNumber: 0 });
+const selected = ref<SiteLeadRow | null>(null);
+const inlinePanel = useMediaQuery("(min-width: 1280px)");
+
+// Открыта панель — в таблице только главное
+const compactColumns = ["number", "client", "status"];
+const columns = computed<ListColumn[]>(() => {
+  const all: ListColumn[] = [
+    { name: "number", label: "№", skeleton: "order" },
+    { name: "client", label: tr("Клиент"), skeleton: "client" },
+    { name: "request", label: tr("Запрос") },
+    { name: "city", label: tr("Город") },
+    { name: "source", label: tr("Реклама") },
+    { name: "status", label: tr("Статус"), skeleton: "badge" },
+  ];
+  return inlinePanel.value && selected.value ? all.filter((col) => compactColumns.includes(col.name)) : all;
 });
 
-const columns: TableColumn[] = [
-  { name: "number", label: "№", field: "number", align: "left" },
-  {
-    name: "createdAt",
-    label: tr("Когда"),
-    field: "createdAt",
-    format: (v: string) =>
-      new Date(v).toLocaleString(dateLocale, {
-        dateStyle: "short",
-        timeStyle: "short",
-      }),
-    align: "left",
-  },
-  { name: "name", label: tr("Клиент"), field: "name", align: "left" },
-  { name: "request", label: tr("Запрос"), field: "message", align: "left" },
-  {
-    name: "city",
-    label: tr("Город"),
-    field: "city",
-    format: (v: string | null) => (v ? (CITY_LABELS[v] ?? v) : "—"),
-    align: "left",
-  },
-  {
-    name: "source",
-    label: tr("Реклама"),
-    field: (row) =>
-      [row.utmSource, row.utmCampaign].filter(Boolean).join(" / ") || "—",
-    align: "left",
-  },
-  { name: "status", label: tr("Статус"), field: "status", align: "left" },
-  {
-    name: "adminComment",
-    label: tr("Комментарий"),
-    field: "adminComment",
-    align: "left",
-  },
-  { name: "actions", label: tr("Просчёт"), field: "id", align: "right" },
-];
-
-async function load(page = pagination.value.page ?? 1) {
+async function load(page = pagination.value.page) {
   loading.value = true;
   try {
-    const { data } = await axios.get<{
-      items: SiteLeadRow[];
-      total: number;
-      page: number;
-    }>(`${ApiUrl}/site-leads`, {
+    const { data } = await axios.get<{ items: SiteLeadRow[]; total: number; page: number }>(`${ApiUrl}/site-leads`, {
       params: {
         page,
         ...(status.value !== "ALL" && { status: status.value }),
@@ -262,11 +137,9 @@ async function load(page = pagination.value.page ?? 1) {
       },
     });
     rows.value = data.items;
-    pagination.value = {
-      ...pagination.value,
-      page: data.page,
-      rowsNumber: data.total,
-    };
+    pagination.value = { ...pagination.value, page: data.page, rowsNumber: data.total };
+    // открытая заявка остаётся открытой, если она есть на новой странице
+    if (selected.value) selected.value = data.items.find((r) => r.id === selected.value?.id) ?? null;
   } catch (error) {
     console.error("Ошибка загрузки заявок с сайта:", error);
     toast.error(tr("Не удалось загрузить заявки с сайта"));
@@ -281,17 +154,10 @@ const onReset = () => {
   load(1);
 };
 
-async function save(
-  row: SiteLeadRow,
-  patch: { status?: string; rejectReason?: string; adminComment?: string },
-) {
+async function save(row: SiteLeadRow, patch: SiteLeadPatch) {
   saving.value = row.id;
   try {
-    const { data } = await axios.put<{
-      status: string;
-      rejectReason: string | null;
-      adminComment: string | null;
-    }>(`${ApiUrl}/site-leads/${row.id}`, patch);
+    const { data } = await axios.put<Pick<SiteLeadRow, "status" | "rejectReason" | "adminComment">>(`${ApiUrl}/site-leads/${row.id}`, patch);
     Object.assign(row, data);
   } catch (error) {
     console.error("Ошибка сохранения заявки:", error);
@@ -301,20 +167,17 @@ async function save(
   }
 }
 
-const createPreOrder = (siteLeadId: string) =>
-  router.push({ name: "calculate-create", query: { siteLeadId } });
-const openPreOrder = (id: string) =>
-  router.push({ name: "calculate-create", query: { id, isCreated: "false" } });
+const detailsProps = computed(() => {
+  const row = selected.value as SiteLeadRow;
+  return {
+    row,
+    saving: saving.value === row.id,
+    onClose: () => (selected.value = null),
+    onSave: (patch: SiteLeadPatch) => save(row, patch),
+    onCreatePreOrder: () => router.push({ name: "calculate-create", query: { siteLeadId: row.id } }),
+    onOpenPreOrder: () => router.push({ name: "calculate-create", query: { id: row.preOrderId!, isCreated: "false" } }),
+  };
+});
 
 onMounted(() => load(1));
 </script>
-
-<style scoped>
-/* Статус заявки подсвечен цветом, как бейдж статуса */
-.lead-status {
-  background: color-mix(in srgb, var(--pill) 16%, transparent);
-  border-color: color-mix(in srgb, var(--pill) 35%, transparent);
-  color: color-mix(in srgb, var(--pill) 80%, var(--foreground));
-  font-weight: 600;
-}
-</style>

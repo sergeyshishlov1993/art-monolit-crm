@@ -98,6 +98,9 @@ const product = ref<SiteProduct | null>(null);
 // «Новый макет» — тот же памятник с чистыми заготовками, в новый черновик.
 const loadingProduct = ref<string | null>(null);
 let unplaced: Mockup | null = null; // памятник убрали — надписи и фото ждут следующий
+// Сессия правки: растёт при смене черновика (открыли другой, «Новый макет», удалили открытый).
+// Замена памятника в том же черновике её не меняет. По ней долгие операции понимают, что макет уже другой.
+let editSession = 0;
 async function loadProduct(p: SiteProduct, fresh = false) {
   loadingProduct.value = p.id;
   try {
@@ -108,7 +111,10 @@ async function loadProduct(p: SiteProduct, fresh = false) {
       for (const item of [...old.texts, ...old.photos]) item.y = Math.round(item.y * k);
       Object.assign(next, { texts: old.texts, photos: old.photos });
     }
-    if (fresh) draftId.value = null;
+    if (fresh) {
+      draftId.value = null;
+      editSession++;
+    }
     m.value = next;
     unplaced = null;
     product.value = p;
@@ -282,8 +288,11 @@ const imagesOf = (files: FileList | null | undefined) =>
 // Несколько фото за раз встают в ряд по центру точки (по умолчанию — верхняя треть).
 async function addPhotos(files: File[], at?: Point) {
   if (!files.length || !m.value) return;
+  const session = editSession;
   const images = await Promise.all(files.map(readImage));
-  // Пока читались файлы, памятник могли убрать или сменить — кладём фото в текущий макет
+  // Пока читались файлы, могли открыть другой черновик — туда фото не кладём
+  if (session !== editSession) return void toast.info(tr("Фото не добавлено: открыт другой макет"));
+  // Памятник в том же черновике могли сменить — кладём фото в текущий макет
   const mk = m.value;
   if (!mk) return void toast.info(tr("Фото не добавлено: памятник убран с макета"));
   const w = Math.round((mk.width * 0.4) / Math.max(2, images.length));
@@ -896,6 +905,7 @@ async function openDraft(d: { id: string }) {
   try {
     const { id, data } = await fetchDraft(d.id);
     skipDirty = true;
+    editSession++;
     m.value = data;
     draftId.value = id;
     product.value = {
@@ -928,6 +938,7 @@ async function deleteRemoved() {
     removedDrafts.value = removedDrafts.value.filter((x) => x !== id);
     drafts.value = drafts.value.filter((x) => x.id !== id);
     if (draftId.value === id) {
+      editSession++;
       draftId.value = null;
       m.value = null;
       unplaced = null;

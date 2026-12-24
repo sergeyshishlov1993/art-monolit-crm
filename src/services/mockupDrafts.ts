@@ -66,12 +66,13 @@ export interface VisualizeRequest {
   plotKey?: string;
   accessories: SiteAccessory[];
   prompt: string;
+  count?: number; // вариантов за раз: 1, 2 или 4
 }
 export const startVisualization = async (body: VisualizeRequest) =>
   (await axios.post<{ id: string }>(`${url}/visualize`, body)).data.id;
 export const fetchVisualization = async (id: string) =>
   (
-    await axios.get<{ status: "pending" | "done" | "error"; image?: string; message?: string }>(
+    await axios.get<{ status: "pending" | "done" | "error"; images?: string[]; image?: string; message?: string }>(
       `${url}/visualize/${id}`,
     )
   ).data;

@@ -119,7 +119,11 @@ const onPlotInput = (e: Event) => {
 
 const running = ref(false);
 const seconds = ref(0);
-const result = ref<string | null>(null);
+const results = ref<string[]>([]); // варианты последней генерации
+const result = ref<string | null>(null); // выбранный — его скачивают, сохраняют, добавляют в предложение
+const count = ref(1);
+const COUNTS = [1, 2, 4];
+const big = computed(() => running.value || !!result.value);
 let timer: ReturnType<typeof setInterval> | undefined;
 let alive = true;
 onUnmounted(() => {
@@ -132,14 +136,15 @@ let used: SiteAccessory[] = []; // аксессуары на готовом фо
 let usedPrompt = ""; // и описание, с которым оно сделано — для журнала
 async function generate() {
   running.value = true;
+  results.value = [];
   result.value = null;
-  offered.value = "no";
-  journaled.value = "no";
+  offeredBy.value = {};
+  journaledBy.value = {};
   usedPrompt = prompt.value.trim();
   seconds.value = 0;
   timer = setInterval(() => seconds.value++, 1000);
   used = [...accessories.value];
-  pair.value?.scrollIntoView({ behavior: "smooth", block: "end" });
+  pair.value?.scrollIntoView({ behavior: "smooth", block: "start" });
   try {
     const image = await renderMockupImage(props.mockup);
     showExample(image);
@@ -150,15 +155,19 @@ async function generate() {
       plotKey,
       accessories: used,
       prompt: prompt.value,
+      count: count.value,
     });
-    // Ждём до 5 минут, спрашивая раз в 3 секунды.
-    for (let i = 0; i < 100 && alive; i++) {
+    // Ждём до 8 минут (4 варианта рисуются дольше), спрашивая раз в 3 секунды.
+    for (let i = 0; i < 160 && alive; i++) {
       await new Promise((r) => setTimeout(r, 3000));
       const job = await fetchVisualization(id);
-      if (job.status === "done") return (result.value = job.image!);
+      if (job.status === "done") {
+        results.value = job.images ?? [job.image!];
+        return (result.value = results.value[0]);
+      }
       if (job.status === "error") throw new Error(job.message);
     }
-    if (alive) throw new Error(tr("Генерация не уложилась в 5 минут"));
+    if (alive) throw new Error(tr("Генерация не уложилась в 8 минут"));
   } catch (error) {
     console.error("Ошибка визуализации:", error);
     const message = (error as { response?: { data?: { message?: string } } }).response?.data?.message;
@@ -170,17 +179,23 @@ async function generate() {
 }
 
 // Само ИИ-фото на сервере не хранится — сохраняем только то, что менеджер добавил в предложение или в журнал.
-const offered = ref<"no" | "saving" | "yes">("no");
+// Состояние кнопок — у каждого варианта своё.
+type Step = "no" | "saving" | "yes";
+const offeredBy = ref<Record<string, Step>>({});
+const journaledBy = ref<Record<string, Step>>({});
+const offered = computed<Step>(() => (result.value && offeredBy.value[result.value]) || "no");
+const journaled = computed<Step>(() => (result.value && journaledBy.value[result.value]) || "no");
 async function addToOffer() {
-  offered.value = "saving";
+  const image = result.value!;
+  offeredBy.value[image] = "saving";
   try {
-    const { key } = await uploadDraftPhoto(await (await fetch(result.value!)).blob());
+    const { key } = await uploadDraftPhoto(await (await fetch(image)).blob());
     emit("offered", (await addOfferPhoto(props.preOrderId!, key, used, props.variant)).photos);
-    offered.value = "yes";
+    offeredBy.value[image] = "yes";
     toast.success(tr("Фото добавлено в предложение клиенту"));
   } catch (error) {
     console.error("Ошибка добавления фото в предложение:", error);
-    offered.value = "no"; // текст ошибки API показывает общий перехватчик axios
+    offeredBy.value[image] = "no"; // текст ошибки API показывает общий перехватчик axios
   }
 }
 
@@ -190,7 +205,6 @@ const journalOpen = ref(false);
 const journal = ref<JournalItem[]>([]);
 const journalMore = ref(false);
 const journalLoading = ref(true);
-const journaled = ref<"no" | "saving" | "yes">("no");
 async function loadJournal(before?: string) {
   journalLoading.value = true;
   try {
@@ -205,25 +219,27 @@ async function loadJournal(before?: string) {
 }
 onMounted(() => loadJournal());
 async function saveToJournal() {
-  journaled.value = "saving";
+  const image = result.value!;
+  journaledBy.value[image] = "saving";
   try {
-    const { key } = await uploadDraftPhoto(await (await fetch(result.value!)).blob(), undefined, "journal");
+    const { key } = await uploadDraftPhoto(await (await fetch(image)).blob(), undefined, "journal");
     journal.value.unshift(await addJournal({ fileKey: key, prompt: usedPrompt, accessories: used }));
-    journaled.value = "yes";
+    journaledBy.value[image] = "yes";
     toast.success(tr("Фото сохранено в журнал"));
   } catch (error) {
     console.error("Ошибка сохранения в журнал:", error);
-    journaled.value = "no"; // текст ошибки API показывает общий перехватчик axios
+    journaledBy.value[image] = "no"; // текст ошибки API показывает общий перехватчик axios
   }
 }
 function showFromJournal(item: JournalItem) {
   journalOpen.value = false;
+  results.value = [item.url];
   result.value = item.url;
   used = [...item.accessories];
   usedPrompt = item.prompt;
-  journaled.value = "yes";
-  offered.value = "no";
-  pair.value?.scrollIntoView({ behavior: "smooth", block: "end" });
+  journaledBy.value = { [item.url]: "yes" };
+  offeredBy.value = {};
+  pair.value?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 function repeatFromJournal(item: JournalItem) {
   journalOpen.value = false;
@@ -252,6 +268,49 @@ const download = async () =>
 
 <template>
   <div class="touch-ui flex flex-col gap-5">
+    <!-- Результат наверху: до первой генерации — компактно, потом во всю высоту -->
+    <div ref="pair" class="flex scroll-mt-4 flex-col gap-2">
+      <div class="grid grid-cols-2 gap-3 text-sm">
+        <figure class="flex flex-col gap-2">
+          <figcaption>{{ $t("Пример") }}</figcaption>
+          <div class="bg-muted/40 grid place-items-center overflow-hidden rounded-xl" :class="big ? 'h-[45vh]' : 'h-40'">
+            <img v-if="example" :src="example" :alt="$t('Макет памятника')" class="size-full min-h-0 object-contain" />
+          </div>
+        </figure>
+        <figure class="flex flex-col gap-2">
+          <figcaption>{{ $t("ИИ-фото") }}</figcaption>
+          <div class="bg-muted/40 grid place-items-center overflow-hidden rounded-xl" :class="big ? 'h-[45vh]' : 'h-40'">
+            <img
+              v-if="result"
+              :src="result"
+              :alt="$t('Визуализация памятника на кладбище')"
+              class="size-full min-h-0 cursor-zoom-in object-contain"
+              @click="fullscreen = true"
+            />
+            <p v-else class="text-muted-foreground flex flex-col items-center gap-2 p-3 text-center text-xs">
+              <Loader2 v-if="running" class="size-6 animate-spin" />
+              {{ running ? (count > 1 ? $t("Рисуем {0} варианта, обычно 1–2 минуты", [count]) : $t("Обычно до минуты")) : $t("Здесь появится фото") }}
+            </p>
+          </div>
+        </figure>
+      </div>
+      <div v-if="results.length > 1" class="flex flex-wrap justify-end gap-1.5" role="radiogroup" :aria-label="$t('Варианты')">
+        <button
+          v-for="(image, i) in results"
+          :key="i"
+          type="button"
+          role="radio"
+          :aria-checked="result === image"
+          :aria-label="$t('Вариант {0}', [i + 1])"
+          class="bg-muted/40 size-16 overflow-hidden rounded-lg border-2 transition-colors"
+          :class="result === image ? 'border-primary' : 'border-transparent'"
+          @click="result = image"
+        >
+          <img :src="image" alt="" class="size-full object-cover" />
+        </button>
+      </div>
+    </div>
+
     <div ref="promptField" class="flex scroll-mt-4 flex-col gap-2 text-sm">
       <div class="flex items-center justify-between gap-2">
         <label for="ai-prompt">{{ $t("Что сделать") }}</label>
@@ -372,33 +431,23 @@ const download = async () =>
 
     <p class="text-muted-foreground text-xs">{{ $t("Всегда: кладбище, ясная погода, чистое голубое небо.") }}</p>
 
-    <div ref="pair" class="grid scroll-mb-20 grid-cols-2 gap-3 text-sm">
-      <figure class="flex flex-col gap-2">
-        <figcaption>{{ $t("Пример") }}</figcaption>
-        <div class="bg-muted/40 grid h-[45vh] place-items-center overflow-hidden rounded-xl">
-          <img v-if="example" :src="example" :alt="$t('Макет памятника')" class="size-full min-h-0 object-contain" />
-        </div>
-      </figure>
-      <figure class="flex flex-col gap-2">
-        <figcaption>{{ $t("ИИ-фото") }}</figcaption>
-        <div class="bg-muted/40 grid h-[45vh] place-items-center overflow-hidden rounded-xl">
-          <img
-            v-if="result"
-            :src="result"
-            :alt="$t('Визуализация памятника на кладбище')"
-            class="size-full min-h-0 cursor-zoom-in object-contain"
-            @click="fullscreen = true"
-          />
-          <p v-else class="text-muted-foreground flex flex-col items-center gap-2 p-3 text-center text-xs">
-            <Loader2 v-if="running" class="size-6 animate-spin" />
-            {{ running ? $t("Обычно до минуты") : $t("Здесь появится фото") }}
-          </p>
-        </div>
-      </figure>
-    </div>
-
     <!-- Кнопки всегда на виду, пока прокручивают настройки -->
     <div class="bg-popover sticky bottom-0 z-10 flex flex-wrap gap-2 border-t py-3">
+      <div class="bg-muted flex items-center rounded-lg p-0.5" role="radiogroup" :aria-label="$t('Сколько вариантов')" :title="$t('Сколько вариантов')">
+        <button
+          v-for="n in COUNTS"
+          :key="n"
+          type="button"
+          role="radio"
+          :aria-checked="count === n"
+          :disabled="running"
+          class="h-8 min-w-8 rounded-md px-2 text-sm tabular-nums transition-colors"
+          :class="count === n ? 'bg-background shadow-sm' : 'text-muted-foreground hover:text-foreground'"
+          @click="count = n"
+        >
+          {{ n }}
+        </button>
+      </div>
       <Button class="flex-auto" :variant="result ? 'outline' : 'default'" :disabled="running" @click="generate">
         <Loader2 v-if="running" class="animate-spin" /><MagicStick v-else />
         {{ running ? $t("Генерируем… {0} с", [seconds]) : result ? $t("Сгенерировать ещё раз") : $t("Сгенерировать") }}

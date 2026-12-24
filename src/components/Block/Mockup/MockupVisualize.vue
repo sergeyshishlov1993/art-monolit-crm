@@ -1,14 +1,32 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, useTemplateRef, watch } from "vue";
 import { toast } from "vue-sonner";
-import { BookmarkCircle, Check, ChevronLeft, Eye, FileDown, FullScreen, History, LinkIcon, Loader2, MagicStick, Plus, RefreshCw, Trash2, X } from "@/lib/icons";
+import {
+  BookmarkCircle,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  Eye,
+  FileDown,
+  FullScreen,
+  History,
+  LinkIcon,
+  Loader2,
+  MagicStick,
+  Plus,
+  RefreshCw,
+  Trash2,
+  X,
+} from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import DialogHead from "@/components/base/DialogHead.vue";
 import AccessoryPicker from "./AccessoryPicker.vue";
+import Fold from "./Fold.vue";
 import {
   addJournal,
   deleteJournal,
@@ -29,23 +47,51 @@ import type { Mockup } from "@/utils/mockup";
 import { dateLocale, tr, trData } from "@/i18n";
 
 // Визуализация памятника на кладбище через GPT — картинка для показа клиенту, не макет.
-// Уходят: картинка макета, фото участка (если есть), выбранные аксессуары с сайта и пожелания.
-// preOrderId: макет просчёта — фото можно добавить в предложение клиенту.
-const props = defineProps<{ mockup: Mockup; preOrderId?: string | null; variant?: number }>();
+// Варианты (до 4): у каждого своё описание и свой набор картинок с сайта, каждый — отдельный запрос.
+// Общие: картинка макета и фото участка. preOrderId: макет просчёта — фото можно добавить в предложение клиенту.
+// resultTo — куда вынести результат и кнопки (правая колонка конструктора на широком экране); пусто — здесь же.
+const props = defineProps<{ mockup: Mockup; preOrderId?: string | null; variant?: number; resultTo?: string }>();
 const emit = defineEmits<{ offered: [photos: OfferState["photos"]]; close: [] }>();
 
-const prompt = ref("");
+interface Variant {
+  prompt: string;
+  accessories: SiteAccessory[];
+}
+const MAX_VARIANTS = 4;
+const variants = ref<Variant[]>([{ prompt: "", accessories: [] }]);
+const active = ref(0);
+const current = computed(() => variants.value[active.value]);
+const prompt = computed({
+  get: () => current.value.prompt,
+  set: (value: string) => (current.value.prompt = value),
+});
+const accessories = computed({
+  get: () => current.value.accessories,
+  set: (value: SiteAccessory[]) => (current.value.accessories = value),
+});
+// Новый вариант — копия открытого: дальше его меняют.
+function addVariant() {
+  variants.value.push({ prompt: current.value.prompt, accessories: [...current.value.accessories] });
+  active.value = variants.value.length - 1;
+}
+function removeVariant(i: number) {
+  variants.value.splice(i, 1);
+  active.value = Math.min(active.value, variants.value.length - 1);
+}
+const variantLabel = (i: number) => tr("В{0}", [i + 1]);
+
 const promptField = useTemplateRef<HTMLElement>("promptField");
 const plot = ref<File | null>(null);
-const accessories = ref<SiteAccessory[]>([]);
+const open = ref({ phrases: false, plot: false, site: false });
 
-// Пример рядом с результатом — макет, из которого делается фото.
+// Пример рядом с результатом — макет, из которого делается фото (в конструкторе он и так в центре).
 const example = ref("");
 const showExample = (blob: Blob) => {
   URL.revokeObjectURL(example.value);
   example.value = URL.createObjectURL(blob);
 };
 onMounted(async () => {
+  if (props.resultTo) return;
   try {
     showExample(await renderMockupImage(props.mockup));
   } catch (error) {
@@ -117,13 +163,21 @@ const onPlotInput = (e: Event) => {
   (e.target as HTMLInputElement).value = "";
 };
 
-const running = ref(false);
+// Готовые фото: по одному на вариант, с описанием и набором, с которыми оно сделано (выбор могли поменять потом).
+interface Shot {
+  label: string;
+  prompt: string;
+  accessories: SiteAccessory[];
+  status: "pending" | "done" | "error";
+  image?: string;
+}
+const shots = ref<Shot[]>([]);
+const shown = ref(0);
+const shot = computed<Shot | undefined>(() => shots.value[shown.value]);
+const result = computed(() => (shot.value?.status === "done" ? shot.value.image! : null));
+const running = computed(() => shots.value.some((s) => s.status === "pending"));
+const big = computed(() => shots.value.length > 0);
 const seconds = ref(0);
-const results = ref<string[]>([]); // варианты последней генерации
-const result = ref<string | null>(null); // выбранный — его скачивают, сохраняют, добавляют в предложение
-const count = ref(1);
-const COUNTS = [1, 2, 4];
-const big = computed(() => running.value || !!result.value);
 let timer: ReturnType<typeof setInterval> | undefined;
 let alive = true;
 onUnmounted(() => {
@@ -131,62 +185,71 @@ onUnmounted(() => {
   clearInterval(timer);
 });
 
-const pair = useTemplateRef<HTMLElement>("pair");
-let used: SiteAccessory[] = []; // аксессуары на готовом фото: выбор могли поменять после генерации
-let usedPrompt = ""; // и описание, с которым оно сделано — для журнала
-async function generate() {
-  running.value = true;
-  results.value = [];
-  result.value = null;
-  offeredBy.value = {};
-  journaledBy.value = {};
-  usedPrompt = prompt.value.trim();
-  seconds.value = 0;
-  timer = setInterval(() => seconds.value++, 1000);
-  used = [...accessories.value];
-  pair.value?.scrollIntoView({ behavior: "smooth", block: "start" });
+const errorText = (error: unknown) =>
+  trData((error as { response?: { data?: { message?: string } } }).response?.data?.message) ?? (error as Error).message ?? tr("Не удалось сгенерировать");
+
+// Один вариант: свои загрузки (сервер удаляет файлы после генерации), запуск и опрос раз в 3 секунды до 5 минут.
+async function run(target: Shot, image: Blob) {
   try {
-    const image = await renderMockupImage(props.mockup);
-    showExample(image);
     const mockupKey = (await uploadDraftPhoto(image)).key;
     const plotKey = plot.value ? (await uploadDraftPhoto(plot.value)).key : undefined;
-    const id = await startVisualization({
-      mockupKey,
-      plotKey,
-      accessories: used,
-      prompt: prompt.value,
-      count: count.value,
-    });
-    // Ждём до 8 минут (4 варианта рисуются дольше), спрашивая раз в 3 секунды.
-    for (let i = 0; i < 160 && alive; i++) {
+    const id = await startVisualization({ mockupKey, plotKey, accessories: target.accessories, prompt: target.prompt });
+    for (let i = 0; i < 100 && alive; i++) {
       await new Promise((r) => setTimeout(r, 3000));
       const job = await fetchVisualization(id);
       if (job.status === "done") {
-        results.value = job.images ?? [job.image!];
-        return (result.value = results.value[0]);
+        target.image = job.image!;
+        target.status = "done";
+        if (!result.value) shown.value = shots.value.indexOf(target); // первое готовое — сразу на экран
+        return;
       }
       if (job.status === "error") throw new Error(job.message);
     }
-    if (alive) throw new Error(tr("Генерация не уложилась в 8 минут"));
+    if (alive) throw new Error(tr("Генерация не уложилась в 5 минут"));
   } catch (error) {
     console.error("Ошибка визуализации:", error);
-    const message = (error as { response?: { data?: { message?: string } } }).response?.data?.message;
-    toast.error(trData(message) ?? (error as Error).message ?? tr("Не удалось сгенерировать"));
+    target.status = "error";
+    toast.error(`${target.label}: ${errorText(error)}`);
+  }
+}
+
+const pair = useTemplateRef<HTMLElement>("pair");
+async function generate() {
+  shots.value = variants.value.map((v, i) => ({
+    label: variantLabel(i),
+    prompt: v.prompt.trim(),
+    accessories: [...v.accessories],
+    status: "pending",
+  }));
+  shown.value = 0;
+  offeredBy.value = {};
+  journaledBy.value = {};
+  seconds.value = 0;
+  clearInterval(timer);
+  timer = setInterval(() => seconds.value++, 1000);
+  pair.value?.scrollIntoView({ behavior: "smooth", block: "start" });
+  try {
+    const image = await renderMockupImage(props.mockup);
+    if (!props.resultTo) showExample(image);
+    await Promise.all(shots.value.map((s) => run(s, image)));
+  } catch (error) {
+    console.error("Ошибка визуализации:", error);
+    shots.value.forEach((s) => s.status === "pending" && (s.status = "error"));
+    toast.error(errorText(error));
   } finally {
-    running.value = false;
     clearInterval(timer);
   }
 }
 
 // Само ИИ-фото на сервере не хранится — сохраняем только то, что менеджер добавил в предложение или в журнал.
-// Состояние кнопок — у каждого варианта своё.
+// Состояние кнопок — у каждого фото своё.
 type Step = "no" | "saving" | "yes";
 const offeredBy = ref<Record<string, Step>>({});
 const journaledBy = ref<Record<string, Step>>({});
 const offered = computed<Step>(() => (result.value && offeredBy.value[result.value]) || "no");
 const journaled = computed<Step>(() => (result.value && journaledBy.value[result.value]) || "no");
 async function addToOffer() {
-  const image = result.value!;
+  const { image, accessories: used } = shot.value as Required<Shot>;
   offeredBy.value[image] = "saving";
   try {
     const { key } = await uploadDraftPhoto(await (await fetch(image)).blob());
@@ -200,7 +263,7 @@ async function addToOffer() {
 }
 
 // Журнал ИИ-фото — окно по кнопке у «Что сделать»: сохраняют кнопкой «В журнал», видят все.
-// «Показать» — фото справа (скачать, в предложение), «Повторить» — описание и картинки с сайта в форму.
+// «Показать» — фото в результат (скачать, в предложение), «Повторить» — описание и картинки с сайта в открытый вариант.
 const journalOpen = ref(false);
 const journal = ref<JournalItem[]>([]);
 const journalMore = ref(false);
@@ -219,11 +282,11 @@ async function loadJournal(before?: string) {
 }
 onMounted(() => loadJournal());
 async function saveToJournal() {
-  const image = result.value!;
+  const { image, prompt: text, accessories: used } = shot.value as Required<Shot>;
   journaledBy.value[image] = "saving";
   try {
     const { key } = await uploadDraftPhoto(await (await fetch(image)).blob(), undefined, "journal");
-    journal.value.unshift(await addJournal({ fileKey: key, prompt: usedPrompt, accessories: used }));
+    journal.value.unshift(await addJournal({ fileKey: key, prompt: text, accessories: used }));
     journaledBy.value[image] = "yes";
     toast.success(tr("Фото сохранено в журнал"));
   } catch (error) {
@@ -233,10 +296,8 @@ async function saveToJournal() {
 }
 function showFromJournal(item: JournalItem) {
   journalOpen.value = false;
-  results.value = [item.url];
-  result.value = item.url;
-  used = [...item.accessories];
-  usedPrompt = item.prompt;
+  shots.value = [{ label: tr("Журнал"), prompt: item.prompt, accessories: [...item.accessories], status: "done", image: item.url }];
+  shown.value = 0;
   journaledBy.value = { [item.url]: "yes" };
   offeredBy.value = {};
   pair.value?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -267,56 +328,164 @@ const download = async () =>
 </script>
 
 <template>
-  <div class="touch-ui flex flex-col gap-5">
-    <!-- Результат наверху: до первой генерации — компактно, потом во всю высоту -->
-    <div ref="pair" class="flex scroll-mt-4 flex-col gap-2">
-      <div class="grid grid-cols-2 gap-3 text-sm">
-        <figure class="flex flex-col gap-2">
-          <figcaption>{{ $t("Пример") }}</figcaption>
-          <div class="bg-muted/40 grid place-items-center overflow-hidden rounded-xl" :class="big ? 'h-[45vh]' : 'h-40'">
-            <img v-if="example" :src="example" :alt="$t('Макет памятника')" class="size-full min-h-0 object-contain" />
-          </div>
-        </figure>
-        <figure class="flex flex-col gap-2">
-          <figcaption>{{ $t("ИИ-фото") }}</figcaption>
-          <div class="bg-muted/40 grid place-items-center overflow-hidden rounded-xl" :class="big ? 'h-[45vh]' : 'h-40'">
-            <img
-              v-if="result"
-              :src="result"
-              :alt="$t('Визуализация памятника на кладбище')"
-              class="size-full min-h-0 cursor-zoom-in object-contain"
-              @click="fullscreen = true"
-            />
-            <p v-else class="text-muted-foreground flex flex-col items-center gap-2 p-3 text-center text-xs">
-              <Loader2 v-if="running" class="size-6 animate-spin" />
-              {{ running ? (count > 1 ? $t("Рисуем {0} варианта, обычно 1–2 минуты", [count]) : $t("Обычно до минуты")) : $t("Здесь появится фото") }}
-            </p>
-          </div>
-        </figure>
+  <div class="touch-ui flex flex-col gap-4">
+    <!-- Результат и кнопки: в конструкторе на широком экране — в правой колонке, иначе — наверху -->
+    <Teleport :to="resultTo ?? 'body'" :disabled="!resultTo" defer>
+      <div ref="pair" class="flex scroll-mt-4 flex-col gap-2 text-sm">
+        <div class="grid gap-3" :class="resultTo ? 'grid-cols-1' : 'grid-cols-2'">
+          <figure v-if="!resultTo" class="flex flex-col gap-2">
+            <figcaption>{{ $t("Пример") }}</figcaption>
+            <div class="bg-muted/40 grid place-items-center overflow-hidden rounded-xl" :class="big ? 'h-[45vh]' : 'h-40'">
+              <img v-if="example" :src="example" :alt="$t('Макет памятника')" class="size-full min-h-0 object-contain" />
+            </div>
+          </figure>
+          <figure class="flex flex-col gap-2">
+            <figcaption>{{ $t("ИИ-фото") }}<span v-if="shot && shots.length > 1" class="text-muted-foreground"> · {{ shot.label }}</span></figcaption>
+            <div
+              class="bg-muted/40 grid place-items-center overflow-hidden rounded-xl"
+              :class="resultTo ? 'aspect-[2/3]' : big ? 'h-[45vh]' : 'h-40'"
+            >
+              <img
+                v-if="result"
+                :src="result"
+                :alt="$t('Визуализация памятника на кладбище')"
+                class="size-full min-h-0 cursor-zoom-in object-contain"
+                @click="fullscreen = true"
+              />
+              <p v-else class="text-muted-foreground flex flex-col items-center gap-2 p-3 text-center text-xs">
+                <Loader2 v-if="shot?.status === 'pending'" class="size-6 animate-spin" />
+                {{
+                  shot?.status === "pending"
+                    ? $t("Обычно до минуты")
+                    : shot?.status === "error"
+                      ? $t("Не удалось сгенерировать")
+                      : $t("Здесь появится фото")
+                }}
+              </p>
+            </div>
+          </figure>
+        </div>
+        <div v-if="shots.length > 1" class="flex flex-wrap justify-end gap-1.5" role="radiogroup" :aria-label="$t('Варианты')">
+          <button
+            v-for="(s, i) in shots"
+            :key="i"
+            type="button"
+            role="radio"
+            :aria-checked="shown === i"
+            :aria-label="s.label"
+            class="bg-muted/40 relative grid size-16 place-items-center overflow-hidden rounded-lg border-2 transition-colors"
+            :class="shown === i ? 'border-primary' : 'border-transparent'"
+            @click="shown = i"
+          >
+            <img v-if="s.status === 'done'" :src="s.image" alt="" class="size-full object-cover" />
+            <Loader2 v-else-if="s.status === 'pending'" class="size-4 animate-spin" />
+            <X v-else class="text-destructive size-4" />
+            <span class="bg-background/80 absolute bottom-0.5 left-0.5 rounded px-1 text-[10px] leading-4">{{ s.label }}</span>
+          </button>
+        </div>
+
+        <!-- Кнопки: в колонке настроек прилипают к низу, пока прокручивают -->
+        <div class="flex flex-wrap gap-2 py-3" :class="!resultTo && 'bg-popover sticky bottom-0 z-10 border-t'">
+          <Button class="flex-auto" :variant="result ? 'outline' : 'default'" :disabled="running" @click="generate">
+            <Loader2 v-if="running" class="animate-spin" /><MagicStick v-else />
+            {{
+              running
+                ? $t("Генерируем… {0} с", [seconds])
+                : variants.length > 1
+                  ? $t("Сгенерировать вариантов: {0}", [variants.length])
+                  : result
+                    ? $t("Сгенерировать ещё раз")
+                    : $t("Сгенерировать")
+            }}
+          </Button>
+          <template v-if="result">
+            <Button variant="outline" size="icon" :aria-label="$t('На весь экран')" :title="$t('На весь экран')" @click="fullscreen = true"><FullScreen /></Button>
+            <Button variant="outline" size="icon" :aria-label="$t('Скачать PNG')" :title="$t('Скачать PNG')" @click="download"><FileDown /></Button>
+            <Button variant="outline" :disabled="journaled !== 'no'" @click="saveToJournal">
+              <Loader2 v-if="journaled === 'saving'" class="animate-spin" /><Check v-else-if="journaled === 'yes'" /><BookmarkCircle v-else />
+              {{ journaled === "yes" ? $t("В журнале") : $t("В журнал") }}
+            </Button>
+            <Button v-if="offered === 'yes'" class="flex-auto" @click="emit('close')"><ChevronLeft />{{ $t("Вернуться к просчёту") }}</Button>
+            <Button v-else-if="props.preOrderId" class="flex-auto" :disabled="offered === 'saving'" @click="addToOffer">
+              <Loader2 v-if="offered === 'saving'" class="animate-spin" /><LinkIcon v-else />
+              {{ $t("Добавить в предложение") }}
+            </Button>
+          </template>
+        </div>
       </div>
-      <div v-if="results.length > 1" class="flex flex-wrap justify-end gap-1.5" role="radiogroup" :aria-label="$t('Варианты')">
+    </Teleport>
+
+    <!-- Варианты: у каждого своё описание и свой набор картинок с сайта -->
+    <div class="flex flex-wrap items-center gap-1.5 text-sm" role="tablist" :aria-label="$t('Варианты')">
+      <span
+        v-for="(v, i) in variants"
+        :key="i"
+        class="flex items-center rounded-lg text-xs transition-colors"
+        :class="active === i ? 'bg-primary text-primary-foreground' : 'bg-muted/60 hover:bg-muted'"
+      >
         <button
-          v-for="(image, i) in results"
-          :key="i"
           type="button"
-          role="radio"
-          :aria-checked="result === image"
-          :aria-label="$t('Вариант {0}', [i + 1])"
-          class="bg-muted/40 size-16 overflow-hidden rounded-lg border-2 transition-colors"
-          :class="result === image ? 'border-primary' : 'border-transparent'"
-          @click="result = image"
+          role="tab"
+          :aria-selected="active === i"
+          class="py-1.5 pl-2.5"
+          :class="variants.length > 1 && active === i ? 'pr-1' : 'pr-2.5'"
+          :title="v.prompt || $t('Без описания')"
+          @click="active = i"
         >
-          <img :src="image" alt="" class="size-full object-cover" />
+          {{ variantLabel(i) }}<span v-if="v.accessories.length" class="opacity-70"> · {{ v.accessories.length }}</span>
         </button>
-      </div>
+        <button
+          v-if="variants.length > 1 && active === i"
+          type="button"
+          class="grid place-items-center py-1 pr-1.5"
+          :aria-label="$t('Удалить вариант {0}', [variantLabel(i)])"
+          @click="removeVariant(i)"
+        >
+          <X class="size-3.5" />
+        </button>
+      </span>
+      <Button
+        v-if="variants.length < MAX_VARIANTS"
+        variant="ghost"
+        size="sm"
+        class="h-7 px-2 text-xs"
+        :title="$t('Копия открытого варианта — поменяйте описание или набор')"
+        @click="addVariant"
+      >
+        <Plus />{{ $t("Вариант") }}
+      </Button>
     </div>
 
     <div ref="promptField" class="flex scroll-mt-4 flex-col gap-2 text-sm">
-      <div class="flex items-center justify-between gap-2">
-        <label for="ai-prompt">{{ $t("Что сделать") }}</label>
-        <Button variant="outline" size="sm" class="h-8" @click="journalOpen = true">
-          <History />{{ $t("Журнал") }}<span v-if="journal.length" class="text-muted-foreground">{{ journal.length }}{{ journalMore ? "+" : "" }}</span>
-        </Button>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <label for="ai-prompt" class="whitespace-nowrap">{{ $t("Что сделать") }}</label>
+        <div class="flex gap-1.5">
+          <DropdownMenu>
+            <DropdownMenuTrigger as-child>
+              <Button variant="outline" size="sm" class="h-8" :disabled="promptsLoading">{{ $t("Шаблоны") }}<ChevronDown /></Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" class="max-w-72">
+              <DropdownMenuItem v-for="p in templates" :key="p.id" class="justify-between gap-2" :title="p.text" @select="prompt = p.text">
+                <span class="truncate">{{ p.title }}</span>
+                <button
+                  v-if="p.mine"
+                  type="button"
+                  class="text-muted-foreground hover:text-destructive -my-1 grid place-items-center p-1"
+                  :aria-label="$t('Удалить {0} {1}', [$t('шаблон'), p.title])"
+                  @click.stop="forget(p)"
+                  @pointerdown.stop
+                >
+                  <Trash2 class="size-3.5" />
+                </button>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator v-if="templates.length" />
+              <DropdownMenuItem @select="newTemplate = { title: '', text: prompt }"><Plus />{{ $t("Новый шаблон") }}</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <Button variant="outline" size="sm" class="h-8" @click="journalOpen = true">
+            <History />{{ $t("Журнал") }}<span v-if="journal.length" class="text-muted-foreground">{{ journal.length }}{{ journalMore ? "+" : "" }}</span>
+          </Button>
+        </div>
       </div>
       <Textarea
         id="ai-prompt"
@@ -325,45 +494,6 @@ const download = async () =>
         rows="3"
         :placeholder="$t('Например: плитка вокруг, цветник с белыми цветами, лавка справа')"
       />
-    </div>
-
-    <section class="flex flex-col gap-2 text-sm">
-      <div class="flex items-center justify-between gap-2">
-        {{ $t("Шаблоны") }}
-        <Button
-          v-if="!newTemplate"
-          variant="ghost"
-          size="sm"
-          class="h-7 px-2 text-xs"
-          @click="newTemplate = { title: '', text: prompt }"
-        >
-          <Plus />{{ $t("Новый шаблон") }}
-        </Button>
-      </div>
-      <Skeleton v-if="promptsLoading" class="h-7 w-2/3" />
-      <p v-else-if="!templates.length && !newTemplate" class="text-muted-foreground text-xs">
-        {{ $t("Готовое описание целиком: клик заменяет текст в поле «Что сделать».") }}
-      </p>
-      <div v-if="templates.length" class="flex flex-wrap gap-1.5">
-        <span
-          v-for="p in templates"
-          :key="p.id"
-          class="bg-primary/15 hover:bg-primary/25 flex max-w-full items-center rounded-lg text-xs transition-colors"
-        >
-          <button type="button" class="min-w-0 truncate py-1.5 pl-2.5 font-medium" :class="p.mine ? 'pr-1' : 'pr-2.5'" :title="p.text" @click="prompt = p.text">
-            {{ p.title }}
-          </button>
-          <button
-            v-if="p.mine"
-            type="button"
-            class="text-muted-foreground hover:text-foreground grid place-items-center py-1 pr-1.5"
-            :aria-label="$t('Удалить {0} {1}', [p.title ? $t('шаблон') : $t('фразу'), p.title ?? p.text])"
-            @click="forget(p)"
-          >
-            <X class="size-3.5" />
-          </button>
-        </span>
-      </div>
       <form v-if="newTemplate" class="bg-muted/30 flex flex-col gap-2 rounded-xl p-2.5" @submit.prevent="addTemplate">
         <Input v-model="newTemplate.title" maxlength="60" :placeholder="$t('Название, например «Стандарт»')" autofocus />
         <Textarea v-model="newTemplate.text" maxlength="1000" rows="3" :placeholder="$t('Что сделать: плитка, цветник, лавка…')" />
@@ -372,10 +502,9 @@ const download = async () =>
           <Button type="submit" size="sm" :disabled="!newTemplate.title.trim() || !newTemplate.text.trim()">{{ $t("Сохранить шаблон") }}</Button>
         </div>
       </form>
-    </section>
+    </div>
 
-    <section class="flex flex-col gap-2 text-sm">
-      {{ $t("Быстрые фразы") }}
+    <Fold v-model:open="open.phrases" :title="$t('Быстрые фразы')" :hint="phrases.length ? String(phrases.length) : ''">
       <Skeleton v-if="promptsLoading" class="h-7 w-full" />
       <div v-else-if="phrases.length" class="flex flex-wrap gap-1.5">
         <span
@@ -390,7 +519,7 @@ const download = async () =>
             v-if="p.mine"
             type="button"
             class="text-muted-foreground hover:text-foreground grid place-items-center py-1 pr-1.5"
-            :aria-label="$t('Удалить {0} {1}', [p.title ? $t('шаблон') : $t('фразу'), p.title ?? p.text])"
+            :aria-label="$t('Удалить {0} {1}', [$t('фразу'), p.text])"
             @click="forget(p)"
           >
             <X class="size-3.5" />
@@ -401,11 +530,13 @@ const download = async () =>
         <Input v-model="newPhrase" maxlength="200" :placeholder="$t('Новая фраза, например «без оградки»')" />
         <Button type="submit" variant="outline" :disabled="!newPhrase.trim()">{{ $t("Добавить") }}</Button>
       </form>
-      <p class="text-muted-foreground text-xs">{{ $t("Клик по фразе дописывает её в «Что сделать». Видят все менеджеры.") }}</p>
-    </section>
+    </Fold>
 
-    <div class="flex flex-col gap-2 text-sm">
-      {{ $t("Фото участка (необязательно)") }}
+    <Fold v-model:open="open.site" :title="$t('С сайта')" :hint="accessories.length ? `${accessories.length} / 8` : ''">
+      <AccessoryPicker v-model="accessories" :max="8" landscaping bare />
+    </Fold>
+
+    <Fold v-model:open="open.plot" :title="$t('Фото участка')" :hint="plot ? $t('выбрано') : $t('необязательно')">
       <div v-if="plot" class="bg-muted/40 flex items-center gap-3 rounded-lg p-2">
         <img :src="plotUrl" alt="" class="size-20 shrink-0 rounded-lg object-cover" />
         <div class="flex min-w-0 flex-1 flex-col gap-2">
@@ -425,47 +556,7 @@ const download = async () =>
         <input type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" @change="onPlotInput" />
         {{ $t("Выбрать фото — без него GPT нарисует аккуратное кладбище") }}
       </label>
-    </div>
-
-    <AccessoryPicker v-model="accessories" :max="8" landscaping />
-
-    <p class="text-muted-foreground text-xs">{{ $t("Всегда: кладбище, ясная погода, чистое голубое небо.") }}</p>
-
-    <!-- Кнопки всегда на виду, пока прокручивают настройки -->
-    <div class="bg-popover sticky bottom-0 z-10 flex flex-wrap gap-2 border-t py-3">
-      <div class="bg-muted flex items-center rounded-lg p-0.5" role="radiogroup" :aria-label="$t('Сколько вариантов')" :title="$t('Сколько вариантов')">
-        <button
-          v-for="n in COUNTS"
-          :key="n"
-          type="button"
-          role="radio"
-          :aria-checked="count === n"
-          :disabled="running"
-          class="h-8 min-w-8 rounded-md px-2 text-sm tabular-nums transition-colors"
-          :class="count === n ? 'bg-background shadow-sm' : 'text-muted-foreground hover:text-foreground'"
-          @click="count = n"
-        >
-          {{ n }}
-        </button>
-      </div>
-      <Button class="flex-auto" :variant="result ? 'outline' : 'default'" :disabled="running" @click="generate">
-        <Loader2 v-if="running" class="animate-spin" /><MagicStick v-else />
-        {{ running ? $t("Генерируем… {0} с", [seconds]) : result ? $t("Сгенерировать ещё раз") : $t("Сгенерировать") }}
-      </Button>
-      <template v-if="result">
-        <Button variant="outline" size="icon" :aria-label="$t('На весь экран')" :title="$t('На весь экран')" @click="fullscreen = true"><FullScreen /></Button>
-        <Button variant="outline" size="icon" :aria-label="$t('Скачать PNG')" :title="$t('Скачать PNG')" @click="download"><FileDown /></Button>
-        <Button variant="outline" :disabled="journaled !== 'no'" @click="saveToJournal">
-          <Loader2 v-if="journaled === 'saving'" class="animate-spin" /><Check v-else-if="journaled === 'yes'" /><BookmarkCircle v-else />
-          {{ journaled === "yes" ? $t("В журнале") : $t("В журнал") }}
-        </Button>
-        <Button v-if="offered === 'yes'" class="flex-auto" @click="emit('close')"><ChevronLeft />{{ $t("Вернуться к просчёту") }}</Button>
-        <Button v-else-if="props.preOrderId" class="flex-auto" :disabled="offered === 'saving'" @click="addToOffer">
-          <Loader2 v-if="offered === 'saving'" class="animate-spin" /><LinkIcon v-else />
-          {{ $t("Добавить в предложение") }}
-        </Button>
-      </template>
-    </div>
+    </Fold>
 
     <Dialog v-model:open="journalOpen">
       <DialogContent class="max-h-[85vh] overflow-y-auto sm:max-w-2xl">

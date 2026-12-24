@@ -8,7 +8,8 @@ import { tr } from "@/i18n";
 
 // Картинки с сайта миниатюрами: аксессуары для ИИ-фото и предложения клиенту.
 // landscaping — ещё подкатегории «Благоустрою» (плиты, ограды, майданчики), только для ИИ-фото.
-const props = defineProps<{ max: number; disabled?: boolean; landscaping?: boolean }>();
+// bare — без своего заголовка (заголовок у свёрнутого блока вокруг).
+const props = defineProps<{ max: number; disabled?: boolean; landscaping?: boolean; bare?: boolean }>();
 const picked = defineModel<SiteAccessory[]>({ required: true });
 
 const tabs = ref([{ key: "accessories", label: tr("Аксессуары") }]);
@@ -50,7 +51,7 @@ function toggle(a: SiteAccessory) {
 
 <template>
   <div v-if="loading || items.length || tabs.length > 1" class="@container flex flex-col gap-2 text-sm">
-    <span>{{ landscaping ? $t("С сайта") : $t("Аксессуары") }} {{ picked.length ? `· ${picked.length} / ${max}` : "" }}</span>
+    <span v-if="!bare">{{ landscaping ? $t("С сайта") : $t("Аксессуары") }} {{ picked.length ? `· ${picked.length} / ${max}` : "" }}</span>
     <div v-if="tabs.length > 1" class="flex flex-wrap gap-1.5" role="tablist">
       <button
         v-for="t in tabs"

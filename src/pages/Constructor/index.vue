@@ -34,6 +34,7 @@ import {
   ZoomReset,
 } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -92,6 +93,8 @@ const section = ref<"variants" | "photo" | "resources" | "drafts" | "visual">("v
 const wide = useMediaQuery("(min-width: 1280px)");
 const listOpen = ref(true);
 const m = ref<Mockup | null>(null);
+// ИИ-фото на широком экране: результат и кнопки — в правой колонке вместо свойств, настройки — слева.
+const aiAside = computed(() => wide.value && section.value === "visual" && !!m.value);
 const product = ref<SiteProduct | null>(null);
 
 // Сменили памятник — надписи и фото переезжают на новый (по доле высоты): так удобно сравнить варианты.
@@ -1111,7 +1114,7 @@ const chip = (active: boolean, small = false) => [
         </template>
 
         <template v-else-if="section === 'visual'">
-          <MockupVisualize v-if="m" :mockup="m" :pre-order-id="preOrderId" :variant="variant" />
+          <MockupVisualize v-if="m" :mockup="m" :pre-order-id="preOrderId" :variant="variant" :result-to="aiAside ? '#ai-photo-result' : undefined" />
           <p v-else class="text-muted-foreground text-xs">{{ $t("Сначала выберите памятник.") }}</p>
         </template>
 
@@ -1605,6 +1608,8 @@ const chip = (active: boolean, small = false) => [
     <aside
       class="glass flex min-h-0 flex-col gap-3 overflow-y-auto rounded-2xl p-3 text-sm before:inset-0"
     >
+      <div v-show="aiAside" id="ai-photo-result" />
+      <template v-if="!aiAside">
       <template v-if="selectedText">
         <h2 class="font-medium">{{ $t("Надпись") }}</h2>
         <Textarea v-model="selectedText.text" rows="3" :aria-label="$t('Текст')" />
@@ -1816,18 +1821,14 @@ const chip = (active: boolean, small = false) => [
         <p v-if="!m.texts.length" class="text-muted-foreground text-xs">
           {{ $t("Надписей нет. Добавьте кнопкой «Надпись».") }}
         </p>
-        <h2 class="mt-2 font-medium">{{ $t("Шаблоны надписей") }}</h2>
-        <div class="flex flex-wrap gap-1">
-          <button
-            v-for="t in TEXT_TEMPLATES"
-            :key="t"
-            type="button"
-            class="hover:border-foreground/30 rounded-full border px-2.5 py-1 text-left text-xs"
-            @click="addTemplate(t)"
-          >
-            {{ t }}
-          </button>
-        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger as-child>
+            <Button variant="outline" size="sm" class="mt-2 justify-between">{{ $t("Шаблоны надписей") }}<ChevronDown /></Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" class="max-w-72">
+            <DropdownMenuItem v-for="t in TEXT_TEMPLATES" :key="t" @select="addTemplate(t)">{{ t }}</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
         <p class="text-muted-foreground mt-auto text-xs">
           {{ $t("Выберите надпись или фото на макете, чтобы изменить.") }}
         </p>
@@ -1843,6 +1844,7 @@ const chip = (active: boolean, small = false) => [
           selected.kind === "photo" ? $t("Удалить фото") : $t("Убрать с макета")
         }}</Button
       >
+      </template>
     </aside>
   </div>
 </template>

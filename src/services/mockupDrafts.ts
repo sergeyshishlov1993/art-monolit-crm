@@ -59,6 +59,7 @@ export const deleteDraftPhoto = (key: string) =>
 export interface SiteAccessory {
   name: string;
   url: string;
+  group?: "landscaping"; // плиты, ограды, майданчики — GPT кладёт их на участок
 }
 export interface VisualizeRequest {
   mockupKey: string;

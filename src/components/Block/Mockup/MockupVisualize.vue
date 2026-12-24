@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, useTemplateRef, watch } from "vue";
 import { toast } from "vue-sonner";
-import { BookmarkCircle, Check, ChevronLeft, FileDown, FullScreen, History, LinkIcon, Loader2, MagicStick, Plus, RefreshCw, Trash2, X } from "@/lib/icons";
+import { BookmarkCircle, Check, ChevronLeft, Eye, FileDown, FullScreen, History, LinkIcon, Loader2, MagicStick, Plus, RefreshCw, Trash2, X } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import DialogHead from "@/components/base/DialogHead.vue";
 import AccessoryPicker from "./AccessoryPicker.vue";
 import {
   addJournal,
@@ -183,8 +184,9 @@ async function addToOffer() {
   }
 }
 
-// Журнал ИИ-фото: сохраняют кнопкой, видят все. Клик по фото — показать его справа (скачать, в предложение),
-// «Повторить» — подставить описание и аксессуары в форму.
+// Журнал ИИ-фото — окно по кнопке у «Что сделать»: сохраняют кнопкой «В журнал», видят все.
+// «Показать» — фото справа (скачать, в предложение), «Повторить» — описание и картинки с сайта в форму.
+const journalOpen = ref(false);
 const journal = ref<JournalItem[]>([]);
 const journalMore = ref(false);
 const journalLoading = ref(true);
@@ -215,6 +217,7 @@ async function saveToJournal() {
   }
 }
 function showFromJournal(item: JournalItem) {
+  journalOpen.value = false;
   result.value = item.url;
   used = [...item.accessories];
   usedPrompt = item.prompt;
@@ -223,6 +226,7 @@ function showFromJournal(item: JournalItem) {
   pair.value?.scrollIntoView({ behavior: "smooth", block: "end" });
 }
 function repeatFromJournal(item: JournalItem) {
+  journalOpen.value = false;
   prompt.value = item.prompt;
   accessories.value = [...item.accessories];
   promptField.value?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -248,15 +252,21 @@ const download = async () =>
 
 <template>
   <div class="touch-ui flex flex-col gap-5">
-    <label ref="promptField" class="flex scroll-mt-4 flex-col gap-2 text-sm">
-      {{ $t("Что сделать") }}
+    <div ref="promptField" class="flex scroll-mt-4 flex-col gap-2 text-sm">
+      <div class="flex items-center justify-between gap-2">
+        <label for="ai-prompt">{{ $t("Что сделать") }}</label>
+        <Button variant="outline" size="sm" class="h-8" @click="journalOpen = true">
+          <History />{{ $t("Журнал") }}<span v-if="journal.length" class="text-muted-foreground">{{ journal.length }}{{ journalMore ? "+" : "" }}</span>
+        </Button>
+      </div>
       <Textarea
+        id="ai-prompt"
         v-model="prompt"
         maxlength="1000"
         rows="3"
         :placeholder="$t('Например: плитка вокруг, цветник с белыми цветами, лавка справа')"
       />
-    </label>
+    </div>
 
     <section class="flex flex-col gap-2 text-sm">
       <div class="flex items-center justify-between gap-2">
@@ -358,7 +368,7 @@ const download = async () =>
       </label>
     </div>
 
-    <AccessoryPicker v-model="accessories" :max="8" />
+    <AccessoryPicker v-model="accessories" :max="8" landscaping />
 
     <p class="text-muted-foreground text-xs">{{ $t("Всегда: кладбище, ясная погода, чистое голубое небо.") }}</p>
 
@@ -387,49 +397,6 @@ const download = async () =>
       </figure>
     </div>
 
-    <section class="flex flex-col gap-2 text-sm">
-      <span class="flex items-center gap-1.5"><History class="size-4" />{{ $t("Журнал") }}</span>
-      <p v-if="!journalLoading && !journal.length" class="text-muted-foreground text-xs">
-        {{ $t("Удачное фото сохраните кнопкой «В журнал»: его увидят все, описание можно повторить. Хранится 90 дней.") }}
-      </p>
-      <ul v-if="journal.length" class="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        <li v-for="item in journal" :key="item.id" class="bg-muted/40 flex min-w-0 flex-col overflow-hidden rounded-xl">
-          <button type="button" class="relative" :aria-label="$t('Показать фото из журнала')" @click="showFromJournal(item)">
-            <img :src="item.url" alt="" loading="lazy" class="aspect-square w-full object-cover" />
-          </button>
-          <div class="flex flex-1 flex-col gap-1.5 p-2">
-            <p class="line-clamp-2 text-xs" :title="item.prompt">{{ item.prompt || $t("Без описания") }}</p>
-            <p class="text-muted-foreground truncate text-[11px]">{{ [item.author, journalDate(item.createdAt)].filter(Boolean).join(" · ") }}</p>
-            <div class="mt-auto flex gap-1">
-              <Button variant="outline" size="sm" class="h-7 flex-1 px-2 text-xs" @click="repeatFromJournal(item)">
-                <RefreshCw />{{ $t("Повторить") }}
-              </Button>
-              <Button
-                v-if="item.mine"
-                variant="ghost"
-                size="icon"
-                class="text-muted-foreground hover:text-destructive size-7"
-                :aria-label="$t('Удалить из журнала')"
-                @click="forgetJournal(item)"
-              >
-                <Trash2 />
-              </Button>
-            </div>
-          </div>
-        </li>
-      </ul>
-      <Skeleton v-if="journalLoading" class="h-24 w-full" />
-      <Button
-        v-else-if="journalMore"
-        variant="ghost"
-        size="sm"
-        class="self-center"
-        @click="loadJournal(journal.at(-1)?.createdAt)"
-      >
-        {{ $t("Показать ещё") }}
-      </Button>
-    </section>
-
     <!-- Кнопки всегда на виду, пока прокручивают настройки -->
     <div class="bg-popover sticky bottom-0 z-10 flex flex-wrap gap-2 border-t py-3">
       <Button class="flex-auto" :variant="result ? 'outline' : 'default'" :disabled="running" @click="generate">
@@ -450,6 +417,47 @@ const download = async () =>
         </Button>
       </template>
     </div>
+
+    <Dialog v-model:open="journalOpen">
+      <DialogContent class="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
+        <DialogHead :icon="History" :title="$t('Журнал ИИ-фото')" />
+        <p v-if="!journalLoading && !journal.length" class="text-muted-foreground text-sm">
+          {{ $t("Удачное фото сохраните кнопкой «В журнал»: его увидят все, описание можно повторить. Хранится 90 дней.") }}
+        </p>
+        <ul v-if="journal.length" class="flex flex-col divide-y">
+          <li v-for="item in journal" :key="item.id" class="flex flex-wrap items-center gap-3 py-2.5">
+            <button type="button" class="shrink-0" :aria-label="$t('Показать фото из журнала')" @click="showFromJournal(item)">
+              <img :src="item.url" alt="" loading="lazy" class="bg-muted/40 size-16 rounded-lg object-cover" />
+            </button>
+            <div class="flex min-w-0 flex-1 basis-48 flex-col gap-0.5">
+              <p class="line-clamp-2 text-sm" :title="item.prompt">{{ item.prompt || $t("Без описания") }}</p>
+              <p class="text-muted-foreground truncate text-xs">
+                {{ [item.author, journalDate(item.createdAt), item.accessories.length ? $t("с сайта: {0}", [item.accessories.length]) : ""].filter(Boolean).join(" · ") }}
+              </p>
+            </div>
+            <div class="ml-auto flex shrink-0 gap-1">
+              <Button variant="outline" size="sm" @click="showFromJournal(item)"><Eye />{{ $t("Показать") }}</Button>
+              <Button variant="outline" size="sm" @click="repeatFromJournal(item)"><RefreshCw />{{ $t("Повторить") }}</Button>
+              <Button
+                v-if="item.mine"
+                variant="ghost"
+                size="icon"
+                class="text-muted-foreground hover:text-destructive size-8"
+                :aria-label="$t('Удалить из журнала')"
+                @click="forgetJournal(item)"
+              >
+                <Trash2 />
+              </Button>
+              <span v-else class="size-8" aria-hidden="true" />
+            </div>
+          </li>
+        </ul>
+        <Skeleton v-if="journalLoading" class="h-16 w-full" />
+        <Button v-else-if="journalMore" variant="ghost" size="sm" class="self-center" @click="loadJournal(journal.at(-1)?.createdAt)">
+          {{ $t("Показать ещё") }}
+        </Button>
+      </DialogContent>
+    </Dialog>
 
     <Dialog v-model:open="fullscreen">
       <DialogContent

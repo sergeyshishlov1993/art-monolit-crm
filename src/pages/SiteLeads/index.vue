@@ -33,7 +33,7 @@
         :pagination="pagination"
         @reset="onReset"
         @select="(row) => (selected = selected?.id === row.id ? null : row)"
-        @page="(p) => load(p)"
+        @page="(p, perPage) => load(p, perPage)"
       >
         <template #cell="{ row, col }">
           <template v-if="col.name === 'number'">
@@ -126,18 +126,19 @@ const columns = computed<ListColumn[]>(() => {
   return inlinePanel.value && selected.value ? all.filter((col) => compactColumns.includes(col.name)) : all;
 });
 
-async function load(page = pagination.value.page) {
+async function load(page = pagination.value.page, perPage = pagination.value.rowsPerPage) {
   loading.value = true;
   try {
     const { data } = await axios.get<{ items: SiteLeadRow[]; total: number; page: number }>(`${ApiUrl}/site-leads`, {
       params: {
         page,
+        limit: perPage,
         ...(status.value !== "ALL" && { status: status.value }),
         ...(search.value.trim() && { search: search.value.trim() }),
       },
     });
     rows.value = data.items;
-    pagination.value = { ...pagination.value, page: data.page, rowsNumber: data.total };
+    pagination.value = { page: data.page, rowsPerPage: perPage, rowsNumber: data.total };
     // открытая заявка остаётся открытой, если она есть на новой странице
     if (selected.value) selected.value = data.items.find((r) => r.id === selected.value?.id) ?? null;
   } catch (error) {

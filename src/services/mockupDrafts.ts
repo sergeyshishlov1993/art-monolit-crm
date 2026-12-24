@@ -38,12 +38,12 @@ export const deleteDraft = (id: string) =>
   axios.delete(`${url}/${id}`, { validateStatus: (status) => status < 300 || status === 404 });
 
 // Фото черновика — в хранилище, в черновике только ссылка.
-// resource — картинка в общий список: с фото и черновиками она не удаляется.
-export async function uploadDraftPhoto(file: Blob, onProgress?: (share: number) => void, resource = false) {
+// folder: resources — картинка в общий список, journal — ИИ-фото в журнал; с фото и черновиками они не удаляются.
+export async function uploadDraftPhoto(file: Blob, onProgress?: (share: number) => void, folder: "" | "resources" | "journal" = "") {
   const ext = file.type.split("/")[1]?.replace("jpeg", "jpg") || "jpg";
   const { data } = await axios.post<{ presignedUrl: string; fileUrl: string; fileKey: string }>(
     `${url}/upload-url`,
-    { fileName: `photo.${ext}`, resource },
+    { fileName: `photo.${ext}`, resource: folder === "resources", journal: folder === "journal" },
   );
   await axios.put(data.presignedUrl, file, {
     headers: { "Content-Type": file.type },
@@ -101,3 +101,19 @@ export const fetchResources = async (kind: ResourceKind) =>
 export const addResource = async (body: { kind: ResourceKind; fileKey: string; name: string }) =>
   (await axios.post<{ resource: MockupResource }>(`${url}/resources`, body)).data.resource;
 export const deleteResource = (id: string) => axios.delete(`${url}/resources/${id}`);
+
+// Журнал ИИ-фото: удачное фото менеджер сохраняет кнопкой, видят все; удалить может автор или владелец (mine). Хранится 90 дней.
+export interface JournalItem {
+  id: string;
+  prompt: string;
+  accessories: SiteAccessory[];
+  url: string;
+  author: string | null;
+  createdAt: string;
+  mine: boolean;
+}
+export const fetchJournal = async (before?: string) =>
+  (await axios.get<{ items: JournalItem[]; more: boolean }>(`${url}/journal`, { params: before ? { before } : {} })).data;
+export const addJournal = async (body: { fileKey: string; prompt: string; accessories: SiteAccessory[] }) =>
+  (await axios.post<{ item: JournalItem }>(`${url}/journal`, body)).data.item;
+export const deleteJournal = (id: string) => axios.delete(`${url}/journal/${id}`);

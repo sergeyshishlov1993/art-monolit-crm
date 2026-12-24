@@ -58,7 +58,7 @@ async function upload(file: File) {
   const local = URL.createObjectURL(file);
   try {
     await loadImage(local); // битый файл в общий список не пускаем
-    const { key } = await uploadDraftPhoto(file, undefined, true);
+    const { key } = await uploadDraftPhoto(file, undefined, "resources");
     const added = await addResource({ kind: props.kind, fileKey: key, name: file.name.replace(/\.[^.]+$/, "") || file.name });
     list.value.unshift(added);
     return added;

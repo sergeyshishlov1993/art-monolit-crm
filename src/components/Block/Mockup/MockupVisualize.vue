@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, useTemplateRef, watch } from "vue";
 import { toast } from "vue-sonner";
-import { ChevronLeft, FileDown, FullScreen, LinkIcon, Loader2, MagicStick, Plus, RefreshCw, Trash2, X } from "@/lib/icons";
+import { BookmarkCircle, Check, ChevronLeft, FileDown, FullScreen, History, LinkIcon, Loader2, MagicStick, Plus, RefreshCw, Trash2, X } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
@@ -9,20 +9,23 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import AccessoryPicker from "./AccessoryPicker.vue";
 import {
+  addJournal,
+  deleteJournal,
   deletePrompt,
+  fetchJournal,
   fetchPrompts,
   fetchVisualization,
   savePrompt,
   startVisualization,
   uploadDraftPhoto,
 } from "@/services/mockupDrafts";
-import type { QuickPrompt, SiteAccessory } from "@/services/mockupDrafts";
+import type { JournalItem, QuickPrompt, SiteAccessory } from "@/services/mockupDrafts";
 import { addOfferPhoto } from "@/services/offers";
 import type { OfferState } from "@/services/offers";
 import { confirmDelete } from "@/services/confirm";
 import { downloadBlob, renderMockupImage } from "@/utils/mockup";
 import type { Mockup } from "@/utils/mockup";
-import { tr, trData } from "@/i18n";
+import { dateLocale, tr, trData } from "@/i18n";
 
 // Визуализация памятника на кладбище через GPT — картинка для показа клиенту, не макет.
 // Уходят: картинка макета, фото участка (если есть), выбранные аксессуары с сайта и пожелания.
@@ -31,6 +34,7 @@ const props = defineProps<{ mockup: Mockup; preOrderId?: string | null; variant?
 const emit = defineEmits<{ offered: [photos: OfferState["photos"]]; close: [] }>();
 
 const prompt = ref("");
+const promptField = useTemplateRef<HTMLElement>("promptField");
 const plot = ref<File | null>(null);
 const accessories = ref<SiteAccessory[]>([]);
 
@@ -124,10 +128,13 @@ onUnmounted(() => {
 
 const pair = useTemplateRef<HTMLElement>("pair");
 let used: SiteAccessory[] = []; // аксессуары на готовом фото: выбор могли поменять после генерации
+let usedPrompt = ""; // и описание, с которым оно сделано — для журнала
 async function generate() {
   running.value = true;
   result.value = null;
   offered.value = "no";
+  journaled.value = "no";
+  usedPrompt = prompt.value.trim();
   seconds.value = 0;
   timer = setInterval(() => seconds.value++, 1000);
   used = [...accessories.value];
@@ -161,7 +168,7 @@ async function generate() {
   }
 }
 
-// Само ИИ-фото на сервере не хранится — сохраняем только то, что менеджер добавил в предложение.
+// Само ИИ-фото на сервере не хранится — сохраняем только то, что менеджер добавил в предложение или в журнал.
 const offered = ref<"no" | "saving" | "yes">("no");
 async function addToOffer() {
   offered.value = "saving";
@@ -176,6 +183,62 @@ async function addToOffer() {
   }
 }
 
+// Журнал ИИ-фото: сохраняют кнопкой, видят все. Клик по фото — показать его справа (скачать, в предложение),
+// «Повторить» — подставить описание и аксессуары в форму.
+const journal = ref<JournalItem[]>([]);
+const journalMore = ref(false);
+const journalLoading = ref(true);
+const journaled = ref<"no" | "saving" | "yes">("no");
+async function loadJournal(before?: string) {
+  journalLoading.value = true;
+  try {
+    const page = await fetchJournal(before);
+    journal.value = before ? [...journal.value, ...page.items] : page.items;
+    journalMore.value = page.more;
+  } catch (error) {
+    console.error("Ошибка загрузки журнала ИИ-фото:", error);
+  } finally {
+    journalLoading.value = false;
+  }
+}
+onMounted(() => loadJournal());
+async function saveToJournal() {
+  journaled.value = "saving";
+  try {
+    const { key } = await uploadDraftPhoto(await (await fetch(result.value!)).blob(), undefined, "journal");
+    journal.value.unshift(await addJournal({ fileKey: key, prompt: usedPrompt, accessories: used }));
+    journaled.value = "yes";
+    toast.success(tr("Фото сохранено в журнал"));
+  } catch (error) {
+    console.error("Ошибка сохранения в журнал:", error);
+    journaled.value = "no"; // текст ошибки API показывает общий перехватчик axios
+  }
+}
+function showFromJournal(item: JournalItem) {
+  result.value = item.url;
+  used = [...item.accessories];
+  usedPrompt = item.prompt;
+  journaled.value = "yes";
+  offered.value = "no";
+  pair.value?.scrollIntoView({ behavior: "smooth", block: "end" });
+}
+function repeatFromJournal(item: JournalItem) {
+  prompt.value = item.prompt;
+  accessories.value = [...item.accessories];
+  promptField.value?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function forgetJournal(item: JournalItem) {
+  confirmDelete(tr("Удалить фото из журнала для всех?"), async () => {
+    try {
+      await deleteJournal(item.id);
+      journal.value = journal.value.filter((x) => x.id !== item.id);
+    } catch (error) {
+      console.error("Ошибка удаления из журнала:", error);
+    }
+  });
+}
+const journalDate = (iso: string) => new Date(iso).toLocaleDateString(dateLocale);
+
 // Просмотр на весь экран: окно на всю страницу, закрыть — Esc, крестик или клик по фото.
 const fullscreen = ref(false);
 
@@ -185,7 +248,7 @@ const download = async () =>
 
 <template>
   <div class="touch-ui flex flex-col gap-5">
-    <label class="flex flex-col gap-2 text-sm">
+    <label ref="promptField" class="flex scroll-mt-4 flex-col gap-2 text-sm">
       {{ $t("Что сделать") }}
       <Textarea
         v-model="prompt"
@@ -324,6 +387,49 @@ const download = async () =>
       </figure>
     </div>
 
+    <section class="flex flex-col gap-2 text-sm">
+      <span class="flex items-center gap-1.5"><History class="size-4" />{{ $t("Журнал") }}</span>
+      <p v-if="!journalLoading && !journal.length" class="text-muted-foreground text-xs">
+        {{ $t("Удачное фото сохраните кнопкой «В журнал»: его увидят все, описание можно повторить. Хранится 90 дней.") }}
+      </p>
+      <ul v-if="journal.length" class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <li v-for="item in journal" :key="item.id" class="bg-muted/40 flex min-w-0 flex-col overflow-hidden rounded-xl">
+          <button type="button" class="relative" :aria-label="$t('Показать фото из журнала')" @click="showFromJournal(item)">
+            <img :src="item.url" alt="" loading="lazy" class="aspect-square w-full object-cover" />
+          </button>
+          <div class="flex flex-1 flex-col gap-1.5 p-2">
+            <p class="line-clamp-2 text-xs" :title="item.prompt">{{ item.prompt || $t("Без описания") }}</p>
+            <p class="text-muted-foreground truncate text-[11px]">{{ [item.author, journalDate(item.createdAt)].filter(Boolean).join(" · ") }}</p>
+            <div class="mt-auto flex gap-1">
+              <Button variant="outline" size="sm" class="h-7 flex-1 px-2 text-xs" @click="repeatFromJournal(item)">
+                <RefreshCw />{{ $t("Повторить") }}
+              </Button>
+              <Button
+                v-if="item.mine"
+                variant="ghost"
+                size="icon"
+                class="text-muted-foreground hover:text-destructive size-7"
+                :aria-label="$t('Удалить из журнала')"
+                @click="forgetJournal(item)"
+              >
+                <Trash2 />
+              </Button>
+            </div>
+          </div>
+        </li>
+      </ul>
+      <Skeleton v-if="journalLoading" class="h-24 w-full" />
+      <Button
+        v-else-if="journalMore"
+        variant="ghost"
+        size="sm"
+        class="self-center"
+        @click="loadJournal(journal.at(-1)?.createdAt)"
+      >
+        {{ $t("Показать ещё") }}
+      </Button>
+    </section>
+
     <!-- Кнопки всегда на виду, пока прокручивают настройки -->
     <div class="bg-popover sticky bottom-0 z-10 flex flex-wrap gap-2 border-t py-3">
       <Button class="flex-auto" :variant="result ? 'outline' : 'default'" :disabled="running" @click="generate">
@@ -333,6 +439,10 @@ const download = async () =>
       <template v-if="result">
         <Button variant="outline" size="icon" :aria-label="$t('На весь экран')" :title="$t('На весь экран')" @click="fullscreen = true"><FullScreen /></Button>
         <Button variant="outline" size="icon" :aria-label="$t('Скачать PNG')" :title="$t('Скачать PNG')" @click="download"><FileDown /></Button>
+        <Button variant="outline" :disabled="journaled !== 'no'" @click="saveToJournal">
+          <Loader2 v-if="journaled === 'saving'" class="animate-spin" /><Check v-else-if="journaled === 'yes'" /><BookmarkCircle v-else />
+          {{ journaled === "yes" ? $t("В журнале") : $t("В журнал") }}
+        </Button>
         <Button v-if="offered === 'yes'" class="flex-auto" @click="emit('close')"><ChevronLeft />{{ $t("Вернуться к просчёту") }}</Button>
         <Button v-else-if="props.preOrderId" class="flex-auto" :disabled="offered === 'saving'" @click="addToOffer">
           <Loader2 v-if="offered === 'saving'" class="animate-spin" /><LinkIcon v-else />

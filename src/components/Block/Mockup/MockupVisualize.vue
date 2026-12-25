@@ -90,14 +90,19 @@ const showExample = (blob: Blob) => {
   URL.revokeObjectURL(example.value);
   example.value = URL.createObjectURL(blob);
 };
-onMounted(async () => {
-  if (props.resultTo) return;
-  try {
-    showExample(await renderMockupImage(props.mockup));
-  } catch (error) {
-    console.error("Ошибка превью макета:", error);
-  }
-});
+// Рисуем, когда блок «Пример» виден: при открытии или когда экран сузился и результат вернулся наверх.
+watch(
+  () => props.resultTo,
+  async (to) => {
+    if (to || example.value) return;
+    try {
+      showExample(await renderMockupImage(props.mockup));
+    } catch (error) {
+      console.error("Ошибка превью макета:", error);
+    }
+  },
+  { immediate: true },
+);
 onUnmounted(() => URL.revokeObjectURL(example.value));
 
 // Шаблоны (с названием) заменяют описание целиком, быстрые фразы дописываются в него. Общие для всех.
@@ -230,7 +235,7 @@ async function generate() {
   pair.value?.scrollIntoView({ behavior: "smooth", block: "start" });
   try {
     const image = await renderMockupImage(props.mockup);
-    if (!props.resultTo) showExample(image);
+    showExample(image);
     await Promise.all(shots.value.map((s) => run(s, image)));
   } catch (error) {
     console.error("Ошибка визуализации:", error);

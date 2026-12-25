@@ -263,7 +263,7 @@ async function addToOffer() {
 }
 
 // Журнал ИИ-фото — окно по кнопке у «Что сделать»: сохраняют кнопкой «В журнал», видят все.
-// «Показать» — фото в результат (скачать, в предложение), «Повторить» — описание и картинки с сайта в открытый вариант.
+// «Показать» — фото крупно и в результат (скачать, в предложение), «Повторить» — описание и картинки с сайта в открытый вариант.
 const journalOpen = ref(false);
 const journal = ref<JournalItem[]>([]);
 const journalMore = ref(false);
@@ -300,7 +300,7 @@ function showFromJournal(item: JournalItem) {
   shown.value = 0;
   journaledBy.value = { [item.url]: "yes" };
   offeredBy.value = {};
-  pair.value?.scrollIntoView({ behavior: "smooth", block: "start" });
+  fullscreen.value = true; // сразу крупно: после закрытия фото остаётся в результате с кнопками
 }
 function repeatFromJournal(item: JournalItem) {
   journalOpen.value = false;

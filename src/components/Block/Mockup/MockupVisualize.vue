@@ -300,6 +300,7 @@ async function saveToJournal() {
   }
 }
 function showFromJournal(item: JournalItem) {
+  if (running.value) return; // иначе текущие варианты пропадут, а их результат потеряется
   journalOpen.value = false;
   shots.value = [{ label: tr("Журнал"), prompt: item.prompt, accessories: [...item.accessories], status: "done", image: item.url }];
   shown.value = 0;
@@ -571,7 +572,7 @@ const download = async () =>
         </p>
         <ul v-if="journal.length" class="flex flex-col divide-y">
           <li v-for="item in journal" :key="item.id" class="flex flex-wrap items-center gap-3 py-2.5">
-            <button type="button" class="shrink-0" :aria-label="$t('Показать фото из журнала')" @click="showFromJournal(item)">
+            <button type="button" class="shrink-0 disabled:opacity-50" :disabled="running" :aria-label="$t('Показать фото из журнала')" @click="showFromJournal(item)">
               <img :src="item.url" alt="" loading="lazy" class="bg-muted/40 size-16 rounded-lg object-cover" />
             </button>
             <div class="flex min-w-0 flex-1 basis-48 flex-col gap-0.5">
@@ -581,7 +582,7 @@ const download = async () =>
               </p>
             </div>
             <div class="ml-auto flex shrink-0 gap-1">
-              <Button variant="outline" size="sm" @click="showFromJournal(item)"><Eye />{{ $t("Показать") }}</Button>
+              <Button variant="outline" size="sm" :disabled="running" @click="showFromJournal(item)"><Eye />{{ $t("Показать") }}</Button>
               <Button variant="outline" size="sm" @click="repeatFromJournal(item)"><RefreshCw />{{ $t("Повторить") }}</Button>
               <Button
                 v-if="item.mine"

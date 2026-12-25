@@ -532,7 +532,7 @@ const download = async () =>
       </form>
     </Fold>
 
-    <Fold v-model:open="open.site" :title="$t('С сайта')" :hint="accessories.length ? `${accessories.length} / 8` : ''">
+    <Fold v-model:open="open.site" :title="$t('Ресурсы')" :hint="accessories.length ? `${accessories.length} / 8` : ''">
       <AccessoryPicker v-model="accessories" :max="8" landscaping bare />
     </Fold>
 

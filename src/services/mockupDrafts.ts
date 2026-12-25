@@ -91,7 +91,7 @@ export const savePrompt = async (body: { text: string; title?: string }) =>
 export const deletePrompt = (id: string) => axios.delete(`${url}/prompts/${id}`);
 
 // Картинки, загруженные в CRM: ресурсы поверх памятника (part) и свои памятники (monument). Общие для всех; удалить может автор или владелец (mine).
-export type ResourceKind = "part" | "monument";
+export type ResourceKind = "part" | "monument" | "ai";
 export interface MockupResource {
   id: string;
   name: string;
